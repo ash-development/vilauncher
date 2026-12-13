@@ -121,6 +121,7 @@ pub(crate) struct Observer {
     kept: Vec<String>,
     kept_ids: BTreeSet<String>,
     guard_kept: bool,
+    stacks: diagnose::ThreadStacks,
     shader_prep: Option<f64>,
     fixes: Vec<String>,
     switches: u32,
@@ -142,6 +143,7 @@ impl Observer {
             kept: Vec::new(),
             kept_ids: BTreeSet::new(),
             guard_kept: false,
+            stacks: diagnose::ThreadStacks::default(),
             shader_prep: None,
             fixes: Vec::new(),
             switches: 0,
@@ -260,6 +262,10 @@ impl Observer {
     /// line (diagnose reads it together with a refusal), so [`Observer::finish`] can run the
     /// same matching over the whole session in a few lines.
     fn known_problems(&mut self, line: &str) {
+        // What a working thread was doing is no known problem.
+        if self.stacks.lists(line) {
+            return;
+        }
         if self.kept.len() >= KEPT_LINES {
             return;
         }
