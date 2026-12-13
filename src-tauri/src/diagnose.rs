@@ -1926,7 +1926,10 @@ fn from_log_ids_in<S: AsRef<str>>(
         "pipeline library rejected",
         "pipeline cache rejected",
         "shader cache rejected",
-        "corrupt",
+        "cache corrupt",
+        "corrupt cache",
+        "corrupt pipeline",
+        "corrupt shader",
         "failed to read the cache",
     ]) {
         found.push((LOG_CACHE_REJECTED, Finding {
@@ -2357,6 +2360,21 @@ mod tests {
         // A real rejection still is.
         let bad = vec!["victory_gpu::pipeline::library: pipeline library rejected".to_string()];
         assert!(from_log(&bad).iter().any(|f| f.fix == Some(FIX_CACHE)));
+    }
+
+    #[test]
+    fn safe_mode_description_does_not_wipe_the_cache() {
+        let safe_mode = [
+            "SAFE MODE: crash-recovery overrides for this run only",
+            "LARP_PIPELINE_CACHE_DIR=...\\safe-pipelines  a separate pipeline cache; stale or corrupt normal caches are not read",
+            "pipeline warm manifest: made under another build, driver or another setting a pipeline depends on; not used, written anew",
+        ];
+        assert!(from_log(&safe_mode)
+            .iter()
+            .all(|f| f.fix != Some(FIX_CACHE)));
+        assert!(from_log(&["shader cache corrupt"])
+            .iter()
+            .any(|f| f.fix == Some(FIX_CACHE)));
     }
 
     #[test]
