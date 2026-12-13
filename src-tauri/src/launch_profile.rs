@@ -93,8 +93,9 @@ pub(crate) struct Profile {
     pub default_stream_budget: u32,
     /// The variables each controls choice sets, as the runtime's own launchers set them.
     pub controls: &'static [(Controls, &'static [(&'static str, &'static str)])],
-    /// The subcommand that sets the NVIDIA driver's shader heap for the program, if it has one.
-    pub shader_heap_command: Option<&'static str>,
+    /// The subcommands that set the NVIDIA driver's shader heap for the program, in the order
+    /// they are tried ([`Profile::shader_heap_command`]): a fork may spell its own.
+    pub shader_heap_commands: &'static [ShaderHeapCommand],
     /// The title's own argument for skipping its intro videos (after `--`).
     pub skip_intro: &'static [&'static str],
     /// Folders in the cache emptied before the first run of another version.
@@ -103,6 +104,30 @@ pub(crate) struct Profile {
     pub first_run_folder: &'static str,
     pub broken_versions: &'static [&'static str],
     pub prebuilt: Option<Prebuilt>,
+}
+
+/// A subcommand that sets the NVIDIA driver's shader heap for the program that runs it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct ShaderHeapCommand {
+    pub name: &'static str,
+    /// The argument that takes the size (MB). None: the program picks the size itself and the
+    /// bare subcommand writes it, with exit code 0 when it is set (also when it was already)
+    /// and [`ShaderHeapCommand::NEEDS_ADMINISTRATOR`] when Windows has to ask first.
+    pub size: Option<&'static str>,
+}
+
+impl ShaderHeapCommand {
+    /// VODKA's `nvprofile` (skuza-oss/vodka, crates/larp-gpu/src/nvprofile.rs, `command`).
+    pub const NEEDS_ADMINISTRATOR: i32 = 2;
+
+    /// The arguments that set the heap to `mb`, where the program takes a size.
+    pub fn arguments(&self, mb: u32) -> Vec<String> {
+        let mut arguments = vec![self.name.to_string()];
+        if let Some(size) = self.size {
+            arguments.extend([size.to_string(), mb.to_string()]);
+        }
+        arguments
+    }
 }
 
 /// The launch profiles, by program.
@@ -150,7 +175,18 @@ pub(crate) const PROFILES: &[Profile] = &[Profile {
             ],
         ),
     ],
-    shader_heap_command: Some("nv-profile"),
+    // larp's takes the size. VODKA's is `nvprofile`, without one; from 0.7.0 it answers to
+    // `nv-profile` too, still without `--mb` (#484, #487, #502).
+    shader_heap_commands: &[
+        ShaderHeapCommand {
+            name: "nv-profile",
+            size: Some("--mb"),
+        },
+        ShaderHeapCommand {
+            name: "nvprofile",
+            size: None,
+        },
+    ],
     skip_intro: &["-skipToIIS"],
     clear_on_version_change: &["shaders", "pipelines"],
     first_run_folder: "pipelines",
@@ -300,6 +336,33 @@ fn a_renamed_fork_of_larp_is_larp() {
     std::fs::remove_dir_all(dir).unwrap();
 }
 
+#[test]
+fn the_shader_heap_command_is_the_one_the_build_has() {
+    let larp = &PROFILES[0];
+    let chosen = |builds: &[(&str, &str)]| {
+        larp.shader_heap_command(|name| {
+            builds
+                .iter()
+                .find(|(has, _)| *has == name)
+                .map(|(_, help)| help.to_string())
+        })
+        .map(|command| command.arguments(2048).join(" "))
+    };
+    let sized = "Usage: larp.exe nv-profile [OPTIONS]\n      --mb <MB>";
+    let bare = "Usage: vodka.exe nvprofile\n  -h, --help  Print help";
+    assert_eq!(
+        chosen(&[("nv-profile", sized)]).as_deref(),
+        Some("nv-profile --mb 2048")
+    );
+    // VODKA to 0.6.3 (#484, #487), and from 0.7.0, whose `nv-profile` refuses `--mb` (#502).
+    assert_eq!(chosen(&[("nvprofile", bare)]).as_deref(), Some("nvprofile"));
+    assert_eq!(
+        chosen(&[("nv-profile", bare), ("nvprofile", bare)]).as_deref(),
+        Some("nvprofile")
+    );
+    assert_eq!(chosen(&[]), None);
+}
+
 /// Whether a folder holds compiled replacement shaders (`.dxil`).
 pub(crate) fn has_compiled_replacements(dir: &Path) -> bool {
     std::fs::read_dir(dir)
@@ -412,6 +475,19 @@ impl Profile {
         } else {
             1024
         }
+    }
+
+    /// The subcommand this build sets the NVIDIA shader heap with: the first it has, and whose
+    /// help names the size argument where one is passed. `help` is a subcommand's `--help`
+    /// text, None when the build has no such subcommand.
+    pub(crate) fn shader_heap_command(
+        &self,
+        help: impl Fn(&str) -> Option<String>,
+    ) -> Option<ShaderHeapCommand> {
+        self.shader_heap_commands.iter().copied().find(|command| {
+            help(command.name)
+                .is_some_and(|text| command.size.is_none_or(|size| text.contains(size)))
+        })
     }
 
     pub(crate) fn is_broken(&self, version: &str) -> bool {
