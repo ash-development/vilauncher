@@ -189,6 +189,11 @@ fn extract_contents(
             main_program(&executables, names)
                 .or_else(|| started_by_script(destination, &scripts, &executables))
                 .or_else(|| sharing_a_word(&executables, names))
+                .or_else(|| {
+                    known_runtime(&executables, |path| {
+                        crate::launch_profile::for_program(&destination.join(path)).is_some()
+                    })
+                })
         })
         .flatten();
     let chosen = match (
@@ -497,6 +502,33 @@ fn sharing_a_word(executables: &[PathBuf], names: &[&str]) -> Option<PathBuf> {
     }
 }
 
+/// Last of all: the one program the launcher knows as a runtime it starts itself (a launch
+/// profile's, such as larp and its forks), when the names leave several (#501: VODKA NoMesh
+/// ships `vodka.exe` beside its own `vodka-launcher.exe`). A front end beside the runtime is
+/// left out, as the launcher is the front end. None when that does not leave one.
+fn known_runtime(executables: &[PathBuf], is_runtime: impl Fn(&Path) -> bool) -> Option<PathBuf> {
+    let one = |list: &[&PathBuf]| match list {
+        [only] => Some((*only).clone()),
+        _ => None,
+    };
+    let runtimes: Vec<&PathBuf> = executables
+        .iter()
+        .filter(|path| !is_tool(path) && is_runtime(path))
+        .collect();
+    one(&runtimes).or_else(|| {
+        let plain: Vec<&PathBuf> = runtimes
+            .iter()
+            .copied()
+            .filter(|path| {
+                !name_words(&stem(path))
+                    .iter()
+                    .any(|word| matches!(word.as_str(), "launcher" | "gui" | "frontend"))
+            })
+            .collect();
+        one(&plain)
+    })
+}
+
 /// Whether a path is the victory program, named either way.
 pub fn is_victory(executable: &Path) -> bool {
     executable
@@ -642,6 +674,29 @@ mod tests {
 
     fn paths(names: &[&str]) -> Vec<PathBuf> {
         names.iter().map(PathBuf::from).collect()
+    }
+
+    #[test]
+    fn a_runtime_beside_its_own_launcher_is_the_runtime() {
+        // VODKA NoMesh v0.8.3 (#501): both programs share the project's word.
+        let files = paths(&["vodka-launcher.exe", "vodka.exe", "Play-LARP-NoMesh.cmd"]);
+        let runtime = |path: &Path| path.to_string_lossy().contains("vodka");
+        assert_eq!(
+            known_runtime(&files, runtime),
+            Some(PathBuf::from("vodka.exe"))
+        );
+        // Only one of them is a runtime: that one.
+        assert_eq!(
+            known_runtime(&files, |path: &Path| path == Path::new("vodka-launcher.exe")),
+            Some(PathBuf::from("vodka-launcher.exe"))
+        );
+        // None is: nothing is chosen.
+        assert_eq!(known_runtime(&files, |_: &Path| false), None);
+        // Two runtimes that are not front ends: still ambiguous.
+        assert_eq!(
+            known_runtime(&paths(&["larp.exe", "vodka.exe"]), |_: &Path| true),
+            None
+        );
     }
 
     #[test]

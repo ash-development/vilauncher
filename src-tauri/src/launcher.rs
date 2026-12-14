@@ -5217,6 +5217,11 @@ fn build_failure_hint(log: &[String]) -> Option<&'static str> {
     if cpp_libraries_missing(log) {
         return Some(msg_str!("The C++ build tools are missing their libraries, so Rust cannot link the program (LNK1104: msvcrt.lib). Press Fix and verify to add them, or add the MSVC C++ x64/x86 build tools and a Windows SDK in the Visual Studio Installer (Modify, Individual components), then press Install again."));
     }
+    // The PC's dxc is older than the HLSL the project's shaders are written in (#463: an old
+    // Windows SDK's dxc says "Unknown HLSL version: 2021"). Not the project's mistake.
+    if log.iter().any(|line| line.contains("Unknown HLSL version")) {
+        return Some(msg_str!("The shader compiler on this PC (dxc) is too old for this project's shaders: it does not know HLSL 2021. Download the newest dxc from github.com/microsoft/DirectXShaderCompiler/releases and set DXC to its bin\\x64\\dxc.exe (or put that folder first on the PATH), or update the Windows SDK in the Visual Studio Installer, then press Install again."));
+    }
     // The project's build compiles its own shaders with dxc, and dxc refused one (#377).
     if shader_source_refused(log) {
         return Some(msg_str!("The project's own shader code (its .hlsl files) did not compile. The shader compiler on this PC (dxc, from the Windows SDK) refused it: this is a problem in the project's code, which the launcher cannot change. Tell the project's makers, and press Update once they have fixed it."));
@@ -5796,6 +5801,9 @@ fn build_failures_with_a_known_cause_are_explained() {
     assert!(!shader_source_refused(&lines(
         "warning: shaders/replace/a.compute.hlsl: 2 warnings"
     )));
+    // #463: an old dxc, not the project's code.
+    let old_dxc = lines("  C:\\ws\\repos\\git-83\\apps\\larp\\..\\..\\shaders\\replace\\32ed072b9f845048.compute.hlsl:\n  dxc failed : Unknown HLSL version: 2021");
+    assert!(build_failure_hint(&old_dxc).unwrap().contains("HLSL 2021"));
     // #422: a twin release of the same version is up to date; a newer version is not.
     assert_eq!(
         same_version_as(Some("v1.2.4-linux"), "v1.2.4".into()),
