@@ -232,21 +232,6 @@ pub(crate) fn open_url(url: &str) -> Result<(), String> {
     }
 }
 
-/// A string value from the Windows registry, under the current user's hive or, with `machine`,
-/// the machine's: `value` None reads the key's default value. None when the key or value is
-/// missing or is not a string, and always on other systems (they have no registry).
-pub(crate) fn registry_string(machine: bool, key: &str, value: Option<&str>) -> Option<String> {
-    #[cfg(windows)]
-    {
-        windows::registry_string(machine, key, value)
-    }
-    #[cfg(not(windows))]
-    {
-        let _ = (machine, key, value);
-        None
-    }
-}
-
 /// Opens a folder in the system's file manager.
 pub(crate) fn open_folder(path: &Path) -> Result<(), String> {
     #[cfg(windows)]
@@ -709,33 +694,6 @@ pub(crate) fn stop_program(pid: u32) {
     #[cfg(all(unix, not(target_os = "macos")))]
     {
         linux::stop_program(pid);
-    }
-}
-
-/// The id of a running process whose program is `exe`: a game another app (Vice Mods VI)
-/// started from a build's folder. None off Windows, where that app does not run.
-pub(crate) fn pid_of_program(exe: &Path) -> Option<u32> {
-    #[cfg(windows)]
-    {
-        windows::pid_of_program(exe)
-    }
-    #[cfg(not(windows))]
-    {
-        let _ = exe;
-        None
-    }
-}
-
-/// Whether process `pid` still runs (Windows; elsewhere false, see [`pid_of_program`]).
-pub(crate) fn process_alive(pid: u32) -> bool {
-    #[cfg(windows)]
-    {
-        windows::process_alive(pid)
-    }
-    #[cfg(not(windows))]
-    {
-        let _ = pid;
-        false
     }
 }
 

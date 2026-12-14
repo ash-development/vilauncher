@@ -1030,58 +1030,6 @@ pub(super) fn process_parents() -> Vec<(u32, u32)> {
     out
 }
 
-/// The program a process runs, by its id; None when it cannot be asked.
-fn process_image(pid: u32) -> Option<std::path::PathBuf> {
-    use std::os::windows::ffi::OsStringExt;
-    use windows_sys::Win32::Foundation::CloseHandle;
-    use windows_sys::Win32::System::Threading::{
-        OpenProcess, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION,
-    };
-    // SAFETY: the handle is checked and closed; the buffer's length is passed and updated.
-    unsafe {
-        let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
-        if handle.is_null() {
-            return None;
-        }
-        let mut buffer = vec![0u16; 32_768];
-        let mut size = buffer.len() as u32;
-        let ok = QueryFullProcessImageNameW(handle, 0, buffer.as_mut_ptr(), &mut size) != 0;
-        CloseHandle(handle);
-        ok.then(|| std::ffi::OsString::from_wide(&buffer[..size as usize]).into())
-    }
-}
-
-/// The id of a running process whose program is `exe` (case aside), if one runs.
-pub(super) fn pid_of_program(exe: &Path) -> Option<u32> {
-    let want = exe.to_string_lossy().replace('/', "\\").to_lowercase();
-    process_parents()
-        .into_iter()
-        .map(|(pid, _)| pid)
-        .filter(|pid| *pid != 0)
-        .find(|pid| {
-            process_image(*pid).is_some_and(|image| image.to_string_lossy().to_lowercase() == want)
-        })
-}
-
-/// Whether process `pid` still runs.
-pub(super) fn process_alive(pid: u32) -> bool {
-    use windows_sys::Win32::Foundation::{CloseHandle, STILL_ACTIVE};
-    use windows_sys::Win32::System::Threading::{
-        GetExitCodeProcess, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION,
-    };
-    // SAFETY: the handle is checked and closed.
-    unsafe {
-        let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
-        if handle.is_null() {
-            return false;
-        }
-        let mut code = 0u32;
-        let read = GetExitCodeProcess(handle, &mut code) != 0;
-        CloseHandle(handle);
-        read && code == STILL_ACTIVE as u32
-    }
-}
-
 /// Windows' per-program graphics choice (Settings, System, Display, Graphics): one string
 /// value per program path under this key.
 const GPU_PREFERENCES: &str = r"Software\Microsoft\DirectX\UserGpuPreferences";
@@ -1299,44 +1247,6 @@ mod game_search_tests {
         assert!(!searchable_drive(1)); // no root
         assert!(!searchable_drive(0)); // unknown
     }
-}
-
-/// See `platform::registry_string`: RegGetValueW on the current user's hive or the machine's,
-/// string values only (an expandable one comes back expanded).
-pub(super) fn registry_string(machine: bool, key: &str, value: Option<&str>) -> Option<String> {
-    use windows_sys::Win32::System::Registry::{
-        RegGetValueW, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_RT_REG_EXPAND_SZ, RRF_RT_REG_SZ,
-    };
-    let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
-    let hive = if machine {
-        HKEY_LOCAL_MACHINE
-    } else {
-        HKEY_CURRENT_USER
-    };
-    let subkey = wide(key);
-    let name = value.map(wide);
-    let name_ptr = name.as_ref().map_or(std::ptr::null(), |n| n.as_ptr());
-    let mut buffer = vec![0u16; 1024];
-    let mut bytes = (buffer.len() * 2) as u32;
-    // SAFETY: the key and value names are NUL-terminated and outlive the call; the buffer is
-    // `bytes` long and RegGetValueW writes no more than that.
-    let read = unsafe {
-        RegGetValueW(
-            hive,
-            subkey.as_ptr(),
-            name_ptr,
-            RRF_RT_REG_SZ | RRF_RT_REG_EXPAND_SZ,
-            std::ptr::null_mut(),
-            buffer.as_mut_ptr().cast(),
-            &mut bytes,
-        )
-    };
-    if read != 0 {
-        return None;
-    }
-    let units = &buffer[..(bytes as usize / 2).min(buffer.len())];
-    let end = units.iter().position(|&u| u == 0).unwrap_or(units.len());
-    Some(String::from_utf16_lossy(&units[..end]))
 }
 
 /// The Discord app's local IPC pipe `\\.\pipe\discord-ipc-<index>` (discord.rs). A read waits

@@ -87,85 +87,53 @@ export interface ModsView {
   bindings: boolean
 }
 
-// --- Vice Mods VI (src-tauri/src/vice_mods.rs, vicemods_bridge.rs, vicemods_status.rs) ---
+// --- Keystone (src-tauri/src/keystone.rs) ---
 
-/** The Mods tab (src-tauri/src/vice_mods.rs `View`): the app, where the player stands with it, and the installed builds with their presets. */
-export interface ViceModsView {
-  /** The app runs on this system (Windows only). */
+/** The Mods tab (src-tauri/src/keystone.rs `View`): Keystone, the larp-family builds with their mods switch, and the game folder's mods. */
+export interface KeystoneView {
+  /** Keystone runs on this system (Windows only). */
   available: boolean
   installed: boolean
+  /** The launcher's own copy (Install updates it), not one on the PATH. */
+  managed: boolean
   version: string | null
-  /** The setup offered from Vice Mods' own host, when its release list answered. */
-  offer: { version: string; size: number } | null
-  install: { state: "idle" } | { state: "downloading"; got: number; total: number } | { state: "started" } | { state: "failed"; error: string }
-  download_page: string
-  /** Where the player stands with the app, from its status file (src-tauri/src/vicemods_bridge.rs `Step`). "not_linked" is per build, in `builds`. */
-  state: ViceModsStep
-  /** The installed builds, with their presets. */
-  builds: ViceModsBuild[]
+  /** Older than Play needs (Keystone 0.2.0, with `prepare`). */
+  outdated: boolean
+  install: { state: "idle" } | { state: "downloading" } | { state: "failed"; error: string }
+  /** The game folder is set: the mods live in its `mods` folder. */
+  game_folder: boolean
+  builds: KeystoneBuild[]
+  mods: KeystoneMod[]
+  /** `keystone doctor`'s findings. */
+  findings: KeystoneFinding[]
+  /** Why the mod list could not be read. */
+  error: string | null
 }
 
-/** Missing: not installed. Signed out: no session. Not linked: the build is not set up there. Ready. Unknown: an older app without a status file. */
-export type ViceModsStep = "missing" | "signed_out" | "not_linked" | "ready" | "unknown"
-
-/** A mod of a preset (vicemods_bridge.rs `PresetMod`). */
-export interface ViceModsPresetMod {
-  /** `owner/slug`. */
-  ref: string
-  /** The app's name for it, or its slug. */
-  name: string
-  version: string
-  on: boolean
-  /** Its loaders include this build's runtime (or the app did not say). */
-  works: boolean
-}
-
-/** One installed build as Vice Mods VI sees it (vicemods_bridge.rs `BuildView`): its preset (a Vice Mods VI profile) and that preset's mods. */
-export interface ViceModsBuild {
+/** An installed larp-family build and whether Play loads Keystone's mods for it. */
+export interface KeystoneBuild {
   repo: string
   name: string
-  /** Its id in vicemods.json. */
-  id: string
-  /** Its runtime's name (larp, Darner, ReVIctory, VIctory). */
-  runtime: string
-  /** A Vice Mods VI loader starts it; otherwise mods aren't available for it yet. */
-  loader: boolean
-  step: ViceModsStep
-  /** The app lists presets (an older one does not). */
-  presets_known: boolean
-  /** The links the app takes (its status file's `supports`): "games/detect", "play", "play?profile", "profile", "profile/new". */
-  supports: string[]
-  /** Modded Play keeps its own saves: the launcher's save or cache folder is in OneDrive or behind a folder link, which vm6's loader refuses. */
-  own_saves: "one_drive" | "link" | null
-  /** The app's install for this build (a game folder), for New preset. */
-  install: string | null
-  /** The preset it plays with; null plays clean. */
-  preset: string | null
-  preset_name: string | null
-  /** Mods on in that preset. */
-  count: number
-  /** The presets of the build's install. */
-  presets: { id: string; name: string; count: number; mods: ViceModsPresetMod[] }[]
-  /** The mods of its preset. */
-  mods: ViceModsPresetMod[]
-  /** What in Vice Mods VI is in the way of playing it with its preset (vicemods_bridge.rs `Problem`). */
-  problem: ViceModsProblem | null
-  /** Where to add mods by hand (vicemods_bridge.rs `ModsFolder`): the mod loader's folder, the mods folder or the game folder. */
-  folder: { path: string; kind: "loader" | "mods" | "game" } | null
+  on: boolean
 }
 
-/** A set-up build's problem in Vice Mods VI, shown like a build's own: a mark by the name and one way out. */
-export type ViceModsProblem =
-  | { kind: "folder_missing"; folder: string }
-  | { kind: "no_loader" }
-  | { kind: "moved" }
-  | { kind: "preset_gone" }
+/** Keystone's words for a mod's state. */
+export type KeystoneModState = "ok" | "broken" | "set-aside" | "disabled"
 
-/** A link to Vice Mods VI (vicemods_bridge.rs `Link`). */
-export type ViceModsLink =
-  | { kind: "detect" }
-  | { kind: "profile"; profile: string }
-  | { kind: "profile_new"; install: string; name: string }
+/** A mod in the game folder (`keystone list --json`, with its mod.json's name and version). */
+export interface KeystoneMod {
+  id: string
+  name: string
+  version: string | null
+  state: KeystoneModState
+  problems: string[]
+}
+
+export interface KeystoneFinding {
+  level: "error" | "warn" | "info" | string
+  what: string
+  fix: string
+}
 
 export interface ScriptOptions {
   ray_tracing: boolean
@@ -349,8 +317,6 @@ export interface Project {
   launch_profile: string | null
   /** ReShade beside the program of a build with a launch profile, on Windows (src-tauri/src/reshade.rs). */
   reshade: ReshadeView | null
-  /** Vice Mods VI's view of the installed build: its preset, for the row's subtitle and the Overview's Mods row. null off Windows or when not installed. */
-  vicemods: ViceModsBuild | null
   activity: {
     updated_ago: string
     /** Only how long ago ("3 days ago"), for a row already labelled Updated. */
@@ -610,7 +576,7 @@ export interface WgsScan {
 export interface SaveBackup {
   id: string
   at: number
-  /** modded: the saves Vice Mods VI's larp loader kept in the build's folder, copied before an update or removal. */
+  /** modded: the saves an older larp mod loader kept in the build's folder, copied before an update or removal. */
   reason: "import" | "restore" | "rename" | "modded"
   bytes: number
 }
@@ -664,7 +630,7 @@ export interface PlayChoice {
   recommended: number | null
 }
 
-export type PlayNext = { next: "presets"; choice: PlayChoice } | { next: "saves" } | { next: "started" } | { next: "vicemods_signin" }
+export type PlayNext = { next: "presets"; choice: PlayChoice } | { next: "saves" } | { next: "started" }
 
 export type SaveChoice = { kind: "continue" } | { kind: "fresh" } | { kind: "copy"; path: string }
 
@@ -1018,12 +984,13 @@ export type Action =
   | { type: "mod_add"; path: string }
   | { type: "mod_set_on"; entry: string; on: boolean }
   | { type: "mod_remove"; entry: string }
-  | { type: "vice_mods"; refresh?: boolean }
-  | { type: "vice_mods_install" }
-  | { type: "vice_mods_open" }
-  | { type: "vice_mods_send"; link: ViceModsLink }
-  | { type: "vice_mods_preset"; repo: string; preset: string | null }
-  | { type: "vice_mods_folder"; repo: string }
+  | { type: "keystone" }
+  | { type: "keystone_install" }
+  | { type: "keystone_build"; repo: string; on: boolean }
+  | { type: "keystone_mod"; id: string; on: boolean }
+  | { type: "keystone_fix"; id: string }
+  | { type: "keystone_log"; id?: string }
+  | { type: "keystone_folder" }
   | { type: "reshade_check"; again?: boolean }
   | { type: "reshade_install"; repo: string }
   | { type: "reshade_set_on"; repo: string; on: boolean }

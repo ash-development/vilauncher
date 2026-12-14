@@ -2,6 +2,14 @@
 
 The release notes for each tag are taken from the section for that version.
 
+## Unreleased
+
+### Changed
+- **Mods go through Keystone:** Vice Mods VI has shut down, so VILauncher no longer works with it. Its preset manager, the build list it read (`vicemods.json`), the launcher profile beside `larp.exe`, the `vicemods://` links and the sign-in step are gone; old settings files still load. Mods now load through [Keystone](https://github.com/dazacode/keystone) (MIT OR Apache-2.0), the open mod loader for GTA VI: each mod is a folder with a `mod.json` in the game folder's `mods` folder.
+- **Mods tab:** Keystone's status and version, with *Install* (asked by the button only: `keystone-win64.zip` is downloaded from Keystone's newest GitHub release, checked against the `.sha256` file published beside it, and `keystone.exe` and `keystone-loader.dll` are unpacked together into the launcher's `tools\keystone` folder; a `keystone.exe` on your PATH is used as it is). Then each installed larp-family build (larp and its forks, such as VODKA) with a switch for its mods, off until you turn it on, and the mods as Keystone sees them: name, version, On / Off / Set aside after a crash / Can't load, a switch (`keystone enable` / `disable`), *Fix* for a mod set aside (`keystone fix <id> --yes`), *Log*, and Keystone's doctor findings. *Open mods folder* opens `<game folder>\mods`. Windows only, as Keystone is.
+- **Play with mods:** for a larp-family build with its mods on, Play runs `keystone prepare` first and gives the game the environment it prints (`LARP_MODS_DIR`); the job log names the mods loaded, the ones left out and the ones that need port features the build lacks. When the game closes, `keystone settle` gets its exit code, and the log names a mod set aside for a crash. When `prepare` fails, the log says why and the game starts without mods. Needs Keystone 0.2.0 or newer.
+- **Agent tool:** `mods <repo>` (Keystone's list and doctor, and whether Play loads mods for the build) and `mod-log <repo> <id>` read; `mod-fix <repo> <id> --yes` needs AI agent access.
+
 ## 2.5.0
 
 Hello, this is v2.5.0. If this is out, Rockstar has already announced the PC port at The Game Awards. Because of this, thank you for being a part of this. I am not discontinuing VILauncher: VILauncher is now entering a new era by becoming more than a launcher, and it will get full support for Rockstar's official PC port once it's released. If not, the same message applies. Thank you for the big 2026, and I can't wait for more in 2027.

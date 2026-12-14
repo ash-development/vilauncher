@@ -407,6 +407,9 @@ checkout, in `src-tauri/target`.
 | `dev-run <repo> --yes` | agent access, launcher closed | Run in console. Waits until the program exits. |
 | `runs <repo>` | nothing | The project's console runs, newest first. |
 | `run-log <repo> [--entry <name>] [--tail <n>]` | nothing | A console run's output and command. |
+| `mods <repo>` | Keystone installed, game folder set | Keystone's `list` and `doctor` for the game folder's mods, and whether Play loads them for the build. Windows only. |
+| `mod-log <repo> <id>` | Keystone installed, game folder set | A Keystone mod's log. |
+| `mod-fix <repo> <id> --yes` | agent access | `keystone fix <id> --yes`: a mod set aside after a crash loads again once its checks pass. |
 | `harness <repo> --yes [--scenario <name>] [--minutes <n>]` | harness and agent access on, launcher closed | One test harness run and its verdict. Exit 0 pass, 4 fail, 3 error. |
 | `harness-list <repo>` | the harness on | The scenarios a project can run. |
 | `harness-results <repo> [--last <n>]` | the harness on | The newest verdicts. |

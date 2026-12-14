@@ -559,32 +559,33 @@ pub(crate) enum Action {
         repo: String,
         look: String,
     },
-    /// The Mods tab (vice_mods.rs): Vice Mods VI installed or not, the setup offered, where the
-    /// player stands with it, and the installed builds with their presets. The release list is
-    /// asked for again when `refresh`.
-    ViceMods {
-        #[serde(default)]
-        refresh: bool,
-    },
-    /// Downloads Vice Mods VI's setup from its own host, checks its SHA-256 and starts it. The
-    /// player agreed in the window first.
-    ViceModsInstall,
-    /// Opens Vice Mods VI.
-    ViceModsOpen,
-    /// Sends a `vicemods://` link (vicemods_bridge.rs `Link`): detection, a preset, a new preset.
-    ViceModsSend {
-        link: crate::vicemods_bridge::Link,
-    },
-    /// The Vice Mods VI preset `repo` plays with; None plays clean.
-    ViceModsPreset {
+    /// The Mods tab (keystone.rs): Keystone installed or not, the larp-family builds with
+    /// their mods switch, and the mods in the game folder.
+    Keystone,
+    /// Downloads Keystone from its newest GitHub release, checks its SHA-256 and unpacks it
+    /// into the launcher's tools folder. The player pressed Install first.
+    KeystoneInstall,
+    /// Play loads Keystone's mods for `repo`, or not.
+    KeystoneBuild {
         repo: String,
+        on: bool,
+    },
+    /// Turns a mod on or off (`keystone enable` / `disable`).
+    KeystoneMod {
+        id: String,
+        on: bool,
+    },
+    /// Puts a set-aside mod back once its checks pass (`keystone fix <id> --yes`).
+    KeystoneFix {
+        id: String,
+    },
+    /// Opens a mod's log, or Keystone's own without an id.
+    KeystoneLog {
         #[serde(default)]
-        preset: Option<String>,
+        id: Option<String>,
     },
-    /// Opens the folder Vice Mods VI deploys `repo`'s mods into (vicemods_bridge.rs `ModsFolder`).
-    ViceModsFolder {
-        repo: String,
-    },
+    /// Opens the game folder's `mods` folder (made when missing).
+    KeystoneFolder,
     ExportSave {
         source: String,
         path: String,
@@ -826,10 +827,6 @@ impl App {
                 let p = self.project(&repo)?;
                 if self.job_running().0 {
                     return Err(msg_str!("Wait for the current job to finish.").into());
-                }
-                // A Vice Mods VI preset while signed out: the sign-in step, not a failed start.
-                if self.vicemods_needs_sign_in(&p) {
-                    return Ok(Outcome::Value(json!({ "next": "vicemods_signin" })));
                 }
                 let launch = self.saved.project_launch.get(&project_key(&p.repo));
                 match PlayPresetPicker::for_project(&p, &self.saved.launch_presets, launch) {
@@ -1948,38 +1945,33 @@ impl App {
                 self.reshade_set_look(&repo, &look)?;
                 Value::Null
             }
-            Action::ViceMods { refresh } => {
+            Action::Keystone => {
+                serde_json::to_value(self.keystone_view()).map_err(|error| error.to_string())?
+            }
+            Action::KeystoneInstall => {
                 let ctx = self.ctx.clone();
-                let status = crate::vicemods_status::cached();
-                let builds = self.vicemods_build_views(status.as_deref());
-                let view = crate::vice_mods::view(refresh, builds, status.as_deref(), move || {
-                    ctx.request_repaint()
-                });
-                serde_json::to_value(view).map_err(|error| error.to_string())?
-            }
-            Action::ViceModsInstall => {
-                let ctx = self.ctx.clone();
-                crate::vice_mods::install(
-                    &workspace().join("downloads").join("vice-mods"),
-                    move || ctx.request_repaint(),
-                )?;
+                crate::keystone::install(move || ctx.request_repaint())?;
                 Value::Null
             }
-            Action::ViceModsOpen => {
-                crate::vice_mods::open_app()?;
+            Action::KeystoneBuild { repo, on } => {
+                self.set_keystone_build(&repo, on)?;
                 Value::Null
             }
-            Action::ViceModsSend { link } => {
-                self.send_vicemods_link(&link)?;
+            Action::KeystoneMod { id, on } => {
+                self.keystone_command(&[if on { "enable" } else { "disable" }, &id])?;
                 Value::Null
             }
-            Action::ViceModsPreset { repo, preset } => {
-                self.set_vicemods_preset(&repo, preset)?;
+            Action::KeystoneFix { id } => {
+                self.keystone_command(&["fix", &id, "--yes"])?;
                 Value::Null
             }
-            Action::ViceModsFolder { repo } => {
-                let path = self.vicemods_folder(&repo)?;
-                open_folder(&path)?;
+            Action::KeystoneLog { id } => {
+                self.open_keystone_log(id.as_deref())?;
+                Value::Null
+            }
+            Action::KeystoneFolder => {
+                let folder = crate::keystone::mods_folder(Path::new(&self.saved.game_dir))?;
+                open_folder(&folder)?;
                 Value::Null
             }
             Action::ExportSave { source, path } => {
