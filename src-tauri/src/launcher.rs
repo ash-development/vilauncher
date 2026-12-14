@@ -3636,7 +3636,8 @@ impl App {
                             .unwrap_or_default()
                     }
                 } else {
-                    j.log.iter().rev().take(800).rev().cloned().collect()
+                    let log = diagnose::without_thread_stacks(&j.log);
+                    log[log.len().saturating_sub(800)..].to_vec()
                 };
             *j = Job {
                 running: true,
@@ -11024,7 +11025,8 @@ fn only_a_quick_fix_is_repaired_before_the_next_play() {
 /// telemetry (#328: Windows' commit ran short long before the end, and only the card's
 /// memory fix was offered).
 fn known_problem_lines(j: &Job) -> Vec<String> {
-    let tail: Vec<String> = j.log.iter().rev().take(400).rev().cloned().collect();
+    let log = diagnose::without_thread_stacks(&j.log);
+    let tail = log[log.len().saturating_sub(400)..].to_vec();
     let mut lines: Vec<String> = j
         .telemetry
         .as_ref()
