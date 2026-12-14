@@ -1330,6 +1330,60 @@ fn amd_compiler_frame(line: &str) -> bool {
     let line = line.trim_start();
     line.starts_with('#') && line.to_ascii_lowercase().contains("amdxc64.dll+0x")
 }
+
+/// Tells the stacks of a thread listing from a crash's. A larp fork whose frames stop coming
+/// lists what every thread is doing (`larp: stacks of 145 threads`, then for each a line
+/// `  thread 11220 "larp-pipelines-0" start vodka.exe+0xacf220 ...` and its frames). Nothing
+/// crashed there: pipeline workers in the driver's compiler are at work. The game's other
+/// output comes in between, so only a stack's first frame (`#0`) says whose it is.
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct ThreadStacks {
+    /// The last line of the listing named a thread, so the next stack is that thread's.
+    named: bool,
+    /// The stack being read is a listed thread's.
+    listed: bool,
+}
+
+impl ThreadStacks {
+    /// Whether `line`, the next of the output, is a frame of a listed thread's stack.
+    pub(crate) fn lists(&mut self, line: &str) -> bool {
+        let line = line.trim_start();
+        if let Some(frame) = line.strip_prefix('#') {
+            if frame.split_whitespace().next() == Some("0") {
+                self.listed = self.named;
+                self.named = false;
+            }
+            return self.listed;
+        }
+        if line.contains("unhandled exception") {
+            *self = Self::default();
+        } else if let Some(thread) = line.strip_prefix("thread ") {
+            if thread.starts_with(|c: char| c.is_ascii_digit()) && thread.contains(" start ") {
+                self.named = true;
+            }
+        }
+        false
+    }
+}
+
+/// `log` without the stacks of thread listings ([`ThreadStacks`]). Read from the start, before
+/// the last lines are taken: a listing cut in the middle no longer says what it is.
+pub(crate) fn without_thread_stacks(log: &[String]) -> Vec<String> {
+    let mut stacks = ThreadStacks::default();
+    log.iter()
+        .filter(|line| !stacks.lists(line))
+        .cloned()
+        .collect()
+}
+
+/// Whether `line` is larp's own wait for the card running out (VODKA's
+/// crates/larp-gpu/src/host/cardwait.rs). It asks the driver every second whether the device
+/// is lost, so there it was not; the game ends itself with that code all the same.
+fn card_wait_ran_out(line: &str) -> bool {
+    line.contains("exceeded LARP_CARD_WAIT_BOUND_S after")
+}
+
+pub(crate) const LOG_CARD_WAIT: &str = "log-card-wait";
 pub(crate) const LOG_LARP_CRASH: &str = "log-larp-crash";
 pub(crate) const LOG_LARP_WATER_TARGET: &str = "log-larp-water-target";
 pub(crate) const LOG_NVIDIA_SHADER_HEAP: &str = "log-nvidia-shader-heap";
@@ -1693,7 +1747,25 @@ fn from_log_ids_in<S: AsRef<str>>(
     let refused = has(&["out of memory", "0x8007000E", "0x8007000e"]);
     let commit =
         has(&["left to commit"]) || refused && has(&["the commit left would fall under its floor"]);
-    let device_removed = has(DEVICE_REMOVED_TOKENS);
+    // A wait for the card that ran out ends with the lost device's code, so the exit code alone
+    // says nothing then: the fixes for a lost device are offered only if another line names one.
+    let card_wait = lines.iter().any(|line| card_wait_ran_out(line.as_ref()));
+    let device_removed = lines.iter().map(AsRef::as_ref).any(|line| {
+        DEVICE_REMOVED_TOKENS
+            .iter()
+            .any(|token| line.contains(token))
+            && !(card_wait && line.contains("ended with exit code"))
+    });
+    if card_wait {
+        found.push((LOG_CARD_WAIT, Finding {
+            title: msg_str!("The game closed itself after waiting too long for the graphics card.").to_string(),
+            detail: msg_str!("It waits 30 seconds for the card to finish its work, then ends with 0x887A0005, the code of a lost graphics device, though the driver had not reported the card lost. It can happen while many shaders are still being compiled. Keep the shader cache, so what is compiled stays, and Play again. To let it wait longer, add LARP_CARD_WAIT_BOUND_S=300 in Launch options. If it still closes, send the report to the project's maker.").to_string(),
+            fix: None,
+            heavy: false,
+            data: None,
+            advice: None,
+        }));
+    }
     // The game's own crash reporter prints this when its code stops on an exception before
     // or while the title starts: VIctory and its forks as `VIctory:`, Leonida Continued as
     // `Leonida:` (its loader's crash.rs; #318, #332 stopped on 0x80000003 unnamed). The usual
@@ -1760,7 +1832,12 @@ fn from_log_ids_in<S: AsRef<str>>(
     }
     // AMD's driver compiles the game's shaders with amdxc64.dll, which crashes on some of
     // them on RX 9060 XT and RX 9070 cards (larpcity/larp's troubleshooting, section 2B).
-    if lines.iter().any(|line| amd_compiler_frame(line.as_ref())) {
+    let mut stacks = ThreadStacks::default();
+    if lines
+        .iter()
+        .map(AsRef::as_ref)
+        .any(|line| !stacks.lists(line) && amd_compiler_frame(line))
+    {
         found.push((LOG_AMD_COMPILER, Finding {
             title: msg_str!("The AMD graphics driver's shader compiler (amdxc64.dll) crashed.").to_string(),
             detail: msg_str!("It crashed while compiling one of the game's shaders, which is known on Radeon RX 9060 XT and RX 9070 cards. Install the newest AMD driver, and play a build made for AMD cards (larp's AMD release, or larp-amd); then press Clear shader cache, so no shader compiled before is fed to the driver again. If one shader still crashes it, the build's LARP_LEAVE_OUT switch can skip it by its hash.").to_string(),
@@ -1795,7 +1872,7 @@ fn from_log_ids_in<S: AsRef<str>>(
     if device_removed && context.larp && context.nvidia {
         found.push((LOG_NVIDIA_SHADER_HEAP, Finding {
             title: msg_str!("NVIDIA's shader heap may be too small for larp.").to_string(),
-            detail: msg_str!("NVIDIA's driver gives a D3D12 program 512 MB for shaders, and larp fills it right after the loading screen, which ends in a lost graphics device (0x887A0005). Open PowerShell as administrator in the build's folder and run .\\larp.exe nv-profile --mb 2048 (--mb 1024 on a card with 8 to 10 GB), then Play again. .\\larp.exe nv-profile alone shows the setting.").to_string(),
+            detail: msg_str!("NVIDIA's driver gives a D3D12 program 512 MB for shaders, and larp and its forks fill it right after the loading screen, which ends in a lost graphics device (0x887A0005). In this project's Graphics settings, press Set beside NVIDIA shader heap and answer Yes when Windows asks for administrator rights, then Play again. Once is enough.").to_string(),
             fix: None,
             heavy: false,
             data: None,
@@ -2012,6 +2089,57 @@ mod tests {
         assert!(from_log_ids(&["Loaded amdxc64.dll"])
             .iter()
             .all(|(id, _)| *id != LOG_AMD_COMPILER));
+    }
+
+    /// VODKA on an RX 7600 XT: the relay's wait ran out while the pipeline workers compiled, and
+    /// the log names the driver's compiler only in the listing of every thread.
+    const CARD_WAIT: &[&str] = &[
+        "WARN larp_gpu::stall: stall: no frame begun; every thread's stack follows (said once)",
+        "larp: stacks of 145 threads",
+        r#"  thread 11220 "larp-pipelines-0" start vodka.exe+0xacf220 priority 10 (base 0)"#,
+        "INFO larp_gpu::shader_replace: shader replaced",
+        "    #0  amdxc64.dll+0xa6c33e",
+        "INFO larp_gpu::shader_replace: shader replaced",
+        "    #1  amdxc64.dll+0xb77c33",
+        r#"  thread 16692 "larp-pipelines-3" start vodka.exe+0xacf220 priority 10 (base 0)"#,
+        "    #0  amdxc64.dll+0xa04c4e",
+        "larp: host GPU failure: card wait for the relay exceeded LARP_CARD_WAIT_BOUND_S after 30 s, submissions started 20413, finished 20408; no debug layer messages",
+        r#"ERROR: "<private>\target\skuza-oss_vodka\release\vodka.exe" ended with exit code: 0x887a0005"#,
+    ];
+
+    fn ids(lines: &[&str]) -> Vec<&'static str> {
+        from_log_ids(lines).into_iter().map(|(id, _)| id).collect()
+    }
+
+    #[test]
+    fn a_wait_for_the_card_that_ran_out_is_no_crash_or_lost_device() {
+        assert_eq!(ids(CARD_WAIT), [LOG_CARD_WAIT]);
+        // Nothing to repair before the next Play: the player's settings stay.
+        assert!(from_log_ids(CARD_WAIT).iter().all(|(_, f)| f.fix.is_none()));
+        // Another line names the lost device: its advice is given too.
+        let mut lost = CARD_WAIT.to_vec();
+        lost.push("WARN larp_gpu::host: host buffers: no upload buffer (0x887A0005)");
+        assert!(ids(&lost).contains(&LOG_DEVICE_REMOVED));
+        // The exit code alone, with no wait, still does (#400).
+        assert!(ids(&CARD_WAIT[10..]).contains(&LOG_DEVICE_REMOVED));
+    }
+
+    #[test]
+    fn a_crash_after_a_thread_listing_is_still_named() {
+        let mut crash = CARD_WAIT[..9].to_vec();
+        crash.extend([
+            "larp: unhandled exception 0xc0000005 at amdxc64.dll+0x861b9f",
+            "  #0  amdxc64.dll+0x861b9f",
+        ]);
+        assert!(ids(&crash).contains(&LOG_AMD_COMPILER));
+    }
+
+    #[test]
+    fn a_thread_listing_is_left_out_before_the_log_is_cut() {
+        let log: Vec<String> = CARD_WAIT.iter().map(|line| line.to_string()).collect();
+        let kept = without_thread_stacks(&log);
+        assert_eq!(kept.len(), log.len() - 3);
+        assert!(kept.iter().all(|line| !line.contains("amdxc64")));
     }
 
     /// A game that lost its graphics device and said so only by its exit code (#400) still
@@ -3156,7 +3284,12 @@ mod tests {
             .iter()
             .find(|(id, _)| *id == LOG_NVIDIA_SHADER_HEAP)
             .unwrap();
-        assert!(finding.detail.contains("nv-profile --mb 2048"));
+        // The launcher's own button, right for larp and its forks: VODKA has no larp.exe and
+        // its command takes no size (#484, #502).
+        assert!(finding
+            .detail
+            .contains("press Set beside NVIDIA shader heap"));
+        assert!(!finding.detail.contains("larp.exe"));
         // The lost device is still named, with its fix.
         assert!(found.iter().any(|(id, _)| *id == LOG_DEVICE_REMOVED));
     }

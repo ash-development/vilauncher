@@ -3636,7 +3636,8 @@ impl App {
                             .unwrap_or_default()
                     }
                 } else {
-                    j.log.iter().rev().take(800).rev().cloned().collect()
+                    let log = diagnose::without_thread_stacks(&j.log);
+                    log[log.len().saturating_sub(800)..].to_vec()
                 };
             *j = Job {
                 running: true,
@@ -8611,9 +8612,10 @@ fn fix_build(
 /// Sets the NVIDIA driver's shader heap for a launch profile's program, as larp's setup guide
 /// and its `2-Fix-NVIDIA-ShaderHeap-RunAsAdmin.bat` do (larpcity/larp, GPL-3.0-or-later): the
 /// driver's default 512 MB heap fills right after the loading screen and the device is
-/// removed (0x887A0005). Runs `<program> nv-profile --mb <2048 from 12 GB, else 1024>` through
-/// Windows' administrator prompt, then reads the setting back without it. Windows and NVIDIA
-/// cards only; a build without the subcommand is told apart.
+/// removed (0x887A0005). Runs `<program> nv-profile --mb <2048 from 12 GB, else 1024>`, or the
+/// fork's own subcommand (VODKA's `nvprofile`, which picks the size), through Windows'
+/// administrator prompt, then reads the setting back without it. Windows and NVIDIA cards only;
+/// a build without the subcommand is told apart.
 fn shader_heap_job(
     job: &Arc<Mutex<Job>>,
     ctx: &Ctx,
@@ -8635,23 +8637,62 @@ fn shader_heap_job(
         ));
     }
     let exe = project_exe(p)?;
-    let Some(subcommand) =
-        crate::launch_profile::for_program(&exe).and_then(|profile| profile.shader_heap_command)
+    let Some(profile) = crate::launch_profile::for_program(&exe)
+        .filter(|profile| !profile.shader_heap_commands.is_empty())
     else {
         return Err(msg!(
             "This build has no command that sets the NVIDIA shader heap."
         ));
     };
-    if victory_help(&exe, subcommand).is_none() {
+    let Some(command) = profile.shader_heap_command(|name| victory_help(&exe, name)) else {
         return Err(msg!("This build of larp has no nv-profile command, which sets the NVIDIA shader heap. Update it to a newer version, then try again."));
-    }
+    };
     let mb = crate::launch_profile::Profile::shader_heap_mb(l.vram_gb);
+    let arguments = command.arguments(mb);
+    let shown = arguments.join(" ");
+    let size = command
+        .size
+        .map(|_| format!(" to {mb} MB"))
+        .unwrap_or_default();
     let dir = exe.parent().map(Path::to_path_buf).unwrap_or_default();
+    // The bare subcommand, without administrator rights: larp's shows the setting; one that
+    // takes no size writes it where it may, and says so when it is set already.
+    let bare = || -> Result<std::process::ExitStatus, String> {
+        let mut c = Command::new(&exe);
+        c.arg(command.name).current_dir(&dir);
+        hide_window(&mut c);
+        let out = c.output().map_err(|error| error.to_string())?;
+        job.lock().unwrap().log.extend(
+            String::from_utf8_lossy(&out.stdout)
+                .lines()
+                .chain(String::from_utf8_lossy(&out.stderr).lines())
+                .map(str::trim_end)
+                .filter(|line| !line.is_empty())
+                .map(str::to_owned),
+        );
+        Ok(out.status)
+    };
+    let is_set = || {
+        job.lock().unwrap().log.push(format!(
+            "The NVIDIA shader heap for {} is set{size}.",
+            exe.display()
+        ));
+    };
+    if command.size.is_none() {
+        let status =
+            bare().map_err(|error| format!("could not start {}: {error}", exe.display()))?;
+        if status.success() {
+            is_set();
+            return Ok(());
+        }
+        if status.code() != Some(crate::launch_profile::ShaderHeapCommand::NEEDS_ADMINISTRATOR) {
+            return Err(format!("{shown} ended with {status}"));
+        }
+    }
     let mut c = Command::new(&exe);
-    c.args([subcommand, "--mb", &mb.to_string()])
-        .current_dir(&dir);
+    c.args(&arguments).current_dir(&dir);
     job.lock().unwrap().log.push(format!(
-        "Setting the NVIDIA driver's shader heap for {} to {mb} MB ({} {subcommand} --mb {mb}), through Windows' administrator prompt.",
+        "Setting the NVIDIA driver's shader heap for {}{size} ({} {shown}), through Windows' administrator prompt.",
         exe.display(),
         exe.file_name().unwrap_or_default().to_string_lossy()
     ));
@@ -8661,34 +8702,16 @@ fn shader_heap_job(
             msg!("Setting the NVIDIA shader heap needs administrator rights, and Windows' prompt was answered No, so nothing was changed.")
         })?;
     if !status.success() {
-        return Err(format!("{subcommand} --mb {mb} ended with {status}"));
+        return Err(format!("{shown} ended with {status}"));
     }
     // Read back, without administrator rights.
-    let mut check = Command::new(&exe);
-    check.arg(subcommand).current_dir(&dir);
-    hide_window(&mut check);
-    match check.output() {
-        Ok(out) => {
-            let mut j = job.lock().unwrap();
-            j.log.extend(
-                String::from_utf8_lossy(&out.stdout)
-                    .lines()
-                    .chain(String::from_utf8_lossy(&out.stderr).lines())
-                    .map(str::trim_end)
-                    .filter(|line| !line.is_empty())
-                    .map(str::to_owned),
-            );
-        }
-        Err(error) => job
-            .lock()
+    if let Err(error) = bare() {
+        job.lock()
             .unwrap()
             .log
-            .push(format!("Could not read the setting back: {error}")),
+            .push(format!("Could not read the setting back: {error}"));
     }
-    job.lock().unwrap().log.push(format!(
-        "The NVIDIA shader heap for {} is set to {mb} MB.",
-        exe.display()
-    ));
+    is_set();
     Ok(())
 }
 
@@ -11010,7 +11033,8 @@ fn only_a_quick_fix_is_repaired_before_the_next_play() {
 /// telemetry (#328: Windows' commit ran short long before the end, and only the card's
 /// memory fix was offered).
 fn known_problem_lines(j: &Job) -> Vec<String> {
-    let tail: Vec<String> = j.log.iter().rev().take(400).rev().cloned().collect();
+    let log = diagnose::without_thread_stacks(&j.log);
+    let tail = log[log.len().saturating_sub(400)..].to_vec();
     let mut lines: Vec<String> = j
         .telemetry
         .as_ref()
