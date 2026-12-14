@@ -1795,7 +1795,7 @@ fn from_log_ids_in<S: AsRef<str>>(
     if device_removed && context.larp && context.nvidia {
         found.push((LOG_NVIDIA_SHADER_HEAP, Finding {
             title: msg_str!("NVIDIA's shader heap may be too small for larp.").to_string(),
-            detail: msg_str!("NVIDIA's driver gives a D3D12 program 512 MB for shaders, and larp fills it right after the loading screen, which ends in a lost graphics device (0x887A0005). Open PowerShell as administrator in the build's folder and run .\\larp.exe nv-profile --mb 2048 (--mb 1024 on a card with 8 to 10 GB), then Play again. .\\larp.exe nv-profile alone shows the setting.").to_string(),
+            detail: msg_str!("NVIDIA's driver gives a D3D12 program 512 MB for shaders, and larp and its forks fill it right after the loading screen, which ends in a lost graphics device (0x887A0005). In this project's Graphics settings, press Set beside NVIDIA shader heap and answer Yes when Windows asks for administrator rights, then Play again. Once is enough.").to_string(),
             fix: None,
             heavy: false,
             data: None,
@@ -3156,7 +3156,12 @@ mod tests {
             .iter()
             .find(|(id, _)| *id == LOG_NVIDIA_SHADER_HEAP)
             .unwrap();
-        assert!(finding.detail.contains("nv-profile --mb 2048"));
+        // The launcher's own button, right for larp and its forks: VODKA has no larp.exe and
+        // its command takes no size (#484, #502).
+        assert!(finding
+            .detail
+            .contains("press Set beside NVIDIA shader heap"));
+        assert!(!finding.detail.contains("larp.exe"));
         // The lost device is still named, with its fix.
         assert!(found.iter().any(|(id, _)| *id == LOG_DEVICE_REMOVED));
     }
