@@ -31,6 +31,11 @@
 //                                       4 fail, 3 error (harness and agent access on, --yes, launcher closed)
 //   harness-list <repo>                 the test harness scenarios a project can run (harness on)
 //   harness-results <repo> [--last <n>] the newest test harness verdicts (harness on)
+//   mods <repo>                         Keystone's mods in the game folder (keystone list and doctor) and
+//                                       whether Play loads them for the build
+//   mod-log <repo> <id>                 a Keystone mod's log
+//   mod-fix <repo> <id> --yes           puts a set-aside mod back once its checks pass (keystone fix;
+//                                       agent access on, --yes)
 //   cli <args...>                       the launcher's own command line (VILauncher cli), passed through
 //   help                                this list and the safety rules
 //
@@ -53,7 +58,8 @@
 //   Never reads cache\ or the game files.
 // - Never prints secrets, environment values, or home-folder paths: those become <private>.
 // - Never runs a shell or a command taken from arguments. It only runs git, cargo (test and
-//   clippy) and --version checks with fixed arguments, and the launcher's own --fix command.
+//   clippy) and --version checks with fixed arguments, the launcher's own --fix command, and
+//   Keystone's list, doctor, log and fix with a checked mod id.
 // - Changing commands (fix, patch-apply, test) are recorded in <workspace>\logs\agent-actions.log.
 // - Never commits, pushes, or changes git config. git apply touches the working tree only.
 // - Changing commands (fix, patch-apply) print a warning that the agent's change runs on
@@ -220,6 +226,8 @@ async function loadSettings(folders) {
         .map((p) => ({ repo: p.repo, name: typeof p.name === "string" ? p.name : "" }))
     : [];
   result.selected = typeof data.selected === "string" && data.selected ? data.selected : null;
+  result.gameDir = typeof data.game_dir === "string" ? data.game_dir.trim() : "";
+  result.keystoneMods = Array.isArray(data.keystone_mods) ? data.keystone_mods.filter((k) => typeof k === "string") : [];
   return result;
 }
 
@@ -735,6 +743,95 @@ async function cmdFix(args, flags, emit) {
     throw failureWith(why, data);
   }
   return { data, lines: [`Fix finished. Stage: ${stage ?? "not reported"}`, "Next: status, or log for the output."] };
+}
+
+// ---------- Keystone (mods) ----------
+
+// A Keystone mod id (author.name), checked before it becomes an argument.
+const MOD_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
+
+// Keystone's program: the launcher's own copy (<workspace>\tools\keystone), else the PATH's.
+async function keystoneExe(settings, folders) {
+  if (process.platform !== "win32") throw refused("Keystone runs on Windows only");
+  const ws = workspaceOf(settings, folders);
+  const own = ws ? join(ws.path, "tools", "keystone", "keystone.exe") : null;
+  if (own && (await isFile(own))) return own;
+  for (const dir of (process.env.PATH ?? "").split(";").filter(Boolean)) {
+    const file = join(dir, "keystone.exe");
+    if (await isFile(file)) return file;
+  }
+  throw failure("Keystone is not installed. The player installs it on the launcher's Mods tab.");
+}
+
+// `keystone <args> --game <game folder> --json`: its answer, or a failure with its error.
+async function keystone(exe, gameDir, args) {
+  const { code, stdout, stderr } = await new Promise((done) => {
+    execFile(exe, [...args, "--game", gameDir, "--json"], { windowsHide: true, maxBuffer: 16 * 1024 * 1024 }, (error, stdout, stderr) =>
+      done({ code: error ? (typeof error.code === "number" ? error.code : 3) : 0, stdout, stderr }),
+    );
+  });
+  let answer = null;
+  try {
+    answer = JSON.parse(stdout);
+  } catch {}
+  if (code === 0 && answer !== null) return answer;
+  const why = answer?.error ?? (stderr.trim().split(/\r?\n/).pop() || `keystone exited with code ${code}`);
+  throw code === 1 ? refused(`keystone: ${why}`) : failure(`keystone: ${why}`);
+}
+
+async function keystoneContext(repo) {
+  const folders = launcherFolders();
+  const settings = await loadSettings(folders);
+  if (!settings.gameDir || !(await isDir(settings.gameDir))) throw failure("the game folder is not set in the launcher (Settings)");
+  const exe = await keystoneExe(settings, folders);
+  const key = repo.includes("://") ? repo : repo.toLowerCase();
+  return { folders, settings, exe, on: settings.keystoneMods.includes(key) };
+}
+
+async function cmdMods(args) {
+  const repo = checkRepo(args[0]);
+  const { settings, exe, on } = await keystoneContext(repo);
+  const mods = await keystone(exe, settings.gameDir, ["list"]);
+  const doctor = await keystone(exe, settings.gameDir, ["doctor"]);
+  const data = redactData({ ok: true, repo, mods_on: on, mods, doctor });
+  const lines = [
+    `Play loads Keystone's mods for ${repo}: ${on ? "yes" : "no"} (the Mods tab's switch; larp and its forks only).`,
+    mods.length ? "Mods:" : "No mods in the game folder's mods folder.",
+    ...mods.map((m) => `  ${String(m.state).padEnd(10)} ${m.id}${m.problems?.length ? `  (${m.problems[0]})` : ""}`),
+    ...(doctor.length ? ["Doctor:", ...doctor.map((f) => `  [${f.level}] ${f.what}\n        -> ${f.fix}`)] : ["Doctor: nothing wrong found."]),
+  ];
+  return { data, lines };
+}
+
+async function cmdModLog(args) {
+  const repo = checkRepo(args[0]);
+  const id = args[1];
+  if (!MOD_ID.test(id ?? "")) throw usage("give a mod id as keystone list shows it (author.name)");
+  const { settings, exe } = await keystoneContext(repo);
+  const log = await keystone(exe, settings.gameDir, ["log", id]);
+  const lines = Array.isArray(log.lines) ? log.lines.map((l) => redact(String(l))) : [];
+  return { data: redactData({ ok: true, repo, id, lines }), lines: lines.length ? [`Log of ${id}:`, ...lines] : [`No log for ${id} yet.`] };
+}
+
+async function cmdModFix(args, flags) {
+  const repo = checkRepo(args[0]);
+  const id = args[1];
+  if (!MOD_ID.test(id ?? "")) throw usage("give a mod id as keystone list shows it (author.name)");
+  const folders = launcherFolders();
+  const settings = await loadSettings(folders);
+  console.error(WARNING);
+  requireChange(settings, flags, "mod-fix");
+  const { exe } = await keystoneContext(repo);
+  const ws = workspaceOf(settings, folders);
+  let answer;
+  try {
+    answer = await keystone(exe, settings.gameDir, ["fix", id, "--yes"]);
+  } catch (error) {
+    if (ws) await audit(ws.path, `mod-fix ${repo} ${id}: failed`);
+    throw error;
+  }
+  if (ws) await audit(ws.path, `mod-fix ${repo} ${id}: ok`);
+  return { data: redactData({ ok: true, repo, id, fixed: answer.fixed === true }), lines: [`${id}: checks pass, it loads at the next start.`] };
 }
 
 // The launcher's program: kit.json beside this tool (the agent kit the launcher writes in
@@ -1303,6 +1400,9 @@ function helpData() {
       { name: "harness", args: "<repo> --yes [--scenario <name>] [--minutes <n>]", needs: "the test harness and agent access on, --yes, and the launcher closed; exit 0 pass, 4 fail, 3 error" },
       { name: "harness-list", args: "<repo>", needs: "the test harness on" },
       { name: "harness-results", args: "<repo> [--last <n>]", needs: "the test harness on" },
+      { name: "mods", args: "<repo>", needs: "Keystone installed (Mods tab) and the game folder set" },
+      { name: "mod-log", args: "<repo> <id>", needs: "Keystone installed and the game folder set" },
+      { name: "mod-fix", args: "<repo> <id> --yes", needs: "agent access on, and --yes" },
       { name: "cli", args: "<args...>", needs: "the launcher's program; its changing commands need Developer mode, agent access and the launcher closed" },
       { name: "help", args: "", needs: "nothing" },
     ],
@@ -1314,10 +1414,10 @@ const SAFETY = [
   "Never deletes anything. patch-export never overwrites a file.",
   "Never writes data\\ and never reads saves. game-logs and report read only files named crashes.log there.",
   "Never prints secrets, environment values, or home-folder paths (they show as <private>).",
-  "Never runs a shell or a command taken from arguments. Runs only git, cargo test/clippy, --version checks and the launcher's --fix.",
-  "fix, patch-apply, test, dev-run and harness are recorded in <workspace>\\logs\\agent-actions.log.",
+  "Never runs a shell or a command taken from arguments. Runs only git, cargo test/clippy, --version checks, the launcher's --fix, and keystone list/doctor/log/fix with a checked mod id.",
+  "fix, patch-apply, test, dev-run, harness and mod-fix are recorded in <workspace>\\logs\\agent-actions.log.",
   "Never commits, pushes, or changes git config.",
-  "fix, patch-apply and test need agent access on and --yes. patch-apply refuses patches that leave repos\\<slug>.",
+  "fix, patch-apply, test and mod-fix need agent access on and --yes. patch-apply refuses patches that leave repos\\<slug>.",
   "Exit codes: 0 ok, 1 refused, 2 usage error, 3 failure, 4 a harness verdict of fail.",
 ];
 
@@ -1355,6 +1455,9 @@ const HANDLERS = {
   "patch-export": { args: 1, run: cmdPatchExport, out: true },
   fix: { args: 1, run: cmdFix, yes: true },
   "patch-apply": { args: 2, run: cmdPatchApply, yes: true },
+  mods: { args: 1, run: (args) => cmdMods(args) },
+  "mod-log": { args: 2, run: (args) => cmdModLog(args) },
+  "mod-fix": { args: 2, run: cmdModFix, yes: true },
 };
 
 // ---------- main ----------

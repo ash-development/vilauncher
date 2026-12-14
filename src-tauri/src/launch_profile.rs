@@ -284,6 +284,66 @@ pub(crate) fn for_program(exe: &Path) -> Option<&'static Profile> {
         .or_else(|| PROFILES.iter().find(|profile| is_fork_of(exe, profile)))
 }
 
+/// The runtime a build is: `cnf-larp`, `darner`, `revictory`, `vodka` or `victory`. VODKA is a
+/// larp fork, told apart from larp by its program's name before larp's checks.
+pub(crate) fn runtime_of(repo: &str, program: &Path) -> &'static str {
+    let stem = program
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    if stem == "vodka" || stem == "vodka-launcher" {
+        "vodka"
+    } else if for_program(program).is_some_and(|p| p.id == "larp")
+        || stem == "larp"
+        || stem == "larp-nerr"
+    {
+        "cnf-larp"
+    } else if stem == "darner" {
+        "darner"
+    } else if repo.to_ascii_lowercase().contains("revictory") {
+        "revictory"
+    } else {
+        "victory"
+    }
+}
+
+/// A larp-family build (larp and its forks, VODKA among them): the ports Keystone loads mods
+/// into through `LARP_MODS_DIR` (keystone.rs).
+pub(crate) fn larp_family(repo: &str, program: &Path) -> bool {
+    matches!(runtime_of(repo, program), "cnf-larp" | "vodka")
+}
+
+#[test]
+fn runtimes_from_the_program_and_the_repo() {
+    assert_eq!(
+        runtime_of("larpcity/larp", Path::new("C:/t/larp.exe")),
+        "cnf-larp"
+    );
+    assert_eq!(
+        runtime_of("x/darner", Path::new("C:/t/Darner.exe")),
+        "darner"
+    );
+    assert_eq!(
+        runtime_of("a/ReVIctory", Path::new("C:/t/victory.exe")),
+        "revictory"
+    );
+    assert_eq!(
+        runtime_of("a/VIctory-Neo", Path::new("C:/t/victory.exe")),
+        "victory"
+    );
+    assert_eq!(
+        runtime_of("skuza-oss/vodka", Path::new("D:/t/vodka/vodka.exe")),
+        "vodka"
+    );
+    assert!(larp_family(
+        "skuza-oss/vodka",
+        Path::new("D:/t/vodka/vodka.exe")
+    ));
+    assert!(larp_family("larpcity/larp", Path::new("C:/t/larp.exe")));
+    assert!(!larp_family("a/VIctory-Neo", Path::new("C:/t/victory.exe")));
+}
+
 /// A fork renamed from the profile's program (vodka.exe is larp's): the program reads the
 /// profile's data folder setting (`LARP_DATA_DIR`). Read once per program, size and time.
 fn is_fork_of(exe: &Path, profile: &Profile) -> bool {
@@ -534,9 +594,6 @@ impl Profile {
                 command.env_remove(name);
             }
         }
-        // Vice Mods VI's files may sit in the game folder (vice_mods.rs): its runtimes load mods
-        // only when the app started the game ("modded"), so the launcher's own start says clean.
-        command.env("VICEMODS_PLAY_MODE", "clean");
         command
             .env(self.cache_var, folders.cache)
             .env(self.data_var, folders.data)
@@ -723,10 +780,6 @@ mod tests {
                 "--",
                 "-skipToIIS"
             ]
-        );
-        assert_eq!(
-            env(&command, "VICEMODS_PLAY_MODE"),
-            Some(Some("clean".into()))
         );
         assert_eq!(env(&command, "LARP_FRAME_RATE"), Some(Some("60".into())));
         assert_eq!(env(&command, "LARP_LOG"), Some(Some("info".into())));

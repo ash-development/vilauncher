@@ -262,84 +262,37 @@ non-zero, else one "clean" line.
 
 ### Mods
 
-A preset manager (`src/features/library/mods-view.tsx`, `vicemods.tsx`). Vice Mods VI installs,
-orders and runs the mods; VILauncher only chooses which of the app's presets (its profiles) each
-installed build plays with, None meaning the launcher's own clean Play. No catalog, no mod cards
-(`src-tauri/src/vice_mods.rs`, `vicemods_bridge.rs`, `vicemods_status.rs`; mock
-`src/dev/mock-vicemods.ts`, `?vicemods=missing|signedout|notlinked|ready|unknown|downloading|failed`,
-`&builds=none` for no installed builds, `&offline=1` for their drive unplugged).
+Keystone (`src/features/library/mods-view.tsx`; `src-tauri/src/keystone.rs`; mock
+`src/dev/mock-keystone.ts`, `?keystone=missing|installed|problems|empty|old|downloading|failed`),
+the open mod loader for GTA VI (github.com/dazacode/keystone), is the only way to mods. Each mod is
+a folder with a `mod.json` in the game folder's `mods` folder; the launcher runs the `keystone`
+program and never writes a mod itself. No catalog, no mod cards: flat groups as in Settings.
 
-- Header: title and one line, then on the right *Open Vice Mods VI* (secondary) once the app is
-  installed. It is never the primary button: that belongs to the setup panel's next step.
-- **Setup panel**, until presets can be chosen (the app missing, signed out, an older app whose
-  status file lists no `profile` in `supports`, no installed build, or no build set up in the app;
-  never judged by version number). One quiet
-  card (`rounded-lg border-line bg-fill-1 px-10 pt-9 pb-6`): line art of three linked tiles, a
-  build, a preset (stacked layers) and Play, stroke only in `fg-4`/`fg-3` with the tile of the
-  step at hand in `fg-2`; the title "Play your builds with mods" (`text-lead` semibold) and one
-  sentence (`text-fg-3`); then a numbered list, flat rows between `divide-line` lines, one line
-  each. The steps come from the state: Vice Mods VI installed (with its version, or *Get Vice Mods
-  VI*), signed in (only when the status file says), "Choosing presets here needs a newer Vice
-  Mods VI" for an older app, with "Until it's out, pick your mods in Vice Mods VI." under it
-  (*Open Vice Mods VI*; no version is named, as the release with presets isn't out yet),
-  a build installed (*Go to Builds*; "Connect D: to see your installed builds" with no button when
-  the install folder's drive is unplugged), set up in Vice Mods VI (*Set up in Vice Mods VI*,
-  `vicemods://games/detect`), and a preset picked. Done steps have a check and `text-fg-3`, later
-  ones `text-fg-4`; only the next step has its button, the page's one primary button. No badges.
-- Empty sections are hidden: with no installed build the tab is the header and the panel. Under
-  the panel the builds list shows (flat rows, without controls) once the app is installed and
-  signed in, or is older.
-- **Preset page** (`mods-presets.tsx`), once presets can be chosen: profile first, after Minecraft
-  Launcher's installations and Cities: Skylines II's playsets, kept flat. The column widens to
-  `max-w-[1120px]`; two panes, `grid-cols-[248px_minmax(0,1fr)] gap-12`.
-  - Left, sticky: the sidebar's all-caps label "Presets" with a ghost `+` (*New preset*, asks for a
-    name and the game folder when there are several). One 52 px row per preset of the builds'
-    game folders: name (`text-body`, `fg` selected / `fg-2`), "5 mods" (12 px `fg-3`), a
-    `AlertTriangle` when a build on it has a problem, and the faces of the builds playing it on the
-    right (20 px avatars overlapping by 8 px with a `ring-page` edge, at most three, then "+n").
-    Selection is `bg-fill-2` (`rounded-lg`), hover `bg-fill-1`. Under a `border-line` rule, "No
-    mods · Plays clean" holds every build without a preset.
-  - Right, the selected preset: its name (`font-display` 28/36 semibold), "5 mods · Used by
-    Belobug", *Edit in Vice Mods VI* (secondary, `ArrowUpRight`). **Plays on**: one 68 px row per
-    build, 40 px avatar, name in `text-lead`, its runtime under it (or what's in the way), and on the
-    right *Play* (primary, no glow; secondary on No mods), a ghost `FolderOpen` (*Open mods folder*
-    or *Open game folder*), and a ghost `X` (*Play {build} without mods*). On No mods a build that
-    can play a preset has the preset `Select` before Play. Under the list one quiet line: files
-    added to these folders by hand load with every preset and Vice Mods VI never deletes them;
-    then "Use on another build", a dashed `Select` of the other builds of that game folder.
-    **Mods**: label with "5 of 6 on" on the right, one 52 px row per mod: name (`fg`, `fg-3` when
-    off), version and "Not for {runtime}" (12 px `fg-4`), On or Off as text. Read only.
-- **Problems in Vice Mods VI**, said like a build's own (`vicemods_bridge.rs` `Problem`, most
-  blocking first): the game folder the app has for the build is gone (*Set up in Vice Mods VI*),
-  its install has no mod loader (*Set up in Vice Mods VI*), the app still starts the build from a
-  program that is gone after a move (*Open Vice Mods VI*), or the chosen preset was deleted there
-  (the build is under No mods with the warning; its preset `Select` is the way out). The mark sits
-  by the build's name, the line under it is `text-fg-2`, and the sidebar row gets the same mark
-  with the line as its tooltip. Preview with `?vicemods=problems` (`&problem=no_loader` or `moved`).
-- *Open mods folder* opens the folder Vice Mods VI deploys into, from its status file (`folders`:
-  the mod loader's module folder, else `mods`, else the game folder `root`); the action takes the
-  build, never a path from the window.
-- *Get Vice Mods VI* asks first in a dialog with the version, size and SHA-256 check. Off Windows
-  the tab is one centred line (`text-body text-fg-2`) saying the app runs on Windows only, with no
-  panel and no button.
-- Elsewhere: the sidebar row's subtitle reads "Mods: Driving · 5" for a build with a preset, and the
-  build's Overview has a **Mods** group with the same dropdown (or the one step while the app
-  isn't ready). Play with a preset while signed out opens a sign-in dialog instead of starting.
+- Header: title and one line, then on the right *Open mods folder* (secondary, `FolderOpen`) once
+  Keystone is installed and the game folder is set.
+- **Keystone**: one row, "Keystone mod loader", with its version under it ("from your PATH" for a
+  `keystone.exe` the player put there), or what's missing. *Install* is the page's one primary
+  button while Keystone is missing (a spinner while it downloads, the error under the row in
+  `text-bad` when it failed); *Update* (secondary) for the launcher's own copy older than 0.2.0,
+  which Play with mods needs.
+- **Builds**, once installed: one row per installed larp-family build (larp and its forks, such as
+  VODKA), 32 px avatar, name in `text-lead`, "Plays with mods" / "Plays without mods" under it, and
+  a `Switch`. Off until the player turns it on. With none, one `text-fg-3` line.
+- **Mods in the game folder**: one row per mod from `keystone list`: name (`fg-3` when off), a
+  `AlertTriangle` in `text-warn` for one set aside after a crash or one that can't load, the
+  version and state under it (On, Off, Set aside after a crash, Can't load) and the first problem in
+  `fg-2`. On the right *Fix* (secondary, only for a set-aside mod), a ghost *Log* (`FileText`) and
+  the `Switch`. With no game folder, one row and *Go to Settings*.
+- **Problems**: `keystone doctor`'s findings, the finding as the label and what to do as the hint;
+  hidden when there are none.
+- Off Windows the tab is one centred line (`text-body text-fg-2`) saying Keystone runs on
+  Windows only, with no group and no button.
 
-![Mods, ready](design/screens/mods-ready-windows.png)
-![Mods, No mods selected](design/screens/mods-clean-windows.png)
-![Mods, problems in Vice Mods VI](design/screens/mods-problems-windows.png)
-![Mods, new preset](design/screens/mods-new-preset-windows.png)
-![Mods, Vice Mods VI missing](design/screens/mods-missing-windows.png)
-![Mods, signed out](design/screens/mods-signedout-windows.png)
-![Mods, builds not set up](design/screens/mods-notlinked-windows.png)
-![Mods, an older Vice Mods VI](design/screens/mods-unknown-windows.png)
-![Mods, an older Vice Mods VI and no installed build](design/screens/mods-nobuilds-windows.png)
-![Mods, the builds' drive unplugged](design/screens/mods-offline-windows.png)
-![Mods, Vice Mods VI missing and no installed build](design/screens/mods-missing-nobuilds-windows.png)
+![Mods, Keystone installed](design/screens/mods-installed-windows.png)
+![Mods, a mod set aside and one that can't load](design/screens/mods-problems-windows.png)
+![Mods, Keystone missing](design/screens/mods-missing-windows.png)
+![Mods, an older Keystone](design/screens/mods-old-windows.png)
 ![Mods, macOS](design/screens/mods-macos.png)
-![Overview, Mods row](design/screens/builds-mods-row-windows.png)
-![Play with a preset, signed out](design/screens/builds-mods-signin-windows.png)
 
 ### Add a build › On this PC
 
@@ -433,7 +386,6 @@ device toolbar, 100 % zoom), set the state, and save a screenshot under the same
 | `builds-whats-new` | `/?select=avatarmanz/VIctory-7900XTX` | scroll to details, open What's new |
 | `builds-session-report` | `/?select=Belobug/VIctory-Belobug-AMD` | Activity tab, scroll to Recent sessions |
 | `builds-update-limited` | `/?update=limited` | keep the sidebar (272 px) |
-| `mods-*` | `/?vicemods=ready` (or `missing`, `signedout`, `notlinked`, `unknown`); `mods-nobuilds`: `unknown&builds=none`, `mods-offline`: that `&offline=1`, `mods-missing-nobuilds`: `missing&builds=none` | MODS; `mods-preset`: a build's ›; `mods-new-preset`: New preset |
-| `builds-mods-*` | `/?vicemods=ready&select=Belobug/VIctory-Belobug-AMD` (`signedout` for `-signin`) | Overview's Mods row; `-signin`: Play |
+| `mods-*` | `/?keystone=installed` (or `problems`, `missing`, `old`) | MODS |
 | `settings-*` | `/` | SETTINGS, then the section |
 | `updater-*` | `/?view=updater&update=available` (or `fail`) | window 460 x 280 |

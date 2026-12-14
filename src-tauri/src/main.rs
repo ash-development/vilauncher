@@ -34,6 +34,7 @@ mod github;
 mod harness;
 mod ingame_bar;
 mod job_log;
+mod keystone;
 mod known_problems;
 mod larp_settings;
 mod launch_profile;
@@ -75,9 +76,6 @@ mod update_notes;
 mod update_screen;
 mod updater;
 mod versions;
-mod vice_mods;
-mod vicemods_bridge;
-mod vicemods_status;
 
 pub(crate) use launcher::{default_workspace, hide_window};
 use launcher::{Action, App};

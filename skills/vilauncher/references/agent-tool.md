@@ -28,6 +28,9 @@ Node.js 22 or later, no dependencies. From the kit it finds the launcher's progr
 | `dev-run <repo> --yes` | agent access, launcher closed | Run in console; waits until the program exits |
 | `runs <repo>` | nothing | Console runs, newest first |
 | `run-log <repo> [--entry <name>] [--tail <n>]` | nothing | A console run's output and exact command |
+| `mods <repo>` | Keystone installed, game folder set | Keystone's mod list and doctor findings, and whether Play loads mods for the build (Windows) |
+| `mod-log <repo> <id>` | Keystone installed, game folder set | A Keystone mod's log |
+| `mod-fix <repo> <id> --yes` | agent access | `keystone fix <id> --yes`: a set-aside mod loads again once its checks pass |
 | `harness <repo> --yes [--scenario <name>] [--minutes <n>]` | test harness and agent access on, launcher closed | One test harness run and its verdict; exit 0 pass, 4 fail, 3 error (`harness.md`) |
 | `harness-list <repo>` | test harness on | The scenarios a project can run |
 | `harness-results <repo> [--last <n>]` | test harness on | The newest verdicts |
