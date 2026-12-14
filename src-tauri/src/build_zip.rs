@@ -687,7 +687,8 @@ mod tests {
         );
         // Only one of them is a runtime: that one.
         assert_eq!(
-            known_runtime(&files, |path: &Path| path == Path::new("vodka-launcher.exe")),
+            known_runtime(&files, |path: &Path| path
+                == Path::new("vodka-launcher.exe")),
             Some(PathBuf::from("vodka-launcher.exe"))
         );
         // None is: nothing is chosen.
