@@ -104,7 +104,18 @@ pub(crate) struct Profile {
     pub first_run_folder: &'static str,
     pub broken_versions: &'static [&'static str],
     pub prebuilt: Option<Prebuilt>,
+    /// Set after the player's own switches, so no paid add-on is claimed as owned
+    /// ([`NO_ADD_ONS`]).
+    pub no_add_ons: &'static [(&'static str, &'static str)],
 }
+
+/// The variables that keep a start from claiming any paid add-on as owned. larp and its
+/// forks take the store ids `LARP_OWNED` names as owned (skuza-oss/vodka,
+/// `crates/larp-hle/src/modules/xstore.rs`), and larp (GIMZZY) 4.0.0 claimed two paid
+/// add-ons when it was unset; `none` names no store id. As XSEmu does from v0.7.8
+/// (zortos293/XSEmu, GPL-3.0-or-later, `runners/catalog.json`: "no runner claims a paid
+/// add-on").
+pub(crate) const NO_ADD_ONS: &[(&str, &str)] = &[("LARP_OWNED", "none")];
 
 /// A subcommand that sets the NVIDIA driver's shader heap for the program that runs it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -203,6 +214,7 @@ pub(crate) const PROFILES: &[Profile] = &[Profile {
         sha256: "3b52013c4a48c7a4df31032da8358b23bdf798f12def71d2b099cadfe11ed9ac",
         replacements: "bin/shader-replace",
     }),
+    no_add_ons: NO_ADD_ONS,
 }];
 
 /// What the player plays with, for a profile's start: the input mode and the button prompts
@@ -642,6 +654,10 @@ impl Profile {
                 }
             }
         }
+        // Over the player's own switches: no paid add-on is claimed.
+        for (name, value) in self.no_add_ons {
+            command.env(name, value);
+        }
         command.current_dir(dir);
         command
             .arg("run")
@@ -783,6 +799,19 @@ mod tests {
         );
         assert_eq!(env(&command, "LARP_FRAME_RATE"), Some(Some("60".into())));
         assert_eq!(env(&command, "LARP_LOG"), Some(Some("info".into())));
+        assert_eq!(env(&command, "LARP_OWNED"), Some(Some("none".into())));
+        // A player's own LARP_OWNED does not claim add-ons either.
+        let owned = larp().command(
+            &exe,
+            game,
+            false,
+            None,
+            Options::default(),
+            &folders,
+            "LARP_OWNED=9PN4LLBR8RCH",
+            &[],
+        );
+        assert_eq!(env(&owned, "LARP_OWNED"), Some(Some("none".into())));
         assert!(env(&command, "VICTORY_X").is_none());
         assert!(env(&command, "LARP_DLSS_PATH").is_some());
         assert!(env(&command, "LARP_FSR_PATH").is_none());
