@@ -228,8 +228,9 @@ fn extract_contents(
     Ok(chosen)
 }
 
-/// Libraries a program loads: never the program to start.
-const LIBRARY_EXTENSIONS: &[&str] = &["dll", "dylib", "so", "sys", "ocx"];
+/// Libraries a program loads: never the program to start. An `.asi` is a DLL that an ASI
+/// loader puts into the game (#529: victory-bogdy's `mods/BogdyMenu.asi`).
+const LIBRARY_EXTENSIONS: &[&str] = &["dll", "dylib", "so", "sys", "ocx", "asi"];
 
 /// Words in a program's name that make it a tool shipped beside the game, not the game: tests,
 /// updaters, crash reporters, setups and uninstallers, runtimes' installers.
@@ -878,6 +879,56 @@ mod tests {
             sharing_a_word(&paths(&["any.exe", "win64.exe"]), &["Any-v1-win64.zip"]),
             None
         );
+    }
+
+    #[test]
+    fn a_release_with_an_asi_mod_and_linux_scripts_starts_its_windows_program() {
+        // victory-bogdy v2.4.0 (#529): the program, an ASI mod named like the project, a DLL
+        // mod, Linux start scripts and Windows start scripts that name the program by a
+        // variable.
+        let root =
+            std::env::temp_dir().join(format!("vilauncher-build-zip-asi-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+        let archive = root.join("victory-bogdy-v2.4.0-windows-x64-x86-64-v3.zip");
+        let mut writer = zip::ZipWriter::new(File::create(&archive).unwrap());
+        let options = zip::write::SimpleFileOptions::default();
+        for (file, body) in [
+            ("victory-amd.exe", &b"MZ"[..]),
+            ("SDL3.dll", b"MZ"),
+            ("mods/BogdyMenu.asi", b"MZ"),
+            ("mods/ViceHook.dll", b"MZ"),
+            ("linux/play.sh", b"#!/usr/bin/env bash\n"),
+            ("linux/setup.sh", b"#!/usr/bin/env bash\n"),
+            (
+                "PLAY.cmd",
+                b"@echo off\r\ncall \"%~dp0scripts\\START_PACKAGE.cmd\" en play\r\n",
+            ),
+            (
+                "scripts/START_PACKAGE.cmd",
+                b"@echo off\r\nif not exist \"%ROOT%\\victory-amd.exe\" goto no_exe\r\n",
+            ),
+        ] {
+            writer.start_file(file, options).unwrap();
+            writer.write_all(body).unwrap();
+        }
+        writer.finish().unwrap();
+        let destination = root.join("bogdy");
+        assert_eq!(
+            extract(
+                &archive,
+                &destination,
+                &[
+                    "victory-bogdy-v2.4.0-windows-x64-x86-64-v3",
+                    "victory-bogdy-v2.4.0-windows-x64-x86-64-v3.zip"
+                ]
+            )
+            .unwrap(),
+            Extracted::Program(PathBuf::from("victory-amd.exe"))
+        );
+        // The mod is unpacked with the rest, just not taken for the program.
+        assert!(destination.join("mods").join("BogdyMenu.asi").is_file());
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
