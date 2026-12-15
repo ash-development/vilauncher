@@ -4,7 +4,7 @@ The release notes for each tag are taken from the section for that version.
 
 ## 2.5.1
 
-Hello, this is v2.5.1. Vice Mods VI has shut down, so mods now load through Keystone, the open mod loader for GTA VI. It also fixes the problems behind the reports you sent since 2.5.0: release ZIPs that would not install, an old shader compiler taken for broken code, processors without AVX2, the NVIDIA shader heap on VODKA, and advice that read a long wait or a Safe Mode line as a crash. From XSEmu 0.7.8 it takes Darner's new Warm-up lines and the rule that no build claims a paid add-on.
+Hello, this is v2.5.1. Vice Mods VI has shut down, so mods now load through Keystone, the open mod loader for GTA VI. This update also fixes what you reported since 2.5.0: release ZIPs that wouldn't install, an old shader compiler mistaken for broken code, processors without AVX2 and the NVIDIA shader heap on VODKA, and the advice after a crash now reads your log better. Thanks to XSEmu 0.7.8, Darner's Warm-up shows its progress again, and no build claims a paid add-on you don't own.
 
 ### Changed
 - **Mods go through Keystone:** Vice Mods VI has shut down, so VILauncher no longer works with it. Its preset manager, the build list it read (`vicemods.json`), the launcher profile beside `larp.exe`, the `vicemods://` links and the sign-in step are gone; old settings files still load. Mods now load through [Keystone](https://github.com/dazacode/keystone) (MIT OR Apache-2.0), the open mod loader for GTA VI: each mod is a folder with a `mod.json` in the game folder's `mods` folder.
