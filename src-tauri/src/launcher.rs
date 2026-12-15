@@ -9871,6 +9871,50 @@ fn darner_started_with_run_gets_the_pipeline_workers() {
     assert_eq!(workers.as_deref(), Some("4"));
 }
 
+/// Darner's switches for a start of `exe`, as XSEmu v0.7.8 starts it (zortos293/XSEmu,
+/// GPL-3.0-or-later, `runners/catalog.json`, entry `darner`): first those under the player's
+/// Launch options lines, then those over them. Under: no request for the newest release's
+/// name at each start (the launcher updates builds), and the MFG unlocker off, which loads an
+/// outside DLL that patches the card check (a line of the player's turns it on). Over:
+/// `DARNER_DLC_OWNED=0` and `DARNER_OFFLINE_STORE=0`, which win over its F1 menu's *Console
+/// add-ons owned* row and its Offline Store's Unlock, so no paid add-on is claimed or
+/// unlocked. Other builds: none.
+#[allow(clippy::type_complexity)]
+fn darner_switches(
+    repo: &str,
+    exe: &Path,
+) -> (
+    &'static [(&'static str, &'static str)],
+    &'static [(&'static str, &'static str)],
+) {
+    if crate::launch_profile::runtime_of(repo, exe) == "darner" {
+        (
+            &[
+                ("DARNER_UPDATE_CHECK", "0"),
+                ("DARNER_MFG_UNLOCKER", "0"),
+                ("DARNER_FORCE_MFG_RTX40", "0"),
+            ],
+            &[("DARNER_DLC_OWNED", "0"), ("DARNER_OFFLINE_STORE", "0")],
+        )
+    } else {
+        (&[], &[])
+    }
+}
+
+#[test]
+fn darner_claims_no_add_on_and_checks_for_no_update() {
+    let darner = Path::new("C:/t/darner.exe");
+    let (under, over) = darner_switches("TrustNo1/Darner", darner);
+    assert!(under.contains(&("DARNER_UPDATE_CHECK", "0")));
+    assert!(under.contains(&("DARNER_MFG_UNLOCKER", "0")));
+    assert_eq!(
+        over,
+        [("DARNER_DLC_OWNED", "0"), ("DARNER_OFFLINE_STORE", "0")]
+    );
+    let (under, over) = darner_switches("x/VIctory-LITE", Path::new("C:/t/victory.exe"));
+    assert!(under.is_empty() && over.is_empty());
+}
+
 /// The switches a start sends, as the checks read them: the player's and the fixes' lines,
 /// and, on a start through `victory play` (`native`), the memory saver's that only that start
 /// sends, so advice already in effect is not offered and advice that is not still is.
@@ -10592,9 +10636,16 @@ fn play(
         for (key, value) in run_memory_switches(&p.repo, &exe, l.graphics.memory) {
             command.env(key, value);
         }
+        for (key, value) in darner_switches(&p.repo, &exe).0 {
+            command.env(key, value);
+        }
         victory_env(&mut command, p, l);
         command
     };
+    // Over the Launch options lines, through `play` or `run`: no paid add-on is claimed.
+    for (key, value) in darner_switches(&p.repo, &exe).1 {
+        c.env(key, value);
+    }
     if data != project_data && profile.is_none() {
         c.env("VICTORY_DATA_DIR", &data);
     }

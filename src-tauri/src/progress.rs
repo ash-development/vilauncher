@@ -178,6 +178,11 @@ fn shaders(t: &str, untrimmed: &str) -> Option<Update> {
             ..Update::count(p, num(&m[1]), None)
         });
     }
+    // Darner on its new base (v2026.12.14.08, apps/darner/src/preload.rs, after XSEmu v0.7.8's
+    // ProgressParsers.cpp): "translating shaders: 120 of 4000, 35 s".
+    if let Some(m) = pattern!(r"^translating shaders: (\d+) of (\d+), \d+ s$").captures(t) {
+        return Some(Update::count(p, num(&m[1]), Some(num(&m[2]))));
+    }
     // Darner: "S shaders in the cache, file F of T (33 %, 41 % of bytes), 173 s".
     if let Some(m) = pattern!(r"^\d+ shaders in the cache, file (\d+) of (\d+)\b").captures(t) {
         return Some(Update::count(p, num(&m[1]), Some(num(&m[2]))));
@@ -200,10 +205,15 @@ fn shaders(t: &str, untrimmed: &str) -> Option<Update> {
 fn pipelines(t: &str) -> Option<Update> {
     let (p, store) = (Phase::Pipelines, Phase::Storing);
     // "9000 pipelines known, 7000 made before (last run), 4 bad; 1996 to make, 16 processes"
+    // (Darner's new base says "listed").
     if let Some(m) =
-        pattern!(r"^\d+ pipelines known, .*; (\d+) to make, \d+ processes$").captures(t)
+        pattern!(r"^\d+ pipelines (?:known|listed), .*; (\d+) to make, \d+ processes$").captures(t)
     {
         return Some(Update::count(p, 0, Some(num(&m[1]))));
+    }
+    // Darner's new base: "making pipelines: 80 of 900, 12 s".
+    if let Some(m) = pattern!(r"^making pipelines: (\d+) of (\d+), \d+ s$").captures(t) {
+        return Some(Update::count(p, num(&m[1]), Some(num(&m[2]))));
     }
     // Darner: "into the pipeline library: 5595 pipelines (...)", "1000 of 5595 in the library, 12 s"
     if let Some(m) = pattern!(
@@ -572,6 +582,20 @@ mod tests {
         assert_eq!(
             seen(&["1000 of 5595 in the library, 12 s"]),
             at(Phase::Storing, 1000, Some(5595), 0)
+        );
+    }
+
+    #[test]
+    fn darner_preload_on_its_new_base() {
+        assert_eq!(
+            seen(&["translating shaders: 120 of 4000, 35 s"]),
+            at(Phase::Translating, 120, Some(4000), 0)
+        );
+        let header = "9000 pipelines listed, 7000 made before, 4 bad; 900 to make, 8 processes";
+        assert_eq!(seen(&[header]), at(Phase::Pipelines, 0, Some(900), 0));
+        assert_eq!(
+            seen(&[header, "making pipelines: 80 of 900, 12 s"]),
+            at(Phase::Pipelines, 80, Some(900), 0)
         );
     }
 
