@@ -1323,6 +1323,7 @@ pub(crate) const LOG_PERMISSIONS: &str = "log-permissions";
 pub(crate) const LOG_TITLE_DLLS: &str = "log-title-dlls-missing";
 pub(crate) const LOG_IMAGE_LOAD: &str = "log-image-load";
 pub(crate) const LOG_AMD_COMPILER: &str = "log-amd-shader-compiler";
+pub(crate) const LOG_CPU_AVX2: &str = "log-cpu-avx2";
 
 /// Whether `line` is a crash stack's frame in AMD's shader compiler, the graphics driver's
 /// `amdxc64.dll` (#412, #418: `#21 amdxc64.dll+0x63114d`).
@@ -1665,6 +1666,23 @@ fn from_log_ids_in<S: AsRef<str>>(
         found.push((LOG_MALFORMED_IMAGE, Finding {
             title: "The game's program could not be loaded (malformed image).".to_string(),
             detail: "The game's loader found a file it could not read as a program. Copy the game files again from your own copy into the game folder, then press Play. A file of another kind under the game's name also causes this.".to_string(),
+            fix: None,
+            heavy: false,
+            data: None,
+            advice: None,
+        }));
+    }
+    // The title's code uses AVX2, and VIctory and its forks refuse a processor without it
+    // before the game starts (#524: VIctory LITE on an i7-3770, "this CPU does not support
+    // AVX2, which Xbox Series titles require"). No launcher setting helps.
+    let no_avx2 = lines.iter().any(|line| {
+        let line = line.as_ref().to_ascii_lowercase();
+        line.contains("avx2") && (line.contains("not support") || line.contains("unsupported"))
+    });
+    if no_avx2 {
+        found.push((LOG_CPU_AVX2, Finding {
+            title: msg_str!("This processor has no AVX2, which the game needs.").to_string(),
+            detail: msg_str!("Xbox Series games use the processor's AVX2 instructions, so the build stops before the game starts. Intel Core processors before the 4th generation (2013) and most AMD processors before Ryzen do not have them. No setting or driver adds them, and Fix and verify cannot either: the game needs a newer processor. The build's VICTORY_SKIP_CPU_CHECK switch only skips the check for a processor emulator such as Intel SDE, which is far too slow to play.").to_string(),
             fix: None,
             heavy: false,
             data: None,
@@ -2078,6 +2096,20 @@ pub(crate) fn fix_logging(
 mod tests {
 
     use super::*;
+
+    #[test]
+    fn a_processor_without_avx2_is_named() {
+        // #524: VIctory LITE on an i7-3770.
+        let log = ["Error: this CPU does not support AVX2, which Xbox Series titles require; set VICTORY_SKIP_CPU_CHECK=1 to bypass this check (for example under CPU emulation such as Intel SDE)"];
+        let found = from_log_ids(&log);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].0, LOG_CPU_AVX2);
+        assert!(found[0].1.fix.is_none());
+        assert!(LOG_CPU_AVX2.len() <= 64);
+        assert!(from_log_ids(&["CPU features: SSE4.2 AVX AVX2 supported"])
+            .iter()
+            .all(|(id, _)| *id != LOG_CPU_AVX2));
+    }
 
     #[test]
     fn a_crash_in_amds_shader_compiler_is_named() {
