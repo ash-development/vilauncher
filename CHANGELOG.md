@@ -2,13 +2,24 @@
 
 The release notes for each tag are taken from the section for that version.
 
-## Unreleased
+## 2.5.1
+
+Hello, this is v2.5.1. Vice Mods VI has shut down, so mods now load through Keystone, the open mod loader for GTA VI. It also fixes the problems behind the reports you sent since 2.5.0: release ZIPs that would not install, an old shader compiler taken for broken code, processors without AVX2, the NVIDIA shader heap on VODKA, and advice that read a long wait or a Safe Mode line as a crash.
 
 ### Changed
 - **Mods go through Keystone:** Vice Mods VI has shut down, so VILauncher no longer works with it. Its preset manager, the build list it read (`vicemods.json`), the launcher profile beside `larp.exe`, the `vicemods://` links and the sign-in step are gone; old settings files still load. Mods now load through [Keystone](https://github.com/dazacode/keystone) (MIT OR Apache-2.0), the open mod loader for GTA VI: each mod is a folder with a `mod.json` in the game folder's `mods` folder.
 - **Mods tab:** Keystone's status and version, with *Install* (asked by the button only: `keystone-win64.zip` is downloaded from Keystone's newest GitHub release, checked against the `.sha256` file published beside it, and `keystone.exe` and `keystone-loader.dll` are unpacked together into the launcher's `tools\keystone` folder; a `keystone.exe` on your PATH is used as it is). Then each installed larp-family build (larp and its forks, such as VODKA) with a switch for its mods, off until you turn it on, and the mods as Keystone sees them: name, version, On / Off / Set aside after a crash / Can't load, a switch (`keystone enable` / `disable`), *Fix* for a mod set aside (`keystone fix <id> --yes`), *Log*, and Keystone's doctor findings. *Open mods folder* opens `<game folder>\mods`. Windows only, as Keystone is.
 - **Play with mods:** for a larp-family build with its mods on, Play runs `keystone prepare` first and gives the game the environment it prints (`LARP_MODS_DIR`); the job log names the mods loaded, the ones left out and the ones that need port features the build lacks. When the game closes, `keystone settle` gets its exit code, and the log names a mod set aside for a crash. When `prepare` fails, the log says why and the game starts without mods. Needs Keystone 0.2.0 or newer.
 - **Agent tool:** `mods <repo>` (Keystone's list and doctor, and whether Play loads mods for the build) and `mod-log <repo> <id>` read; `mod-fix <repo> <id> --yes` needs AI agent access.
+
+### Fixed
+- **Release ZIPs with an ASI mod (#529):** victory-bogdy v2.4.0's ZIP carries `mods/BogdyMenu.asi`, an ASI loader's plugin named like the project, and Install stopped with "The ZIP contains multiple possible launch executables". An `.asi` is a library the game loads, never the program to start, so Install now picks `victory-amd.exe`.
+- **A release with its own front end (#501):** VODKA NoMesh's ZIP holds `vodka.exe` beside `vodka-launcher.exe`, and Install stopped with the same message. The launcher now takes the runtime it starts itself and leaves the front end out.
+- **An old shader compiler was called broken code (#463, #527):** dxc's "Unknown HLSL version: 2021" means the PC's dxc is older than the project's shaders (an old Windows SDK's), not that the project's code is broken. Install now says so, and how to get a newer dxc.
+- **A processor without AVX2 (#524):** a build that stops with "this CPU does not support AVX2" now says why after Play: Xbox Series games use AVX2, which Intel Core processors before the 4th generation (2013) and most AMD processors before Ryzen lack, and no setting, driver or Fix and verify adds it.
+- **NVIDIA shader heap on VODKA (#484, #487, #502):** *Set* ran larp's `nv-profile --mb <size>`, which VODKA does not accept. The launcher now reads the build's `--help` and runs VODKA's `nvprofile`, without administrator rights first (Windows asks only when it is needed). The advice after a lost device points to that button. Thanks to ySKELLETONX (#507).
+- **A card wait that ran out was called a crash:** when VODKA closed itself after waiting 30 seconds for the graphics card (`LARP_CARD_WAIT_BOUND_S`), the launcher said AMD's shader compiler had crashed and the device was lost, offered to clear the shader cache and turned on Series S. It now says what happened, to keep the shader cache, and how to let the game wait longer. Thanks to ySKELLETONX (#508).
+- **A false cache warning in larp's Safe Mode:** its line "stale or corrupt normal caches are not read" was read as a damaged cache, and the launcher offered to delete it after a driver crash. Only a real cache failure counts now. Thanks to ySKELLETONX (#504).
 
 ## 2.5.0
 
