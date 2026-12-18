@@ -1327,6 +1327,9 @@ pub(crate) struct OwnLauncher {
 pub(crate) enum Kind {
     Install,
     Play(saves::LaunchSave),
+    /// Track a program the player started themselves (process id): its length and memory
+    /// become a session record, as for a Play. The program is never started or stopped.
+    Attach(u32),
     Uninstall,
     /// Shaders into the cache ahead of time, without playing.
     Warm,
@@ -3628,7 +3631,8 @@ impl App {
                 generation: self.next_generation,
                 stage: msg_str!("Starting").into(),
                 repo: Some(p.repo.clone()),
-                play_stats: matches!(kind, Kind::Play(_)).then(|| self.saved.play_stats.clone()),
+                play_stats: matches!(kind, Kind::Play(_) | Kind::Attach(_))
+                    .then(|| self.saved.play_stats.clone()),
                 dev_run: matches!(kind, Kind::DevRun | Kind::Harness(_)),
                 last_log: last,
                 ..Default::default()
@@ -3718,7 +3722,12 @@ impl App {
                     .inspect(|()| follow_reshade(&job, &p)),
                 Kind::Play(choice) => {
                     let r = play(&job, &ctx, &p, &mut launch, choice);
-                    finish_session(&job, &p, &launch, system.as_ref(), preset.as_deref());
+                    finish_session(&job, &p, &launch, system.as_ref(), preset.as_deref(), false);
+                    r
+                }
+                Kind::Attach(pid) => {
+                    let r = attach(&job, &ctx, &p, *pid);
+                    finish_session(&job, &p, &launch, system.as_ref(), None, true);
                     r
                 }
                 Kind::Uninstall => uninstall(&job, &ctx, &p),
@@ -3757,6 +3766,7 @@ impl App {
                                     msg_str!("Game closed").into()
                                 }
                             }
+                            Kind::Attach(_) => msg_str!("Tracking ended").into(),
                             Kind::Uninstall => msg_str!("Uninstalled").into(),
                             Kind::Warm => msg_str!("Shaders warmed up: ready to play").into(),
                             Kind::Fix => {
@@ -11249,6 +11259,8 @@ fn finish_session(
     l: &Launch,
     system: Option<&crate::system::SystemInfo>,
     preset: Option<&str>,
+    // A program the player started: the launcher's own launch settings did not shape it.
+    attached: bool,
 ) {
     let mut j = job.lock().unwrap();
     let Some(session) = j.session.take() else {
@@ -11258,9 +11270,9 @@ fn finish_session(
         envs: &j.launch_env,
         args: &j.launch_args,
         native_menu: j.native_menu.as_deref(),
-        metalfx: l.metalfx.is_some(),
+        metalfx: !attached && l.metalfx.is_some(),
         preset,
-        memory_saver: Some(memory_saver_name(l.graphics.memory)),
+        memory_saver: (!attached).then(|| memory_saver_name(l.graphics.memory)),
     });
     let run = j
         .through_runner
@@ -11292,6 +11304,117 @@ fn finish_session(
             .log
             .push(crate::telemetry::Observer::summary(tel, diag));
     }
+}
+
+/// Tracks a program the player started: samples its memory about every 2 s until it ends or
+/// the player presses Stop (which ends the tracking, never the program). Nothing here starts,
+/// signals or changes the program. Its frame rate is measured from outside (present_fps.rs),
+/// not read from a build's own output, which only a Play sees.
+fn attach(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project, pid: u32) -> Result<(), String> {
+    use std::time::{Duration, Instant};
+    let name = crate::platform::running_programs()
+        .into_iter()
+        .find(|program| program.pid == pid)
+        .map(|program| program.name)
+        .ok_or_else(|| "That program is not running any more.".to_owned())?;
+    {
+        let mut j = job.lock().unwrap();
+        j.stoppable = true;
+        // The job's pid stays empty: Stop must not end the player's program.
+        j.stage =
+            msg_str!("Tracking a running program: Stop ends the tracking, it keeps running").into();
+        j.log
+            .push(format!("== Tracking {name} (process {pid}); it is not started or changed."));
+        j.session = j
+            .play_stats
+            .take()
+            .map(|history| history.start(project_key(&p.repo)));
+    }
+    ctx.request_repaint();
+    let gb = |bytes: Option<u64>| {
+        bytes.map_or_else(|| "unknown".to_owned(), |b| format!("{:.1} GB", crate::session_record::gb(b)))
+    };
+    // The frame rate is measured from outside (present_fps.rs); without it the session still
+    // has its length and memory.
+    let watch = match crate::present_fps::PresentWatch::start() {
+        Ok(watch) => Some(watch),
+        Err(why) => {
+            job.lock().unwrap().log.push(format!("No frame rate: {why}"));
+            None
+        }
+    };
+    let mut probe = crate::platform::ProcessProbe::new(pid);
+    let now = Instant::now();
+    let mut noted = now;
+    let mut sampled = now.checked_sub(Duration::from_secs(2)).unwrap_or(now);
+    let mut timed = now;
+    let (mut seen_frames, mut warned) = (false, false);
+    loop {
+        if job.lock().unwrap().stopped || !crate::platform::program_running(pid) {
+            break;
+        }
+        if sampled.elapsed() >= Duration::from_secs(2) {
+            sampled = Instant::now();
+            probe.sample();
+            if let Some(watch) = &watch {
+                // The game's own helper processes may be the ones that present.
+                watch.set_pids(&crate::platform::process_family(pid));
+            }
+        }
+        if let Some(watch) = &watch {
+            if timed.elapsed() >= Duration::from_secs(1) {
+                let seconds = timed.elapsed().as_secs_f64();
+                timed = Instant::now();
+                let frames = watch.take_frames();
+                seen_frames |= frames > 0;
+                if let Some(fps) = crate::present_fps::fps_over(frames, seconds) {
+                    if let Some(session) = job.lock().unwrap().session.as_ref() {
+                        session.observe_fps(fps);
+                    }
+                } else if !seen_frames && !warned && noted.elapsed() >= Duration::from_secs(15) {
+                    warned = true;
+                    job.lock().unwrap().log.push(
+                        "No frames seen yet. Only DirectX 11 and 12 games are counted (not Vulkan or OpenGL), and the game must be showing a frame."
+                            .to_owned(),
+                    );
+                }
+            }
+        }
+        if noted.elapsed() >= Duration::from_secs(60) {
+            noted = Instant::now();
+            let peak = probe.peak();
+            job.lock().unwrap().log.push(format!(
+                "Still tracking {name}: most memory so far {} RAM, {} video memory.",
+                gb(peak.ram_bytes),
+                gb(peak.vram_bytes)
+            ));
+            ctx.request_repaint();
+        }
+        std::thread::sleep(Duration::from_millis(200));
+    }
+    if let Some(watch) = watch {
+        watch.stop();
+    }
+    probe.sample();
+    let peak = probe.peak();
+    let mut j = job.lock().unwrap();
+    let ended = if j.stopped {
+        "Tracking stopped; the program was left running."
+    } else {
+        "The program ended."
+    };
+    j.log.push(ended.to_owned());
+    j.log.push(format!(
+        "Most memory used: {} RAM, {} video memory.",
+        gb(peak.ram_bytes),
+        gb(peak.vram_bytes)
+    ));
+    if let Some(session) = j.session.as_mut() {
+        session.process_ended(None, false, peak);
+        let summary = session.summary();
+        j.log.push(summary);
+    }
+    Ok(())
 }
 
 fn record_play_spawn(job: &Arc<Mutex<Job>>, p: &Project, pid: u32) {

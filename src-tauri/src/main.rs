@@ -46,6 +46,7 @@ mod pad_bridge;
 mod patches;
 mod platform;
 mod play_stats;
+mod present_fps;
 mod previous;
 mod progress;
 mod proton;

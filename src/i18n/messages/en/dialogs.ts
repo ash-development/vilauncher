@@ -68,6 +68,16 @@ export default {
       intel: "Intel",
     },
   },
+  /** Track a running program (dialogs.tsx, src-tauri/src/launcher.rs `attach`). */
+  track: {
+    title: "Track a running program",
+    description: "Pick a program that is already running. VILauncher records how long it runs, the most memory it uses and, for DirectX 11 and 12 games on Windows, its frame rate, as a session under Activity. It never starts, changes or closes the program. Reading the frame rate needs VILauncher to run as administrator.",
+    search: "Search programs",
+    loading: "Looking for programs…",
+    empty: "No program matches.",
+    suggested: "Looks like this project",
+    start: "Track",
+  },
   uninstall: {
     title: "Uninstall {name}?",
     titleUnknown: "Uninstall this project?",

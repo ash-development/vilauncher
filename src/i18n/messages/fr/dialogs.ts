@@ -68,6 +68,15 @@ export default {
       intel: "Intel",
     },
   },
+  track: {
+    title: "Suivre un programme en cours",
+    description: "Choisissez un programme déjà lancé. VILauncher enregistre sa durée d’exécution, la mémoire maximale utilisée et, pour les jeux DirectX 11 et 12 sous Windows, la fréquence d’images, sous forme de session dans Activité. Il ne démarre, ne modifie ni ne ferme jamais le programme. La lecture de la fréquence d’images exige que VILauncher s’exécute en administrateur.",
+    search: "Rechercher un programme",
+    loading: "Recherche des programmes…",
+    empty: "Aucun programme ne correspond.",
+    suggested: "Semble être ce projet",
+    start: "Suivre",
+  },
   uninstall: {
     title: "Désinstaller {name} ?",
     titleUnknown: "Désinstaller ce projet ?",

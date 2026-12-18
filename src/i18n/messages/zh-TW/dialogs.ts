@@ -68,6 +68,15 @@ export default {
       intel: "Intel",
     },
   },
+  track: {
+    title: "追蹤執行中的程式",
+    description: "選擇一個已在執行的程式。VILauncher 會記錄它的執行時間、最高記憶體用量，以及（Windows 上的 DirectX 11 與 12 遊戲）畫面更新率，並在「活動」中建立一個工作階段。它不會啟動、修改或關閉該程式。讀取畫面更新率需要以系統管理員身分執行 VILauncher。",
+    search: "搜尋程式",
+    loading: "正在尋找程式…",
+    empty: "沒有符合的程式。",
+    suggested: "看起來屬於此專案",
+    start: "追蹤",
+  },
   uninstall: {
     title: "要解除安裝 {name} 嗎？",
     titleUnknown: "要解除安裝這個專案嗎？",

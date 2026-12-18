@@ -1,4 +1,4 @@
-import { Copy, ExternalLink, Eye, EyeOff, FolderOpen, RefreshCw, RotateCcw, Star, Trash2, Wrench, X } from "lucide-react"
+import { Activity, Copy, ExternalLink, Eye, EyeOff, FolderOpen, RefreshCw, RotateCcw, Star, Trash2, Wrench, X } from "lucide-react"
 import { toast } from "sonner"
 import { MenuItem, MenuSeparator } from "@/components/ui/menu"
 import { useT } from "@/i18n"
@@ -54,6 +54,9 @@ export function ProjectMenuItems({ project: p, withUpdate = false }: { project: 
           <Wrench /> {t("library.menu.warm")}
         </MenuItem>
       )}
+      <MenuItem disabled={busy} onSelect={() => open({ kind: "track", repo: p.repo })}>
+        <Activity /> {t("library.menu.track")}
+      </MenuItem>
       {p.installed && p.own_launcher && (
         // The project's own app (Vesper's VesperLauncher): its overlays, cutscene skip and settings.
         <MenuItem disabled={busy} onSelect={() => void run({ type: "open_own_launcher", repo: p.repo })}>

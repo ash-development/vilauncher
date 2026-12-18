@@ -430,5 +430,8 @@
   "Choose the game folder in Settings first.": "ابتدا پوشهٔ بازی را در تنظیمات انتخاب کنید.",
   "That is not a Keystone mod id.": "این شناسهٔ مود Keystone نیست.",
   "Keystone is not installed.": "Keystone نصب نشده است.",
-  "There is no log for this mod yet.": "هنوز گزارشی برای این مود وجود ندارد."
+  "There is no log for this mod yet.": "هنوز گزارشی برای این مود وجود ندارد.",
+  "That program is not running any more.": "این برنامه دیگر در حال اجرا نیست.",
+  "Tracking ended": "ردیابی پایان یافت",
+  "Tracking a running program: Stop ends the tracking, it keeps running": "ردیابی برنامهٔ در حال اجرا: توقف فقط ردیابی را پایان می‌دهد و برنامه ادامه می‌دهد"
 }

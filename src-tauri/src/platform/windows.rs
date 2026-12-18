@@ -1030,6 +1030,87 @@ pub(super) fn process_parents() -> Vec<(u32, u32)> {
     out
 }
 
+/// The programs running now with their file names and, where Windows lets this process read
+/// them, their paths. Programs under the Windows folder and ones whose path cannot be read
+/// (the system's own) are left out.
+pub(super) fn running_programs() -> Vec<super::RunningProgram> {
+    use windows_sys::Win32::Foundation::{CloseHandle, INVALID_HANDLE_VALUE};
+    use windows_sys::Win32::System::Diagnostics::ToolHelp::{
+        CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W,
+        TH32CS_SNAPPROCESS,
+    };
+    let windows_dir = std::env::var_os("SystemRoot").map(PathBuf::from);
+    let mut out = Vec::new();
+    // SAFETY: the snapshot is checked and closed; each entry is plain data with its size set.
+    unsafe {
+        let snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+        if snapshot == INVALID_HANDLE_VALUE || snapshot.is_null() {
+            return out;
+        }
+        let mut entry: PROCESSENTRY32W = std::mem::zeroed();
+        entry.dwSize = std::mem::size_of::<PROCESSENTRY32W>() as u32;
+        let mut more = Process32FirstW(snapshot, &mut entry) != 0;
+        while more {
+            let len = entry.szExeFile.iter().position(|c| *c == 0).unwrap_or(0);
+            let name = String::from_utf16_lossy(&entry.szExeFile[..len]);
+            let pid = entry.th32ProcessID;
+            more = Process32NextW(snapshot, &mut entry) != 0;
+            let Some(path) = image_path_of(pid) else {
+                continue;
+            };
+            if windows_dir.as_ref().is_some_and(|dir| path.starts_with(dir)) {
+                continue;
+            }
+            out.push(super::RunningProgram {
+                pid,
+                name,
+                path: Some(path),
+            });
+        }
+        CloseHandle(snapshot);
+    }
+    out
+}
+
+/// The full path of process `pid`'s program, when it can be read.
+fn image_path_of(pid: u32) -> Option<PathBuf> {
+    use std::os::windows::ffi::OsStringExt;
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::Threading::{
+        OpenProcess, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION,
+    };
+    // SAFETY: the handle is checked, used and closed here; the buffer's length is passed in.
+    unsafe {
+        let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if handle.is_null() {
+            return None;
+        }
+        let mut buffer = vec![0u16; 1024];
+        let mut len = buffer.len() as u32;
+        let ok = QueryFullProcessImageNameW(handle, 0, buffer.as_mut_ptr(), &mut len) != 0;
+        CloseHandle(handle);
+        ok.then(|| PathBuf::from(std::ffi::OsString::from_wide(&buffer[..len as usize])))
+    }
+}
+
+/// Whether process `pid` has not exited.
+pub(super) fn program_running(pid: u32) -> bool {
+    use windows_sys::Win32::Foundation::{CloseHandle, WAIT_TIMEOUT};
+    use windows_sys::Win32::System::Threading::{
+        OpenProcess, WaitForSingleObject, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE,
+    };
+    // SAFETY: the handle is checked, waited on without blocking, and closed here.
+    unsafe {
+        let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_SYNCHRONIZE, 0, pid);
+        if handle.is_null() {
+            return false;
+        }
+        let running = WaitForSingleObject(handle, 0) == WAIT_TIMEOUT;
+        CloseHandle(handle);
+        running
+    }
+}
+
 /// Windows' per-program graphics choice (Settings, System, Display, Graphics): one string
 /// value per program path under this key.
 const GPU_PREFERENCES: &str = r"Software\Microsoft\DirectX\UserGpuPreferences";

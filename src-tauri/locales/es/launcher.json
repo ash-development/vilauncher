@@ -430,5 +430,8 @@
   "Choose the game folder in Settings first.": "Primero elige la carpeta del juego en Ajustes.",
   "That is not a Keystone mod id.": "Ese no es un id de mod de Keystone.",
   "Keystone is not installed.": "Keystone no está instalado.",
-  "There is no log for this mod yet.": "Este mod aún no tiene registro."
+  "There is no log for this mod yet.": "Este mod aún no tiene registro.",
+  "That program is not running any more.": "Ese programa ya no se está ejecutando.",
+  "Tracking ended": "Seguimiento terminado",
+  "Tracking a running program: Stop ends the tracking, it keeps running": "Siguiendo un programa en ejecución: Detener termina el seguimiento, el programa sigue abierto"
 }

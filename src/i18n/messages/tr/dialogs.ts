@@ -68,6 +68,15 @@ export default {
       "intel": "Intel"
     }
   },
+  "track": {
+    "title": "Çalışan bir programı izle",
+    "description": "Zaten çalışan bir program seç. VILauncher ne kadar süre çalıştığını, en çok ne kadar bellek kullandığını ve (Windows'ta DirectX 11 ve 12 oyunlarında) kare hızını Etkinlik altında bir oturum olarak kaydeder. Programı asla başlatmaz, değiştirmez veya kapatmaz. Kare hızını okumak için VILauncher'ın yönetici olarak çalışması gerekir.",
+    "search": "Program ara",
+    "loading": "Programlar aranıyor…",
+    "empty": "Eşleşen program yok.",
+    "suggested": "Bu projeye benziyor",
+    "start": "İzle",
+  },
   "uninstall": {
     "title": "{name} kaldırılsın mı?",
     "titleUnknown": "Bu proje kaldırılsın mı?",

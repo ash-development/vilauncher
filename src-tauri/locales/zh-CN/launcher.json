@@ -430,5 +430,8 @@
   "Choose the game folder in Settings first.": "请先在设置中选择游戏文件夹。",
   "That is not a Keystone mod id.": "这不是 Keystone 模组 ID。",
   "Keystone is not installed.": "未安装 Keystone。",
-  "There is no log for this mod yet.": "这个模组还没有日志。"
+  "There is no log for this mod yet.": "这个模组还没有日志。",
+  "That program is not running any more.": "该程序已不在运行。",
+  "Tracking ended": "跟踪已结束",
+  "Tracking a running program: Stop ends the tracking, it keeps running": "正在跟踪运行中的程序：停止只会结束跟踪，程序继续运行"
 }

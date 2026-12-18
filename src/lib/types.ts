@@ -855,6 +855,15 @@ export interface HarnessScenarios {
   problems: string[]
 }
 
+/** A program running now, offered by Track a running program (`running_programs`). */
+export interface RunningProgram {
+  pid: number
+  name: string
+  /** It is, or runs from the folder of, the project's program. */
+  suggested: boolean
+  instances: number
+}
+
 export type Action =
   | { type: "select"; repo: string | null }
   | { type: "refresh_projects" }
@@ -880,6 +889,8 @@ export type Action =
   | { type: "confirm_preset"; repo: string; index: number | null }
   | { type: "start_with_save"; repo: string; choice: SaveChoice }
   | { type: "warm"; repo: string }
+  | { type: "running_programs"; repo: string }
+  | { type: "track"; repo: string; pid: number }
   | { type: "open_own_launcher"; repo: string }
   | { type: "fix"; repo: string }
   | { type: "clear_shader_cache"; repo: string }

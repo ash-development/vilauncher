@@ -430,5 +430,8 @@
   "Choose the game folder in Settings first.": "Önce Ayarlar'da oyun klasörünü seçin.",
   "That is not a Keystone mod id.": "Bu bir Keystone mod kimliği değil.",
   "Keystone is not installed.": "Keystone kurulu değil.",
-  "There is no log for this mod yet.": "Bu modun henüz günlüğü yok."
+  "There is no log for this mod yet.": "Bu modun henüz günlüğü yok.",
+  "That program is not running any more.": "Bu program artık çalışmıyor.",
+  "Tracking ended": "İzleme sona erdi",
+  "Tracking a running program: Stop ends the tracking, it keeps running": "Çalışan program izleniyor: Durdur izlemeyi bitirir, program çalışmaya devam eder"
 }

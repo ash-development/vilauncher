@@ -107,6 +107,7 @@ export default {
     "unwatch": "Takibi bırak",
     "checkUpdates": "Güncellemeleri denetle",
     "warm": "Shader’ları hazırla",
+    "track": "Çalışan bir programı izle…",
     "openOwnLauncher": "{name} uygulamasını aç",
     "getOwnLauncher": "{name} uygulamasını indir ve aç",
     "reinstall": "Yeniden yükle",

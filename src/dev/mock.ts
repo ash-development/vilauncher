@@ -780,6 +780,16 @@ async function act(a: Action): Promise<unknown> {
       break
     case "play":
       return { next: "saves" }
+    case "running_programs":
+      return [
+        { pid: 4120, name: "GTA6.exe", suggested: true, instances: 1 },
+        { pid: 2210, name: "Discord.exe", suggested: false, instances: 6 },
+        { pid: 3388, name: "chrome.exe", suggested: false, instances: 14 },
+      ]
+    case "track":
+      state.job = { repo: a.repo, stage: "Tracking a running program: Stop ends the tracking, it keeps running" }
+      state.log = ["== Tracking GTA6.exe (process " + a.pid + "); it is not started or changed."]
+      break
     case "open_own_launcher":
       state.log = ["== Downloading the project's own launcher", "Getting VesperLauncher.exe from release v0.9.1.", "== Opening the project's own launcher"]
       break

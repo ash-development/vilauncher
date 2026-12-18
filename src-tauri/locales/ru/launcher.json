@@ -430,5 +430,8 @@
   "Choose the game folder in Settings first.": "Сначала выберите папку игры в настройках.",
   "That is not a Keystone mod id.": "Это не идентификатор мода Keystone.",
   "Keystone is not installed.": "Keystone не установлен.",
-  "There is no log for this mod yet.": "У этого мода пока нет журнала."
+  "There is no log for this mod yet.": "У этого мода пока нет журнала.",
+  "That program is not running any more.": "Эта программа больше не запущена.",
+  "Tracking ended": "Отслеживание завершено",
+  "Tracking a running program: Stop ends the tracking, it keeps running": "Отслеживание запущенной программы: «Остановить» завершает отслеживание, программа продолжает работать"
 }

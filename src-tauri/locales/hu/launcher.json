@@ -430,5 +430,8 @@
   "Choose the game folder in Settings first.": "Előbb válaszd ki a játékmappát a Beállításokban.",
   "That is not a Keystone mod id.": "Ez nem Keystone-modazonosító.",
   "Keystone is not installed.": "A Keystone nincs telepítve.",
-  "There is no log for this mod yet.": "Ennek a modnak még nincs naplója."
+  "There is no log for this mod yet.": "Ennek a modnak még nincs naplója.",
+  "That program is not running any more.": "Ez a program már nem fut.",
+  "Tracking ended": "A követés véget ért",
+  "Tracking a running program: Stop ends the tracking, it keeps running": "Futó program követése: a Leállítás a követést fejezi be, a program tovább fut"
 }
