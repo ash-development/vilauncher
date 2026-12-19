@@ -686,7 +686,9 @@ impl App {
             Action::DeleteSession { repo, at } => {
                 self.project(&repo)?;
                 // A session already gone is not an error: the window may be a moment behind.
-                self.saved.play_stats.delete_session(&project_key(&repo), at);
+                self.saved
+                    .play_stats
+                    .delete_session(&project_key(&repo), at);
                 Value::Null
             }
             Action::SetIncludeExact60Fps { include } => {

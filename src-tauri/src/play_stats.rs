@@ -97,7 +97,8 @@ impl FpsAverage {
         if samples == 0 {
             return FpsAverage::default();
         }
-        let sum = self.mean * self.samples as f64 - part.mean * part.samples.min(self.samples) as f64;
+        let sum =
+            self.mean * self.samples as f64 - part.mean * part.samples.min(self.samples) as f64;
         FpsAverage {
             samples,
             mean: (sum / samples as f64).max(0.0),
@@ -196,7 +197,10 @@ impl History {
         let Some(index) = record.sessions.iter().position(|s| s.at == at) else {
             return false;
         };
-        let removed = record.sessions.remove(index).expect("the index was just found");
+        let removed = record
+            .sessions
+            .remove(index)
+            .expect("the index was just found");
         if let Some(i) = record.parts.iter().position(|part| part.at == at) {
             let part = record.parts.remove(i).expect("the index was just found");
             record.all_sessions = Some(record.average().without(part.all));
@@ -208,7 +212,8 @@ impl History {
             };
             // The readings of the session's first two minutes were never kept apart: at most
             // this many are left over, at the reading interval the session measured.
-            let warm_up = (WARM_UP_SECONDS.min(removed.len as f64) / fps.iv.unwrap_or(1.0).max(0.1)).ceil() as u64;
+            let warm_up = (WARM_UP_SECONDS.min(removed.len as f64) / fps.iv.unwrap_or(1.0).max(0.1))
+                .ceil() as u64;
             let others_measured = record.sessions.iter().any(|s| s.fps.is_some());
             let settle = |average: FpsAverage| {
                 let rest = average.without(part);
@@ -861,7 +866,8 @@ mod tests {
         assert_eq!(history.averages(true)["p"], 35.0);
         assert_eq!(history.averages(false)["p"], 80.0 / 3.0);
         // The shares are saved with the history.
-        let saved: History = serde_json::from_str(&serde_json::to_string(&history).unwrap()).unwrap();
+        let saved: History =
+            serde_json::from_str(&serde_json::to_string(&history).unwrap()).unwrap();
         assert!(saved.delete_session("p", 200));
         assert_eq!(saved.averages(true)["p"], 30.0);
         assert_eq!(saved.averages(false)["p"], 30.0);
