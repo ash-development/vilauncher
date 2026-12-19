@@ -66,7 +66,7 @@ If you change a Tauri command or a settings field, update `src/lib/types.ts` and
 3. Fill in the pull request template.
 4. Make sure `pnpm ci:check` passes.
 5. A maintainer reviews. Expect questions; they are about the change, not about you.
-6. Maintainers merge when the change is reviewed, checked and fits the project. We may ask for changes or decline a change that does not fit.
+6. Maintainers merge when the change is reviewed and checked and fits the project. We may ask for changes or decline a change that does not fit.
 
 ## Forks
 
