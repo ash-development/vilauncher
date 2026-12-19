@@ -880,6 +880,7 @@ export type Action =
   | { type: "confirm_preset"; repo: string; index: number | null }
   | { type: "start_with_save"; repo: string; choice: SaveChoice }
   | { type: "warm"; repo: string }
+  | { type: "delete_session"; repo: string; at: number }
   | { type: "open_own_launcher"; repo: string }
   | { type: "fix"; repo: string }
   | { type: "clear_shader_cache"; repo: string }
