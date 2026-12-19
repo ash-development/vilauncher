@@ -2,7 +2,9 @@
 
 The release notes for each tag are taken from the section for that version.
 
-## Unreleased
+## 2.5.5
+
+Hello, this is v2.5.5, the multiplayer update. The new Multiplayer tab puts GTA VI's community multiplayer projects in one place: a server browser over their public lists, Join with the build you play, hosting your own server, and privacy and streamer mode on by default. VILauncher hosts none of it: every client and server comes from its own team's release. Forks GitHub took down now install from GTA HUB's copy. Also new, from ash-development: track a game the launcher didn't start, and remove a session from your history.
 
 ### Added
 - **Multiplayer tab:** one place for GTA VI's community multiplayer projects (VI-MP, AmericasM, FasterMP, GotTwoApples, ReVIved-MP, Menyoo DX12, 4PlayersCoop, Sawgrass; LeonidaMP, Kerosene and altify-mp listed). VILauncher hosts nothing: each client and server comes from its own team's GitHub release, on your press, checked against the checksums they publish. The project page says what each one is, how far the launcher can drive it and what it does with your data (docs/MULTIPLAYER.md).
@@ -13,9 +15,15 @@ The release notes for each tag are taken from the section for that version.
 - **Privacy, safe by default:** you can pick the name you join as; left empty, each Join uses a new random name. The launcher never passes your PC's or Windows user name, and refuses them as a name. Before each start it turns off what each client lets it turn off, through the client's own settings: Discord and Steam status, log and bug report uploads (VI-MP, AmericasM, FasterMP). What it can't turn off is listed as "Stays on". You can allow an item again per project, with a warning, for a server that needs it. Before your first public server, "What others can see" says what leaves your PC.
 - **Streamer mode** (Settings and the Multiplayer page): server addresses, your network address and your folders show as `•••` on screen and in copied details.
 - **Agent tool and command line:** `mp`, `mp-log` (agent tool); `find`, `adopt`, `mp`, `mp servers`, `mp checks`, `mp build`, `mp install`, `mp host`, `mp join` (`--dry-run` plans without starting anything) in `VILauncher cli`.
+- **Track a running program (Windows frame rate):** *Track a running program…* in a project's menu and the game page's ⋮ menu records a game the launcher didn't start as a normal session. The frame rate comes from Windows' own present events (no extra tool), which need administrator rights or the Performance Log Users group; the dialog offers *Restart as administrator*, which Windows asks about first. On Windows the session also says whether the game closed normally or crashed. Stop on a tracked program ends the tracking, not the game. Release installs now record the SHA-256 of their download as the build, so these sessions can be shared to the community benchmark. Thanks to ash-development (#545).
+- **Forks GitHub took down install from GTA HUB:** when GitHub has taken a fork down after a DMCA notice, Install, Update and release installs now come from the copy [GTA HUB](https://gtahub.st/) keeps on its git host (git.gtahub.st, which mirrors public GitHub repositories with their releases and keeps them when the original disappears). The log names the copy each time. A taken-down project with such a copy is offered again in the list. GTA HUB is a third-party site: VILauncher hosts none of it, and only GTA HUB's own release downloads are taken from there.
+- **Remove a session:** each session in a project's Activity tab has *Remove*, with a confirm step. The session leaves the history and stops counting toward your personal average FPS; playtime stays. Thanks to ash-development (#546).
 
 ### Changed
 - **Legal notice:** a new point on mods and multiplayer: projects are run by their own teams, the launcher hosts, runs and moderates nothing, joining or hosting shows your network address, and playing online is your decision. Everyone agrees once more.
+
+### Fixed
+- **A taken-down repository asked you to sign in (#532, #533):** GitHub answers a download of a blocked repository by asking for a GitHub sign-in, so Install opened Git Credential Manager's window and then failed with "credential helper 'manager' told us to quit". The launcher's git never asks to sign in now; when GitHub asks, the launcher checks the repository with GitHub and says it was taken down (or removed), and marks it so, unless GTA HUB has a copy to download instead.
 
 ## 2.5.1
 
