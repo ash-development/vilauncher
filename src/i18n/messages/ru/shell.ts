@@ -7,6 +7,7 @@ export default {
   nav: {
     builds: "Сборки",
     mods: "Моды",
+    multiplayer: "Мультиплеер",
     label: "Страницы",
     library: "Библиотека",
     settings: "Настройки",

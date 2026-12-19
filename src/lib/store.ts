@@ -5,7 +5,7 @@ import { setLocale, useT } from "@/i18n"
 import { act as send, getBackend } from "./api"
 import type { Action, BulkKind, PlayChoice, Project, Snapshot } from "./types"
 
-export type View = "library" | "mods" | "settings"
+export type View = "library" | "mods" | "multiplayer" | "settings"
 export type ProjectTab = "overview" | "graphics" | "launch" | "notes" | "activity" | "changes"
 
 export type Dialog =
@@ -30,6 +30,8 @@ interface State {
   snap: Snapshot | null
   logs: LogLengths
   view: View
+  /** The Multiplayer tab's view, for this session only. */
+  mpTab: "servers" | "projects"
   collapsed: boolean
   search: string
   tab: ProjectTab
@@ -40,6 +42,7 @@ interface State {
   togglePick(repo: string): void
   clearPicks(): void
   setView(view: View): void
+  setMpTab(tab: "servers" | "projects"): void
   setCollapsed(collapsed: boolean): void
   setSearch(search: string): void
   setTab(tab: ProjectTab): void
@@ -52,6 +55,7 @@ export const useStore = create<State>((set, get) => ({
   snap: null,
   logs: {},
   view: "library",
+  mpTab: "servers",
   collapsed: localStorage.getItem(COLLAPSED) === "1",
   search: "",
   tab: "overview",
@@ -61,6 +65,7 @@ export const useStore = create<State>((set, get) => ({
   togglePick: (repo) => set(({ picked }) => ({ picked: picked.includes(repo) ? picked.filter((r) => r !== repo) : [...picked, repo] })),
   clearPicks: () => set({ picked: [] }),
   setView: (view) => set({ view }),
+  setMpTab: (mpTab) => set({ mpTab }),
   setCollapsed: (collapsed) => {
     localStorage.setItem(COLLAPSED, collapsed ? "1" : "0")
     set({ collapsed })

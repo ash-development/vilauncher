@@ -205,11 +205,70 @@ pub(crate) fn init_environment() {
     }
 }
 
+/// Set once the process runs as the command line ([`attach_console`]).
+static IN_CLI: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// Ctrl-C, a closing terminal or a stop signal came ([`catch_interrupt`]).
+static INTERRUPTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// The command line (cli.rs): lets a run from a terminal print there. Windows' release build is
 /// a GUI-subsystem program with no console of its own; elsewhere stdout is already the terminal.
 pub(crate) fn attach_console() {
+    IN_CLI.store(true, std::sync::atomic::Ordering::Relaxed);
     #[cfg(windows)]
     windows::attach_console();
+}
+
+/// From the command line only: the program `c` starts (a game a join opens) keeps running when
+/// the command line ends, the terminal closes or gets Ctrl-C: no share in the terminal's
+/// console on Windows, its own process group on Unix. The window's starts stay as they are.
+pub(crate) fn outlive_console(c: &mut Command) {
+    if !IN_CLI.load(std::sync::atomic::Ordering::Relaxed) {
+        return;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        c.process_group(0);
+    }
+    #[cfg(windows)]
+    windows::detach_console(c);
+}
+
+/// From now on Ctrl-C, a closing terminal and SIGTERM/SIGHUP only set [`interrupted`], so the
+/// command line can stop what it started (`cli mp host`'s server) before it ends.
+pub(crate) fn catch_interrupt() {
+    #[cfg(windows)]
+    windows::catch_interrupt();
+    #[cfg(unix)]
+    unix_signals::catch();
+}
+
+pub(crate) fn interrupted() -> bool {
+    INTERRUPTED.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+#[cfg(unix)]
+mod unix_signals {
+    // libc's `signal`, which std links on every Unix.
+    extern "C" {
+        fn signal(signum: i32, handler: usize) -> usize;
+    }
+
+    extern "C" fn on_signal(_: i32) {
+        // Only an atomic store: all a signal handler may do.
+        super::INTERRUPTED.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    pub(super) fn catch() {
+        let handler = on_signal as extern "C" fn(i32) as usize;
+        // SIGHUP, SIGINT and SIGTERM have these numbers on Linux and macOS.
+        for signum in [1, 2, 15] {
+            // SAFETY: installs a handler that only stores to an atomic.
+            unsafe {
+                signal(signum, handler);
+            }
+        }
+    }
 }
 
 /// Opens an `https` link in the player's browser.
@@ -698,18 +757,19 @@ pub(crate) fn stop_program(pid: u32) {
 }
 
 /// Whether another launcher window runs besides this process.
-pub(crate) fn other_launcher_running(me: u32) -> Result<bool, String> {
+/// `skip`: other processes not to count (the command line's own runs, cli.rs).
+pub(crate) fn other_launcher_running(me: u32, skip: &[u32]) -> Result<bool, String> {
     #[cfg(windows)]
     {
-        windows::other_launcher_running(me)
+        windows::other_launcher_running(me, skip)
     }
     #[cfg(target_os = "macos")]
     {
-        macos::other_launcher_running(me)
+        macos::other_launcher_running(me, skip)
     }
     #[cfg(all(unix, not(target_os = "macos")))]
     {
-        linux::other_launcher_running(me)
+        linux::other_launcher_running(me, skip)
     }
 }
 

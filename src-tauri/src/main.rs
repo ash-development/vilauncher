@@ -40,6 +40,7 @@ mod larp_settings;
 mod launch_profile;
 mod launcher;
 mod mods;
+mod multiplayer;
 mod notify;
 mod own_launcher;
 mod pad_bridge;
@@ -130,6 +131,30 @@ fn act_now(
     state: &Shared,
     handle: &tauri::AppHandle,
 ) -> Result<serde_json::Value, String> {
+    // The server lists and the fixes (a UAC prompt) wait on the network or the player: they run
+    // with what they need taken first, so the launcher is not held meanwhile.
+    match action {
+        Action::MpServers { again } => {
+            let ask = state.app.lock().unwrap().mp_servers_ask();
+            return serde_json::to_value(multiplayer::servers(&ask, again))
+                .map_err(|error| error.to_string());
+        }
+        Action::MpFix { fix } => {
+            let (ctx, changed) = {
+                let app = state.app.lock().unwrap();
+                (app.mp_context(), app.mp_changed())
+            };
+            multiplayer::online::fix(ctx, &fix, changed).map_err(|error| i18n::localize(&error))?;
+            return Ok(serde_json::Value::Null);
+        }
+        Action::MpDetails => {
+            let ctx = state.app.lock().unwrap().mp_context();
+            return Ok(serde_json::Value::String(multiplayer::online::details(
+                &ctx,
+            )));
+        }
+        _ => {}
+    }
     let mut app = state.app.lock().unwrap();
     let outcome = app.act(action);
     state.persist(&app);
@@ -342,6 +367,8 @@ fn main() {
             // A git still working for a job would go on alone and could leave its lock files.
             if let tauri::RunEvent::Exit = event {
                 git_locks::stop_all();
+                // A multiplayer server the player started stops with the launcher.
+                multiplayer::stop_all();
             }
         });
 }

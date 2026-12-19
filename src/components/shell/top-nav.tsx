@@ -5,10 +5,11 @@ import { cn } from "@/lib/utils"
 const ITEMS = [
   { view: "library", key: "shell.nav.builds" },
   { view: "mods", key: "shell.nav.mods" },
+  { view: "multiplayer", key: "shell.nav.multiplayer" },
   { view: "settings", key: "shell.nav.settings" },
 ] as const satisfies readonly { view: View; key: string }[]
 
-/** BUILDS · MODS · SETTINGS, top right over every page; the current one is underlined in VIPortLive pink. */
+/** BUILDS · MODS · MULTIPLAYER · SETTINGS, top right over every page; the current one is underlined in VIPortLive pink. */
 export function TopNav({ onArt }: { onArt: boolean }) {
   const t = useT()
   const view = useStore((s) => s.view)

@@ -78,6 +78,11 @@ pub(crate) fn write(workspace: &Path) -> Result<PathBuf, String> {
         ("vilauncher-agent.mjs".into(), AGENT.to_string()),
         ("vilauncher-mcp.mjs".into(), MCP.to_string()),
         ("DEVELOPER.md".into(), GUIDE.to_string()),
+        // The Multiplayer list, for the agent tool's `mp` (multiplayer.rs).
+        (
+            "multiplayer-catalog.json".into(),
+            include_str!("../multiplayer/catalog.json").to_string(),
+        ),
         (
             "kit.json".into(),
             serde_json::to_string_pretty(&kit).unwrap_or_default(),

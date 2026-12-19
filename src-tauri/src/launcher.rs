@@ -25,6 +25,7 @@ mod bulk;
 mod bulk_tests;
 mod find_actions;
 mod keystone_actions;
+mod multiplayer_actions;
 #[cfg(all(test, windows))]
 mod parallel_install_tests;
 mod presets;
@@ -303,6 +304,28 @@ pub(crate) struct Saved {
     /// other. (Settings files from before Keystone may still hold `vicemods_presets`: ignored.)
     #[serde(default, skip_serializing_if = "std::collections::BTreeSet::is_empty")]
     keystone_mods: std::collections::BTreeSet<String>,
+    /// The multiplayer clients Play loads through Keystone (multiplayer.rs), by client id: the
+    /// builds (project keys) each is on for. One client at a time.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    mp_builds: std::collections::BTreeMap<String, std::collections::BTreeSet<String>>,
+    /// The build the player plays online with (the Multiplayer tab's "Play online with"), by repo.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    mp_build: Option<String>,
+    /// The name other players see (multiplayer/privacy.rs `check_name`); none: each Join uses a
+    /// new random one. Never the PC's or the user's name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    mp_name: Option<String>,
+    /// Streamer mode: addresses and folders hidden on screen, in copied details and in the
+    /// CLI's `mp` output. Off by default.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    streamer_mode: bool,
+    /// The player read "What others can see" before their first public server.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    mp_public_ack: bool,
+    /// Privacy items the player let a client do (the launcher leaves their switch alone), by
+    /// project id. The launcher never adds one by itself.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    mp_privacy_allowed: crate::multiplayer::privacy::Allowed,
     /// Programs found on this PC (Add a build › Find builds on this PC) that a listed project
     /// plays where they are, by project key: its `local_exe`. Never deleted by the launcher.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
@@ -354,7 +377,7 @@ impl Saved {
 }
 
 /// The legal notice's version: raised when its text changes in a way that needs a new yes.
-pub(crate) const NOTICE_VERSION: u32 = 2;
+pub(crate) const NOTICE_VERSION: u32 = 3;
 
 #[derive(Clone, Serialize, Deserialize)]
 pub(crate) struct LaunchPreset {

@@ -10,7 +10,7 @@ import { run, useStore } from "@/lib/store"
  * The notice's numbered points, in order: LEGAL.md's notice (also in the README and the
  * installer), in the player's language from the `legal.notice` messages. The English one governs.
  */
-const POINTS = ["game", "responsibility", "code", "warranty", "affiliation", "licence", "takedowns", "data"] as const
+const POINTS = ["game", "responsibility", "code", "warranty", "affiliation", "licence", "takedowns", "data", "multiplayer"] as const
 
 function Point({ n, id }: { n: number; id: (typeof POINTS)[number] }) {
   // "<b>You must provide the game.</b> Rest…": the lead sentence carries the point.

@@ -135,6 +135,293 @@ export interface KeystoneFinding {
   fix: string
 }
 
+// --- Multiplayer (src-tauri/src/multiplayer.rs, catalog in src-tauri/multiplayer/catalog.json, plan in docs/MULTIPLAYER.md) ---
+
+/** What a project is: online multiplayer, online co-op, or co-op on one PC. */
+export type MpKind = "multiplayer" | "coop" | "local-coop"
+
+/**
+ * How the launcher gets the game side: a Keystone mod in `<game>\mods\<id>\`, the project's own
+ * launcher or installer (opened as it is), files laid over a build's folder with the project's own
+ * start program, or not at all (listed with a link, as it needs something the launcher can't set up).
+ */
+export type MpHow = "keystone" | "launcher" | "overlay" | "listed"
+
+/** What the survey found that a player should know before Install; the window words each one. */
+export type MpNote =
+  | "account"
+  | "closed-source"
+  | "source-lags"
+  | "preview"
+  | "self-updates"
+  | "steam-presence"
+  | "game-addresses"
+  | "firewall"
+  | "exact-runtime"
+  | "needs-other-mod"
+  | "closed-relay"
+  | "noncommercial"
+
+/**
+ * Privacy for multiplayer (docs/MULTIPLAYER.md "Privacy and streamer mode"). Safe by default:
+ * the launcher never hands a client the PC's or the Windows user's name, and turns off what each
+ * client lets it turn off (presence on Discord/Steam, background uploads) before every start.
+ */
+export interface MpPrivacy {
+  /** The name other players see; null (left empty): each Join uses a new random name. */
+  name: string | null
+  /** An example random name such as "Player-4821" (placeholder), never derived from the PC. */
+  suggested: string
+  /** Streamer mode: addresses and folders are hidden on screen and in copied reports. */
+  streamer: boolean
+  /** The player has read "What others can see" before their first public server. */
+  public_ack: boolean
+}
+
+/** Something a client does with the player's data, and what the launcher did about it. */
+export interface MpPrivacyItem {
+  what:
+    | "name"
+    | "discord-presence"
+    | "steam-presence"
+    | "bug-upload"
+    | "crash-upload"
+    | "telemetry"
+    | "account"
+    | "self-update"
+    | "relay"
+    | "voice"
+    | "address"
+  /**
+   * off: the launcher turned it off for this client; set: the launcher sets it (the name);
+   * on: it stays on and the launcher cannot change it (said plainly); own: the client asks
+   * for it in its own window (e.g. its own name field).
+   */
+  state: "off" | "set" | "on" | "own"
+  /** One translated line, e.g. "Discord status: off (set by the launcher)". */
+  line: string
+  /**
+   * The player may let the client do this again (only for items the launcher turns off): for a
+   * launcher or server that refuses to work with it off. Off by default; turning it on warns first.
+   */
+  can_allow: boolean
+  /** The player let the client do it (the launcher no longer turns it off for this project). */
+  allowed: boolean
+}
+
+/** The Multiplayer tab (multiplayer.rs `View`). */
+export interface MpView {
+  privacy: MpPrivacy
+  /** The catalog's survey date (YYYY-MM-DD). */
+  checked: string
+  /** The game folder is set (Keystone clients live in its `mods` folder). */
+  game_folder: boolean
+  /** Keystone is on this PC (Keystone clients need it). */
+  keystone: boolean
+  projects: MpProject[]
+  /** Servers the launcher started that still run. */
+  hosting: MpHosting[]
+  setup: MpSetup
+  /** The Join sheet while it is open, else null. */
+  join: MpJoin | null
+  /** Builds whose mods folder holds more than one project's multiplayer client (they fight). */
+  clashes: MpClash[]
+}
+
+/** How far the launcher drives a project (docs/MULTIPLAYER.md "Play online"). */
+export type MpAuto = "full" | "until-game" | "guided"
+
+export type MpCheckId =
+  | "internet"
+  | "github-limit"
+  | "lists"
+  | "build"
+  | "client"
+  | "client-version"
+  | "clash"
+  | "server"
+  | "host-port"
+  | "host-firewall"
+  | "host-reachable"
+
+export type MpCheckState = "ok" | "warn" | "bad" | "running" | "skipped"
+
+/** One check, worded by Rust (translated); at most one fix. */
+export interface MpCheck {
+  id: MpCheckId
+  state: MpCheckState
+  line: string
+  fix: MpFix | null
+}
+
+export type MpFix =
+  | { kind: "retry" }
+  | { kind: "install"; project: string }
+  | { kind: "update"; project: string; to: string | null }
+  | { kind: "set-aside"; project: string; repo: string }
+  | { kind: "put-back"; project: string; repo: string }
+  | { kind: "pick-build" }
+  | { kind: "firewall"; project: string }
+  | { kind: "network-settings" }
+  /** A failed Join of a project with privacy switches applied: open its Privacy group to review them. */
+  | { kind: "review-privacy"; project: string }
+
+/** "Play online with <build>": the chosen build and the checks for it. */
+export interface MpSetup {
+  /** The chosen build's repo; null until one is picked (the first playable is suggested). */
+  build: string | null
+  checks: MpCheck[]
+  /** Unix seconds of the last full run. */
+  checked_at: number | null
+}
+
+/** The Join sheet (`mp_join` starts it, `mp` polls it in `MpView.join`). */
+export interface MpJoin {
+  project: string
+  address: string | null
+  server_name: string | null
+  state: "working" | "waiting-game" | "done" | "failed"
+  steps: MpCheck[]
+  /** What the player does now, e.g. "Press F8 in game and paste the address (copied)". */
+  hint: string | null
+  /** After the game closed: what its log says went wrong. */
+  problem: MpProblem | null
+}
+
+export interface MpProblem {
+  code:
+    | "version-mismatch"
+    | "server-full"
+    | "timed-out"
+    | "refused"
+    | "banned"
+    | "wrong-password"
+    | "needs-account"
+    | "game-version"
+    | "client-crashed"
+    | "unknown"
+  /** The log line it came from, scrubbed. */
+  line: string | null
+  log_index: number | null
+}
+
+export interface MpClash {
+  repo: string
+  /** The build's name. */
+  name: string
+  /** Names of the projects whose client files were found there. */
+  projects: string[]
+}
+
+/** The server browser (multiplayer.rs `servers`): every project's public list in one. */
+export interface MpServers {
+  servers: MpServerEntry[]
+  /** One per list read: whether it answered. */
+  lists: { project: string; name: string; ok: boolean; count: number; error: string | null }[]
+  /** Unix seconds when the lists were read. */
+  read_at: number
+}
+
+export interface MpServerEntry {
+  /** Catalog id of the project whose client joins it. */
+  project: string
+  name: string
+  /** Plain text, trimmed; null when the list has none. */
+  description: string | null
+  /** host:port as the list gives it (checked). */
+  address: string
+  players: number
+  max_players: number | null
+  version: string | null
+  tags: string[]
+  official: boolean
+  /** Password, whitelist or account needed. */
+  locked: boolean
+  /** https only. */
+  website: string | null
+  /** A `vimp://` / `americasm://` link built from the checked address; null: copy the address instead. */
+  join_link: string | null
+  /** The project runs on one of the player's installed builds. */
+  playable: boolean
+  /** It is the player's own server the launcher started. */
+  mine: boolean
+}
+
+export interface MpProject {
+  id: string
+  name: string
+  team: string
+  /** `owner/name` on GitHub; null for a project on its own site. */
+  repo: string | null
+  /** The source or home page. */
+  url: string
+  license: string
+  kind: MpKind
+  how: MpHow
+  /** How far the launcher drives it: everything, up to the open game, or guided. */
+  auto: MpAuto
+  /** What it does with the player's data and what the launcher did about each (shown before Install). */
+  privacy: MpPrivacyItem[]
+  /** Runtime ids it says it runs on (`cnf-larp`, `vodka`, `victory`, `revictory`, `darner`, `*` for any). */
+  runtimes: string[]
+  /** The player's installed builds it runs on, by the build's runtime. Empty: none of theirs. */
+  builds: MpBuild[]
+  notes: MpNote[]
+  /** The public server list's page, if the project has one. */
+  servers_page: string | null
+  /** The client the launcher installed, if any. */
+  installed: string | null
+  /** The newest release's tag, once read (null before, or when it has no release). */
+  latest: string | null
+  /** A newer release than `installed` exists. */
+  update: boolean
+  /** Install / update / remove, as it runs. */
+  job: MpJob
+  /** The project has a server the launcher can run on this system. */
+  server: MpServer | null
+  logs: MpLog[]
+}
+
+/** A build of the player's that the project runs on; for a Keystone client, whether Play loads it. */
+export interface MpBuild {
+  repo: string
+  name: string
+  runtime: string
+  /** Keystone clients: Play of this build loads this client (and no other multiplayer client). */
+  on: boolean
+}
+
+export type MpJob =
+  | { state: "idle" }
+  | { state: "working"; what: "install" | "update" | "remove" | "server"; done: number | null }
+  | { state: "failed"; error: string }
+
+export interface MpServer {
+  /** The server program is downloaded. */
+  installed: boolean
+  version: string | null
+  running: boolean
+  ports: { port: number; proto: "udp" | "tcp" }[]
+}
+
+export interface MpHosting {
+  id: string
+  name: string
+  ports: { port: number; proto: "udp" | "tcp" }[]
+  /** Seconds since the server started. */
+  up: number
+}
+
+/** A log file the project documents (or the launcher's own for its server). */
+export interface MpLog {
+  name: "client" | "launcher" | "server"
+  /** Shown shortened: the player's folders become %LOCALAPPDATA% and the like. */
+  path: string
+  exists: boolean
+  /** Unix seconds of the last change, when it exists. */
+  modified: number | null
+}
+
 export interface ScriptOptions {
   ray_tracing: boolean
   probe_rays: boolean
@@ -991,6 +1278,32 @@ export type Action =
   | { type: "keystone_fix"; id: string }
   | { type: "keystone_log"; id?: string }
   | { type: "keystone_folder" }
+  | { type: "mp" }
+  | { type: "mp_install"; id: string }
+  | { type: "mp_remove"; id: string }
+  | { type: "mp_open"; id: string }
+  | { type: "mp_build"; id: string; repo: string; on: boolean }
+  | { type: "mp_server_install"; id: string }
+  | { type: "mp_server"; id: string; on: boolean }
+  | { type: "mp_log"; id: string; index: number }
+  | { type: "mp_servers"; again?: boolean }
+  /** Starts the Join sheet: checks, install/update when needed, then start (MpView.join follows it). */
+  | { type: "mp_join"; project: string; address: string | null; server_name?: string | null }
+  | { type: "mp_join_close" }
+  | { type: "mp_setup_build"; repo: string }
+  | { type: "mp_check"; again?: boolean }
+  | { type: "mp_fix"; fix: MpFix }
+  /** "Check my network": the STUN check, only when pressed. */
+  | { type: "mp_net_check" }
+  /** A scrubbed text of the Join sheet / checks for a bug report. */
+  | { type: "mp_details" }
+  /** The name other players see (2-24 letters, digits, space, - _ .); "" clears it (random each Join); refused if it matches the PC or Windows user name. */
+  | { type: "mp_name"; name: string }
+  | { type: "mp_streamer"; on: boolean }
+  /** "What others can see" was read before the first public server. */
+  | { type: "mp_public_ack" }
+  /** Let a client do one privacy item again (on), or turn it back off (off). The window warns before `on`. */
+  | { type: "mp_privacy_allow"; project: string; what: MpPrivacyItem["what"]; on: boolean }
   | { type: "reshade_check"; again?: boolean }
   | { type: "reshade_install"; repo: string }
   | { type: "reshade_set_on"; repo: string; on: boolean }

@@ -2,6 +2,20 @@
 
 The release notes for each tag are taken from the section for that version.
 
+## Unreleased
+
+### Added
+- **Multiplayer tab:** one place for GTA VI's community multiplayer projects (VI-MP, AmericasM, FasterMP, GotTwoApples, ReVIved-MP, Menyoo DX12, 4PlayersCoop, Sawgrass; LeonidaMP, Kerosene and altify-mp listed). VILauncher hosts nothing: each client and server comes from its own team's GitHub release, on your press, checked against the checksums they publish. The project page says what each one is, how far the launcher can drive it and what it does with your data (docs/MULTIPLAYER.md).
+- **Server browser:** the public lists of VI-MP, AmericasM, FasterMP, GotTwoApples and LeonidaMP in one list, read live, with search, players, Official/Locked, and the servers your build can't join folded away. No player names are kept.
+- **Play online:** pick the build you play with, press Join, and the launcher checks your connection, GitHub's limit, the lists, the build, the client and its version, clashes in the build's mods folder and the server, installs what is missing, and starts the game joined (VI-MP and AmericasM), up to the open game (FasterMP), or opens the project's own launcher (the rest). After the game closes it reads the client's logs and says what went wrong (wrong version, full, banned, password, account, timed out, crashed) with a fix.
+- **Host a server:** VI-MP's server (inside its client download), FasterMP's and AmericasM's, with their ports, a firewall check and the server log.
+- **Privacy, safe by default:** you can pick the name you join as; left empty, each Join uses a new random name. The launcher never passes your PC's or Windows user name, and refuses them as a name. Before each start it turns off what each client lets it turn off, through the client's own settings: Discord and Steam status, log and bug report uploads (VI-MP, AmericasM, FasterMP). What it can't turn off is listed as "Stays on". You can allow an item again per project, with a warning, for a server that needs it. Before your first public server, "What others can see" says what leaves your PC.
+- **Streamer mode** (Settings and the Multiplayer page): server addresses, your network address and your folders show as `•••` on screen and in copied details.
+- **Agent tool and command line:** `mp`, `mp-log` (agent tool); `find`, `adopt`, `mp`, `mp servers`, `mp checks`, `mp build`, `mp install`, `mp host`, `mp join` (`--dry-run` plans without starting anything) in `VILauncher cli`.
+
+### Changed
+- **Legal notice:** a new point on mods and multiplayer: projects are run by their own teams, the launcher hosts, runs and moderates nothing, joining or hosting shows your network address, and playing online is your decision. Everyone agrees once more.
+
 ## 2.5.1
 
 Hello, this is v2.5.1. Vice Mods VI has shut down, so mods now load through Keystone, the open mod loader for GTA VI. This update also fixes what you reported since 2.5.0: release ZIPs that wouldn't install, an old shader compiler mistaken for broken code, processors without AVX2 and the NVIDIA shader heap on VODKA, and the advice after a crash now reads your log better. Thanks to XSEmu 0.7.8, Darner's Warm-up shows its progress again, and no build claims a paid add-on you don't own.

@@ -14,6 +14,7 @@ import { Dialogs } from "@/features/dialogs/dialogs"
 import { isRtl, useLocale, useT } from "@/i18n"
 import { LibrarySkeleton, LibraryView } from "@/features/library/library-view"
 import { ModsView } from "@/features/library/mods-view"
+import { MultiplayerView } from "@/features/multiplayer/multiplayer-view"
 import { SettingsView } from "@/features/settings/settings-view"
 import { act, getBackend, platformName } from "@/lib/api"
 import { scheduleRefresh, useStore } from "@/lib/store"
@@ -59,7 +60,7 @@ export function App() {
             ) : (
               // Other pages scroll below the nav, not under it.
               <div className="h-full border-t-0 pt-[80px]">
-                <div className="h-full border-t border-line">{!ready ? null : view === "mods" ? <ModsView /> : <SettingsView />}</div>
+                <div className="h-full border-t border-line">{!ready ? null : view === "mods" ? <ModsView /> : view === "multiplayer" ? <MultiplayerView /> : <SettingsView />}</div>
               </div>
             )}
             {ready && <OfflineStrip />}

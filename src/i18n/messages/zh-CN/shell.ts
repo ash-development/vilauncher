@@ -7,6 +7,7 @@ export default {
   nav: {
     builds: "构建版本",
     mods: "模组",
+    multiplayer: "多人游戏",
     label: "页面",
     library: "项目库",
     settings: "设置",
