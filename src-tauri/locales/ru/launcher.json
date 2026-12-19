@@ -1,4 +1,9 @@
 {
+  "Could not read Windows Firewall's rules for the {name} server.": "Не удалось прочитать правила брандмауэра Windows для сервера {name}.",
+  "Windows Firewall lets the {name} server in on public networks too: on public Wi-Fi, others there could reach it.": "Брандмауэр Windows пропускает сервер {name} и в общественных сетях: в публичном Wi-Fi к нему смогут подключиться посторонние.",
+  "Windows Firewall has no rule letting the {name} server in: players in your home may not reach it.": "В брандмауэре Windows нет правила, пропускающего сервер {name}: игроки у вас дома могут не подключиться к нему.",
+  "Your network is set to Public in Windows, so players in your home can't reach the {name} server: set it to Private in Windows Settings.": "В Windows ваша сеть отмечена как общественная, поэтому игроки у вас дома не подключатся к серверу {name}: сделайте её частной в параметрах Windows.",
+  "Windows Firewall lets the {name} server in on home networks only.": "Брандмауэр Windows пропускает сервер {name} только в домашних сетях.",
   "Could not keep the server private: {error}": "Не удалось оставить сервер закрытым: {error}",
   "No project was chosen.": "Не выбран ни один проект.",
   "It is not installed by VILauncher.": "Он установлен не через VILauncher.",
@@ -497,8 +502,6 @@
   "The server's status page did not answer: it may be off, or only let players in.": "Страница состояния сервера не ответила: возможно, он выключен или пускает только игроков.",
   "These server lists did not answer: {names}. The others work.": "Эти списки серверов не ответили: {names}. Остальные работают.",
   "This PC looks offline: no name could be looked up.": "Похоже, этот ПК не в сети: ни одно имя не удалось найти.",
-  "Windows Firewall has no rule for the {name} server: players outside may not reach it.": "В брандмауэре Windows нет правила для сервера {name}: игроки извне могут не достучаться до него.",
-  "Windows Firewall lets the {name} server in.": "Брандмауэр Windows пропускает сервер {name}.",
   "Windows did not add the firewall rule.": "Windows не добавила правило брандмауэра.",
   "Your public address is {ip} and your network keeps ports: friends can likely join once you forward or allow UDP {port}.": "Ваш публичный адрес {ip}, и ваша сеть сохраняет порты: друзья, скорее всего, смогут подключиться, когда вы пробросите или разрешите UDP {port}.",
   "Your public address is {ip}, but your network changes ports (strict NAT): friends outside your home may not reach you. Use the project's relay or tunnel if it has one.": "Ваш публичный адрес {ip}, но ваша сеть меняет порты (строгий NAT): друзья не из вашей сети могут не достучаться до вас. Используйте ретранслятор или туннель проекта, если он есть.",

@@ -1,4 +1,9 @@
 {
+  "Could not read Windows Firewall's rules for the {name} server.": "Não foi possível ler as regras do Firewall do Windows para o servidor do {name}.",
+  "Windows Firewall lets the {name} server in on public networks too: on public Wi-Fi, others there could reach it.": "O Firewall do Windows também libera o servidor do {name} em redes públicas: em um Wi-Fi público, outras pessoas poderiam alcançá-lo.",
+  "Windows Firewall has no rule letting the {name} server in: players in your home may not reach it.": "O Firewall do Windows não tem regra que libere o servidor do {name}: os jogadores da sua casa podem não conseguir alcançá-lo.",
+  "Your network is set to Public in Windows, so players in your home can't reach the {name} server: set it to Private in Windows Settings.": "Sua rede está definida como Pública no Windows, então os jogadores da sua casa não conseguem alcançar o servidor do {name}: mude para Privada nas Configurações do Windows.",
+  "Windows Firewall lets the {name} server in on home networks only.": "O Firewall do Windows libera o servidor do {name} só em redes domésticas.",
   "Could not keep the server private: {error}": "Não foi possível manter o servidor privado: {error}",
   "No project was chosen.": "Nenhum projeto foi escolhido.",
   "It is not installed by VILauncher.": "Não foi instalado pelo VILauncher.",
@@ -497,8 +502,6 @@
   "The server's status page did not answer: it may be off, or only let players in.": "A página de status do servidor não respondeu: talvez esteja desligado ou só deixe jogadores entrarem.",
   "These server lists did not answer: {names}. The others work.": "Estas listas de servidores não responderam: {names}. As outras funcionam.",
   "This PC looks offline: no name could be looked up.": "Este PC parece estar offline: nenhum nome pôde ser resolvido.",
-  "Windows Firewall has no rule for the {name} server: players outside may not reach it.": "O Firewall do Windows não tem regra para o servidor {name}: jogadores de fora talvez não consigam chegar a ele.",
-  "Windows Firewall lets the {name} server in.": "O Firewall do Windows deixa o servidor {name} entrar.",
   "Windows did not add the firewall rule.": "O Windows não adicionou a regra do firewall.",
   "Your public address is {ip} and your network keeps ports: friends can likely join once you forward or allow UDP {port}.": "Seu endereço público é {ip} e sua rede mantém as portas: seus amigos provavelmente conseguem entrar depois que você encaminhar ou permitir a UDP {port}.",
   "Your public address is {ip}, but your network changes ports (strict NAT): friends outside your home may not reach you. Use the project's relay or tunnel if it has one.": "Seu endereço público é {ip}, mas sua rede muda as portas (NAT estrito): amigos fora da sua casa talvez não cheguem até você. Use o relay ou túnel do projeto, se ele tiver um.",

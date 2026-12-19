@@ -117,6 +117,11 @@ pub(crate) enum Cmd {
     MpInstall {
         id: String,
     },
+    /// The hosting check's firewall fix: the server's inbound allow rules narrowed to home
+    /// networks, the launcher's own home-only rule added (one Windows prompt).
+    MpFirewall {
+        id: String,
+    },
     /// The project's server, in the foreground for `minutes`, then stopped.
     MpHost {
         id: String,
@@ -142,6 +147,7 @@ impl Cmd {
                 | Cmd::Adopt { .. }
                 | Cmd::MpBuild { .. }
                 | Cmd::MpInstall { .. }
+                | Cmd::MpFirewall { .. }
                 | Cmd::MpHost { .. }
                 | Cmd::MpJoin { dry_run: false, .. }
         )
@@ -209,6 +215,7 @@ Changing (Developer mode and AI agent access on, no VILauncher window running):
                                 take the build of that project found in the folder in where it
                                 is (a link or the program's path; nothing is moved or deleted)
   mp build <repo> --yes         the build to play online with
+  mp firewall <id> --yes        let its server in on home networks only (one Windows prompt)
   mp install <project> --yes    install or update the project's client, with its progress
   mp host <project> [--minutes N] --yes
                                 start the project's server (its download first when missing),
@@ -334,8 +341,8 @@ pub(crate) fn parse(args: &[String]) -> Result<Parsed, ParseError> {
     if dry_run && !is("mp", "join") {
         return usage(format!("{name} does not take --dry-run"));
     }
-    let changing_word =
-        name == "adopt" || (name == "mp" && ["build", "install", "host", "join"].contains(&sub));
+    let changing_word = name == "adopt"
+        || (name == "mp" && ["build", "install", "firewall", "host", "join"].contains(&sub));
     if yes && !changing_word {
         return usage(format!("{name} does not take --yes"));
     }
@@ -529,6 +536,16 @@ fn parse_mp(
                 ));
             }
             Cmd::MpBuild { repo }
+        }
+        "firewall" => {
+            count(1)?;
+            let id = project(rest[0])?;
+            if !yes {
+                return refuse(format!(
+                    "mp firewall would ask Windows (one administrator prompt) to let {id}'s server in on home networks only: its inbound allow rules are set to Private, and the launcher's own rule is added when missing."
+                ));
+            }
+            Cmd::MpFirewall { id }
         }
         "install" => {
             count(1)?;
@@ -1243,6 +1260,7 @@ fn with_app(cmd: Cmd, json: bool) -> i32 {
         Cmd::MpChecks { build } => run_mp_checks(&mut app, build, json, &private),
         Cmd::MpBuild { repo } => run_mp_build(&mut app, &repo, json, &private),
         Cmd::MpInstall { id } => run_mp_install(&mut app, &id, json, &private),
+        Cmd::MpFirewall { id } => run_mp_firewall(&mut app, &id, json, &private),
         Cmd::MpHost { id, minutes } => run_mp_host(&mut app, &id, minutes, json, &private),
         Cmd::MpJoin {
             id,
@@ -1263,6 +1281,7 @@ fn is_mp(cmd: &Cmd) -> bool {
             | Cmd::MpChecks { .. }
             | Cmd::MpBuild { .. }
             | Cmd::MpInstall { .. }
+            | Cmd::MpFirewall { .. }
             | Cmd::MpHost { .. }
             | Cmd::MpJoin { .. }
     )
@@ -1696,6 +1715,27 @@ fn run_mp_build(app: &mut App, repo: &str, json: bool, private: &[String]) -> i3
         json,
         json!({ "ok": true, "build": repo }),
         vec![format!("{repo} is now the build to play online with.")],
+        private,
+    );
+    OK
+}
+
+fn run_mp_firewall(app: &mut App, id: &str, json: bool, private: &[String]) -> i32 {
+    if let Some(code) = notice_refused(app, json) {
+        return code;
+    }
+    let fix = crate::multiplayer::online::Fix::Firewall {
+        project: id.to_string(),
+    };
+    if let Err(error) = act_value(app, Action::MpFix { fix }, private) {
+        return fail(FAILURE, &error, json);
+    }
+    out(
+        json,
+        json!({ "ok": true, "project": id }),
+        vec![format!(
+            "Windows Firewall now lets {id}'s server in on home networks only. `mp checks` shows it."
+        )],
         private,
     );
     OK
@@ -2616,6 +2656,17 @@ mod tests {
         for c in [&dry, &Cmd::Mp, &cmd("mp servers"), &cmd("mp checks")] {
             assert!(!c.changes(), "{c:?}");
         }
+    }
+
+    #[test]
+    fn parses_mp_firewall() {
+        assert_eq!(
+            cmd("mp firewall vi-mp.vi-mp --yes"),
+            Cmd::MpFirewall {
+                id: "vi-mp.vi-mp".into()
+            }
+        );
+        assert!(Cmd::MpFirewall { id: "x".into() }.changes());
     }
 
     #[test]

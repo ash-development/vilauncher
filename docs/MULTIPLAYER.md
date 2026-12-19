@@ -329,3 +329,23 @@ setting the server writes back (or a new release's default) can't make it public
 Making a server reachable from the internet (a public list, a router port, an invite code) stays the
 host's own choice, in the server's own settings.
 
+### Windows Firewall
+
+Windows' own "Allow access" prompt, shown the first time a server opens its port, makes allow
+rules for **public networks** too (seen on 2026-12-19 for all three servers: `VI:MP dedicated
+server`, `sixm-server`, `americasm-server`, Allow, Public). The hosting check reads every enabled
+inbound allow rule naming the server program (PowerShell's firewall objects, not `netsh`, whose
+labels are in the Windows language) and the category of the networks the PC is on:
+
+| What Windows has | The check | Fix |
+|---|---|---|
+| An allow rule for public networks | warn: on public Wi-Fi others could reach it | `firewall` |
+| No allow rule | warn: players at home may not reach it | `firewall` |
+| Home only, but every network is set to Public | warn: set the network to Private | `network-settings` |
+| Home only | ok | none |
+
+The `firewall` fix (one administrator prompt) sets that program's inbound allow rules to Private
+and adds `VILauncher <project> server` (Allow, Private) when it is missing. Joining a server on the
+same PC is not affected. Tested on Windows 11 for VI-MP, FasterMP and AmericasM
+(`VILauncher cli mp firewall <id> --yes`, then `mp checks`).
+

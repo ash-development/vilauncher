@@ -1,4 +1,9 @@
 {
+  "Could not read Windows Firewall's rules for the {name} server.": "Nie udało się odczytać reguł Zapory systemu Windows dla serwera {name}.",
+  "Windows Firewall lets the {name} server in on public networks too: on public Wi-Fi, others there could reach it.": "Zapora systemu Windows wpuszcza serwer {name} także w sieciach publicznych: w publicznym Wi-Fi inni mogliby się z nim połączyć.",
+  "Windows Firewall has no rule letting the {name} server in: players in your home may not reach it.": "Zapora systemu Windows nie ma reguły wpuszczającej serwer {name}: gracze w Twoim domu mogą się z nim nie połączyć.",
+  "Your network is set to Public in Windows, so players in your home can't reach the {name} server: set it to Private in Windows Settings.": "Twoja sieć jest ustawiona w systemie Windows jako publiczna, więc gracze w Twoim domu nie połączą się z serwerem {name}: zmień ją na prywatną w Ustawieniach systemu Windows.",
+  "Windows Firewall lets the {name} server in on home networks only.": "Zapora systemu Windows wpuszcza serwer {name} tylko w sieciach domowych.",
   "Could not keep the server private: {error}": "Nie udało się zachować prywatności serwera: {error}",
   "Save backup failed: the shared saves folder is unavailable.": "Kopia zapasowa zapisu nie powiodła się: wspólny folder zapisów jest niedostępny.",
   "Stopped before changing build: save backup failed: {error}": "Zatrzymano przed zmianą kompilacji: kopia zapasowa zapisu nie powiodła się: {error}",
@@ -497,8 +502,6 @@
   "The server's status page did not answer: it may be off, or only let players in.": "Strona stanu serwera nie odpowiedziała: może być wyłączony albo wpuszcza tylko graczy.",
   "These server lists did not answer: {names}. The others work.": "Te listy serwerów nie odpowiedziały: {names}. Pozostałe działają.",
   "This PC looks offline: no name could be looked up.": "Ten komputer wygląda na offline: nie udało się odnaleźć żadnej nazwy.",
-  "Windows Firewall has no rule for the {name} server: players outside may not reach it.": "Zapora systemu Windows nie ma reguły dla serwera {name}: gracze z zewnątrz mogą do niego nie dotrzeć.",
-  "Windows Firewall lets the {name} server in.": "Zapora systemu Windows przepuszcza serwer {name}.",
   "Windows did not add the firewall rule.": "Windows nie dodał reguły zapory.",
   "Your public address is {ip} and your network keeps ports: friends can likely join once you forward or allow UDP {port}.": "Twój adres publiczny to {ip}, a twoja sieć zachowuje porty: znajomi prawdopodobnie dołączą, gdy przekierujesz lub zezwolisz na UDP {port}.",
   "Your public address is {ip}, but your network changes ports (strict NAT): friends outside your home may not reach you. Use the project's relay or tunnel if it has one.": "Twój adres publiczny to {ip}, ale twoja sieć zmienia porty (ścisły NAT): znajomi spoza twojego domu mogą do ciebie nie dotrzeć. Użyj przekaźnika lub tunelu projektu, jeśli go ma.",

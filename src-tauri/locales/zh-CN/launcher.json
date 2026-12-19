@@ -1,4 +1,9 @@
 {
+  "Could not read Windows Firewall's rules for the {name} server.": "无法读取 Windows 防火墙针对 {name} 服务器的规则。",
+  "Windows Firewall lets the {name} server in on public networks too: on public Wi-Fi, others there could reach it.": "Windows 防火墙在公用网络上也放行 {name} 服务器：在公共 Wi-Fi 上，其他人可能连到它。",
+  "Windows Firewall has no rule letting the {name} server in: players in your home may not reach it.": "Windows 防火墙没有放行 {name} 服务器的规则：你家里的玩家可能连不上它。",
+  "Your network is set to Public in Windows, so players in your home can't reach the {name} server: set it to Private in Windows Settings.": "你的网络在 Windows 中设为“公用”，所以你家里的玩家连不上 {name} 服务器：请在 Windows 设置中改为“专用”。",
+  "Windows Firewall lets the {name} server in on home networks only.": "Windows 防火墙只在家庭网络上放行 {name} 服务器。",
   "Could not keep the server private: {error}": "无法让服务器保持私密：{error}",
   "No project was chosen.": "没有选择任何项目。",
   "It is not installed by VILauncher.": "它不是由 VILauncher 安装的。",
@@ -497,8 +502,6 @@
   "The server's status page did not answer: it may be off, or only let players in.": "服务器状态页没有响应：它可能已关闭，或只允许玩家访问。",
   "These server lists did not answer: {names}. The others work.": "这些服务器列表没有响应：{names}。其他的正常。",
   "This PC looks offline: no name could be looked up.": "这台电脑似乎离线：无法解析任何名称。",
-  "Windows Firewall has no rule for the {name} server: players outside may not reach it.": "Windows 防火墙没有 {name} 服务器的规则：外部玩家可能无法连上它。",
-  "Windows Firewall lets the {name} server in.": "Windows 防火墙允许 {name} 服务器通过。",
   "Windows did not add the firewall rule.": "Windows 没有添加防火墙规则。",
   "Your public address is {ip} and your network keeps ports: friends can likely join once you forward or allow UDP {port}.": "你的公网地址是 {ip}，且你的网络会保持端口不变：转发或放行 UDP {port} 后，好友很可能就能加入。",
   "Your public address is {ip}, but your network changes ports (strict NAT): friends outside your home may not reach you. Use the project's relay or tunnel if it has one.": "你的公网地址是 {ip}，但你的网络会改变端口（严格 NAT）：家外的好友可能无法连上你。如果项目提供中继或隧道，请使用它。",

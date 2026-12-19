@@ -483,12 +483,111 @@ fn rule_name(e: &Entry) -> String {
     format!("VILauncher {} server", e.name)
 }
 
-fn firewall_rule_exists(e: &Entry) -> bool {
-    let mut c = Command::new("netsh");
-    c.args(["advfirewall", "firewall", "show", "rule"])
-        .arg(format!("name={}", rule_name(e)));
+/// What Windows Firewall does for a server program, from every enabled inbound allow rule that
+/// names it (the launcher's own, and the ones Windows' "Allow access" prompt makes, often for
+/// public networks too), and the category of the networks this PC is on.
+#[derive(Debug, Default, PartialEq)]
+struct Firewall {
+    home: bool,
+    public: bool,
+    /// Every network this PC is on is set to Public in Windows.
+    on_public_network: bool,
+}
+
+/// A path in a single-quoted PowerShell string.
+fn ps_quote(text: &str) -> String {
+    format!("'{}'", text.replace('\'', "''"))
+}
+
+/// Read with PowerShell's firewall objects, not `netsh`, whose labels are in the Windows
+/// language. None when they can't be read.
+fn firewall_of(program: &Path) -> Option<Firewall> {
+    let script = format!(
+        "$r = @(Get-NetFirewallApplicationFilter -Program {} -ErrorAction SilentlyContinue \
+         | Get-NetFirewallRule | Where-Object {{ $_.Enabled -eq 'True' -and $_.Direction -eq \
+         'Inbound' -and $_.Action -eq 'Allow' }} | ForEach-Object {{ [string]$_.Profile }}); \
+         $n = @(Get-NetConnectionProfile -ErrorAction SilentlyContinue | ForEach-Object \
+         {{ [string]$_.NetworkCategory }}); \
+         ConvertTo-Json -Compress @{{ profiles = $r; networks = $n }}",
+        ps_quote(&program.display().to_string())
+    );
+    let mut c = Command::new("powershell");
+    c.args(["-NoProfile", "-NonInteractive", "-Command", &script]);
     crate::hide_window(&mut c);
-    c.output().is_ok_and(|o| o.status.success())
+    let out = c.output().ok().filter(|o| o.status.success())?;
+    firewall_from_json(&String::from_utf8_lossy(&out.stdout))
+}
+
+fn firewall_from_json(text: &str) -> Option<Firewall> {
+    let v: serde_json::Value = serde_json::from_str(text.trim()).ok()?;
+    let list = |key: &str| -> Vec<String> {
+        match &v[key] {
+            serde_json::Value::Array(a) => a
+                .iter()
+                .filter_map(|x| x.as_str().map(str::to_owned))
+                .collect(),
+            serde_json::Value::String(one) => vec![one.clone()],
+            _ => Vec::new(),
+        }
+    };
+    let mut f = Firewall::default();
+    for profile in list("profiles") {
+        // "Any", "Public", "Private", "Domain" or several: "Private, Public".
+        let p = profile.to_ascii_lowercase();
+        f.home |= p.contains("any") || p.contains("private");
+        f.public |= p.contains("any") || p.contains("public");
+    }
+    let networks = list("networks");
+    f.on_public_network =
+        !networks.is_empty() && networks.iter().all(|n| n.eq_ignore_ascii_case("public"));
+    Some(f)
+}
+
+/// The server program a firewall rule names, when it is downloaded.
+fn server_program(e: &Entry, ws: &Path) -> Option<PathBuf> {
+    let spec = server_here(e)?;
+    let name = spec.program.get(std::env::consts::OS)?;
+    find_file(&server_home(e, ws), name)
+}
+
+/// The firewall line of a hosting check.
+fn firewall_check(e: &Entry, f: Option<Firewall>) -> Check {
+    let name = &e.name;
+    let fix = Some(Fix::Firewall {
+        project: e.id.clone(),
+    });
+    match f {
+        None => check(
+            CheckId::HostFirewall,
+            State::Skipped,
+            msg!("Could not read Windows Firewall's rules for the {name} server."),
+            None,
+        ),
+        Some(f) if f.public => check(
+            CheckId::HostFirewall,
+            State::Warn,
+            msg!("Windows Firewall lets the {name} server in on public networks too: on public Wi-Fi, others there could reach it."),
+            fix,
+        ),
+        Some(f) if !f.home => check(
+            CheckId::HostFirewall,
+            State::Warn,
+            msg!("Windows Firewall has no rule letting the {name} server in: players in your home may not reach it."),
+            fix,
+        ),
+        Some(f) if f.on_public_network => check(
+            CheckId::HostFirewall,
+            State::Warn,
+            msg!("Your network is set to Public in Windows, so players in your home can't reach the {name} server: set it to Private in Windows Settings."),
+            Some(Fix::NetworkSettings),
+        ),
+        Some(_) => check(
+            CheckId::HostFirewall,
+            State::Ok,
+            msg!("Windows Firewall lets the {name} server in on home networks only."),
+            None,
+        ),
+    }
 }
 
 /// The hosting checks for every server the player downloaded.
@@ -530,23 +629,8 @@ fn host_checks(ctx: &Context) -> Vec<Check> {
             });
         }
         if cfg!(windows) && !cfg!(test) {
-            out.push(if firewall_rule_exists(e) {
-                check(
-                    CheckId::HostFirewall,
-                    State::Ok,
-                    msg!("Windows Firewall lets the {name} server in."),
-                    None,
-                )
-            } else {
-                check(
-                    CheckId::HostFirewall,
-                    State::Warn,
-                    msg!("Windows Firewall has no rule for the {name} server: players outside may not reach it."),
-                    Some(Fix::Firewall {
-                        project: e.id.clone(),
-                    }),
-                )
-            });
+            let f = server_program(e, &ctx.ws).and_then(|p| firewall_of(&p));
+            out.push(firewall_check(e, f));
         }
     }
     out
@@ -1695,20 +1779,33 @@ fn add_firewall_rule(e: &Entry, ws: &Path) -> Result<(), String> {
     if !cfg!(windows) {
         return Ok(());
     }
-    let spec = server_here(e)
-        .ok_or_else(|| String::from(msg_str!("This project has no server for this system.")))?;
-    let name = spec
-        .program
-        .get(std::env::consts::OS)
-        .map(String::as_str)
-        .unwrap_or_default();
-    let program = find_file(&server_home(e, ws), name)
+    if server_here(e).is_none() {
+        return Err(msg_str!("This project has no server for this system.").into());
+    }
+    let program = server_program(e, ws)
         .ok_or_else(|| String::from(msg_str!("Download the server first.")))?;
-    let mut c = Command::new("netsh");
-    c.args(["advfirewall", "firewall", "add", "rule"])
-        .arg(format!("name={}", rule_name(e)))
-        .args(["dir=in", "action=allow", "enable=yes"])
-        .arg(format!("program={}", program.display()));
+    // One prompt: every inbound allow rule for this program (Windows' own prompt makes them
+    // for public networks too) is narrowed to home networks, and the launcher's rule is added,
+    // for home networks only, when there is none.
+    let program = ps_quote(&program.display().to_string());
+    let rule = ps_quote(&rule_name(e));
+    let script = format!(
+        "Get-NetFirewallApplicationFilter -Program {program} -ErrorAction SilentlyContinue \
+         | Get-NetFirewallRule | Where-Object {{ $_.Direction -eq 'Inbound' -and $_.Action -eq \
+         'Allow' }} | Set-NetFirewallRule -Profile Private; \
+         if (-not (Get-NetFirewallRule -DisplayName {rule} -ErrorAction SilentlyContinue)) {{ \
+         New-NetFirewallRule -DisplayName {rule} -Direction Inbound -Action Allow -Program \
+         {program} -Profile Private | Out-Null }}"
+    );
+    let mut c = Command::new("powershell");
+    c.args([
+        "-NoProfile",
+        "-NonInteractive",
+        "-WindowStyle",
+        "Hidden",
+        "-Command",
+        &script,
+    ]);
     match crate::platform::run_elevated(&c, |_| {})? {
         Some(status) if status.success() => Ok(()),
         Some(_) => Err(msg_str!("Windows did not add the firewall rule.").into()),
@@ -2371,6 +2468,47 @@ fn start_args(
 #[cfg(test)]
 mod join_tests {
     use super::*;
+
+    #[test]
+    fn multiplayer_firewall_rules_are_read_and_judged() {
+        // Windows' own prompt: a TCP and a UDP rule for public networks.
+        let f =
+            firewall_from_json(r#"{"profiles":["Public","Public"],"networks":"Private"}"#).unwrap();
+        assert_eq!(
+            f,
+            Firewall {
+                home: false,
+                public: true,
+                on_public_network: false
+            }
+        );
+        let any = firewall_from_json(r#"{"profiles":"Any","networks":["Private"]}"#).unwrap();
+        assert!(any.home && any.public);
+        let home = firewall_from_json(r#"{"profiles":["Private, Domain"],"networks":["Public"]}"#)
+            .unwrap();
+        assert!(home.home && !home.public && home.on_public_network);
+        let none = firewall_from_json(r#"{"profiles":[],"networks":[]}"#).unwrap();
+        assert_eq!(none, Firewall::default());
+        assert!(firewall_from_json("not json").is_none());
+        let e = entry("vi-mp.vi-mp").unwrap();
+        let state = |f| {
+            let c = firewall_check(e, f);
+            (c.state, c.fix)
+        };
+        let firewall = Some(Fix::Firewall {
+            project: e.id.clone(),
+        });
+        assert_eq!(state(Some(f)), (State::Warn, firewall.clone()));
+        assert_eq!(state(Some(none)), (State::Warn, firewall));
+        assert_eq!(state(Some(home)), (State::Warn, Some(Fix::NetworkSettings)));
+        let ok = Firewall {
+            home: true,
+            ..Default::default()
+        };
+        assert_eq!(state(Some(ok)), (State::Ok, None));
+        assert_eq!(state(None), (State::Skipped, None));
+        assert_eq!(ps_quote("C:\\it's"), "'C:\\it''s'");
+    }
 
     #[test]
     fn multiplayer_random_vimp_session_is_cleared_and_its_logs_kept() {

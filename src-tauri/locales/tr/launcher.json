@@ -1,4 +1,9 @@
 {
+  "Could not read Windows Firewall's rules for the {name} server.": "{name} sunucusu için Windows Güvenlik Duvarı kuralları okunamadı.",
+  "Windows Firewall lets the {name} server in on public networks too: on public Wi-Fi, others there could reach it.": "Windows Güvenlik Duvarı {name} sunucusuna ortak ağlarda da izin veriyor: ortak Wi-Fi'da oradaki başkaları ona ulaşabilir.",
+  "Windows Firewall has no rule letting the {name} server in: players in your home may not reach it.": "Windows Güvenlik Duvarı'nda {name} sunucusuna izin veren bir kural yok: evinizdeki oyuncular ona ulaşamayabilir.",
+  "Your network is set to Public in Windows, so players in your home can't reach the {name} server: set it to Private in Windows Settings.": "Ağınız Windows'ta Ortak olarak ayarlı, bu yüzden evinizdeki oyuncular {name} sunucusuna ulaşamaz: Windows Ayarları'ndan Özel yapın.",
+  "Windows Firewall lets the {name} server in on home networks only.": "Windows Güvenlik Duvarı {name} sunucusuna yalnızca ev ağlarında izin veriyor.",
   "Could not keep the server private: {error}": "Sunucu gizli tutulamadı: {error}",
   "No project was chosen.": "Hiçbir proje seçilmedi.",
   "It is not installed by VILauncher.": "VILauncher tarafından yüklenmedi.",
@@ -497,8 +502,6 @@
   "The server's status page did not answer: it may be off, or only let players in.": "Sunucunun durum sayfası yanıt vermedi: kapalı olabilir ya da yalnızca oyuncuları içeri alıyor olabilir.",
   "These server lists did not answer: {names}. The others work.": "Bu sunucu listeleri yanıt vermedi: {names}. Diğerleri çalışıyor.",
   "This PC looks offline: no name could be looked up.": "Bu bilgisayar çevrimdışı görünüyor: hiçbir ad çözümlenemedi.",
-  "Windows Firewall has no rule for the {name} server: players outside may not reach it.": "Windows Güvenlik Duvarı'nda {name} sunucusu için kural yok: dışarıdaki oyuncular ona ulaşamayabilir.",
-  "Windows Firewall lets the {name} server in.": "Windows Güvenlik Duvarı {name} sunucusunu içeri alıyor.",
   "Windows did not add the firewall rule.": "Windows güvenlik duvarı kuralını eklemedi.",
   "Your public address is {ip} and your network keeps ports: friends can likely join once you forward or allow UDP {port}.": "Genel adresin {ip} ve ağın portları koruyor: UDP {port} portunu yönlendirdiğinde veya izin verdiğinde arkadaşların büyük olasılıkla katılabilir.",
   "Your public address is {ip}, but your network changes ports (strict NAT): friends outside your home may not reach you. Use the project's relay or tunnel if it has one.": "Genel adresin {ip}, ancak ağın portları değiştiriyor (katı NAT): evinin dışındaki arkadaşların sana ulaşamayabilir. Varsa projenin aktarıcısını veya tünelini kullan.",

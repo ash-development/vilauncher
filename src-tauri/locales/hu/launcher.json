@@ -1,4 +1,9 @@
 {
+  "Could not read Windows Firewall's rules for the {name} server.": "Nem sikerült beolvasni a Windows tűzfal szabályait a(z) {name} szerverhez.",
+  "Windows Firewall lets the {name} server in on public networks too: on public Wi-Fi, others there could reach it.": "A Windows tűzfal nyilvános hálózatokon is beengedi a(z) {name} szervert: nyilvános Wi-Fi-n mások is elérhetik.",
+  "Windows Firewall has no rule letting the {name} server in: players in your home may not reach it.": "A Windows tűzfalban nincs szabály, amely beengedné a(z) {name} szervert: az otthonodban lévő játékosok talán nem érik el.",
+  "Your network is set to Public in Windows, so players in your home can't reach the {name} server: set it to Private in Windows Settings.": "A hálózatod a Windowsban Nyilvánosra van állítva, így az otthonodban lévő játékosok nem érik el a(z) {name} szervert: állítsd Magánra a Windows beállításaiban.",
+  "Windows Firewall lets the {name} server in on home networks only.": "A Windows tűzfal csak otthoni hálózatokon engedi be a(z) {name} szervert.",
   "Could not keep the server private: {error}": "Nem sikerült privátként tartani a szervert: {error}",
   "No project was chosen.": "Nincs kiválasztott projekt.",
   "It is not installed by VILauncher.": "Nem a VILauncher telepítette.",
@@ -497,8 +502,6 @@
   "The server's status page did not answer: it may be off, or only let players in.": "A szerver állapotoldala nem válaszolt: lehet, hogy ki van kapcsolva, vagy csak játékosokat enged be.",
   "These server lists did not answer: {names}. The others work.": "Ezek a szerverlisták nem válaszoltak: {names}. A többi működik.",
   "This PC looks offline: no name could be looked up.": "Ez a gép offline-nak tűnik: egyetlen nevet sem sikerült feloldani.",
-  "Windows Firewall has no rule for the {name} server: players outside may not reach it.": "A Windows tűzfalban nincs szabály a(z) {name} szerverhez: lehet, hogy a kívülről érkező játékosok nem érik el.",
-  "Windows Firewall lets the {name} server in.": "A Windows tűzfal beengedi a(z) {name} szervert.",
   "Windows did not add the firewall rule.": "A Windows nem adta hozzá a tűzfalszabályt.",
   "Your public address is {ip} and your network keeps ports: friends can likely join once you forward or allow UDP {port}.": "A nyilvános címed {ip}, és a hálózatod megtartja a portokat: a barátaid valószínűleg csatlakozhatnak, ha továbbítod vagy engedélyezed az UDP {port} portot.",
   "Your public address is {ip}, but your network changes ports (strict NAT): friends outside your home may not reach you. Use the project's relay or tunnel if it has one.": "A nyilvános címed {ip}, de a hálózatod megváltoztatja a portokat (szigorú NAT): lehet, hogy az otthonodon kívüli barátaid nem érnek el. Használd a projekt relay-ét vagy alagútját, ha van neki.",

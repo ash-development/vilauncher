@@ -414,8 +414,8 @@ function checks(now: number, builds: { repo: string; name: string }[], projects:
     list.push({ id: "host-port", state: "ok", line: "UDP 30120 is free for your server.", fix: null })
     list.push(
       state.firewall
-        ? { id: "host-firewall", state: "ok", line: "Windows Firewall lets FasterMP's server in.", fix: null }
-        : { id: "host-firewall", state: "warn", line: "Windows Firewall has no rule for FasterMP's server: friends may not reach it.", fix: { kind: "firewall", project: "traidy2222.fastermp" } },
+        ? { id: "host-firewall", state: "ok", line: "Windows Firewall lets the FasterMP server in on home networks only.", fix: null }
+        : { id: "host-firewall", state: "warn", line: "Windows Firewall lets the FasterMP server in on public networks too: on public Wi-Fi, others there could reach it.", fix: { kind: "firewall", project: "traidy2222.fastermp" } },
     )
   }
   list.push(
