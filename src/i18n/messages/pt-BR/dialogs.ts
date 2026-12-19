@@ -68,6 +68,17 @@ export default {
       intel: "Intel",
     },
   },
+  track: {
+    title: "Acompanhar um programa em execução",
+    description: "Escolha um programa que já esteja em execução. O VILauncher registra por quanto tempo ele roda, o máximo de memória que usa e, em jogos DirectX 11 e 12 no Windows, a taxa de quadros, como uma sessão em Atividade. Ele nunca inicia, altera ou fecha o programa. Ler a taxa de quadros exige executar o VILauncher como administrador.",
+    search: "Pesquisar programas",
+    loading: "Procurando programas…",
+    empty: "Nenhum programa corresponde.",
+    suggested: "Parece ser deste projeto",
+    start: "Acompanhar",
+    adminNote: "A taxa de quadros precisa de permissão de administrador. Sem ela, só o tempo e a memória são registrados.",
+    restartAdmin: "Reiniciar como administrador",
+  },
   uninstall: {
     title: "Desinstalar {name}?",
     titleUnknown: "Desinstalar este projeto?",

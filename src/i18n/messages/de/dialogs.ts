@@ -68,6 +68,17 @@ export default {
       "intel": "Intel"
     }
   },
+  "track": {
+    "title": "Laufendes Programm verfolgen",
+    "description": "Wähle ein Programm, das bereits läuft. VILauncher erfasst, wie lange es läuft, wie viel Speicher es höchstens braucht und, bei DirectX-11- und -12-Spielen unter Windows, die Bildrate, als Sitzung unter Aktivität. Es startet, ändert oder schließt das Programm nie. Zum Lesen der Bildrate muss VILauncher als Administrator laufen.",
+    "search": "Programme suchen",
+    "loading": "Programme werden gesucht…",
+    "empty": "Kein Programm passt.",
+    "suggested": "Sieht nach diesem Projekt aus",
+    "start": "Verfolgen",
+    "adminNote": "Für die Bildrate braucht VILauncher Administratorrechte. Ohne sie werden nur Zeit und Speicher erfasst.",
+    "restartAdmin": "Als Administrator neu starten",
+  },
   "uninstall": {
     "title": "{name} deinstallieren?",
     "titleUnknown": "Dieses Projekt deinstallieren?",

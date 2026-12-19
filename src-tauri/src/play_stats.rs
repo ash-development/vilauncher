@@ -285,6 +285,14 @@ impl Session {
 
     pub fn observe(&self, line: &str) {
         if let Some(value) = renderer_fps(line) {
+            self.observe_fps(value);
+        }
+    }
+
+    /// One frame-rate reading: from the build's own line (`observe`), or measured from outside
+    /// for a program the player started (present_fps.rs).
+    pub fn observe_fps(&self, value: f64) {
+        {
             let mut records = self.history.0.lock().unwrap();
             let record = records.get_mut(&self.key).unwrap();
             let mut avg = record.average();

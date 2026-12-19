@@ -551,5 +551,8 @@
   "{what}: off unless you turn it on": "{what}：除非你开启，否则关闭",
   "{what}: on (the launcher can't turn it off)": "{what}：开启（启动器无法关闭）",
   "{what}: set in the client's own window": "{what}：在客户端自己的窗口中设置",
-  "{other_name} is in {build}'s mods folder and would fight {name}. Set it aside first.": "{other_name} 在 {build} 的模组文件夹中，会与 {name} 冲突。请先把它移开。"
+  "{other_name} is in {build}'s mods folder and would fight {name}. Set it aside first.": "{other_name} 在 {build} 的模组文件夹中，会与 {name} 冲突。请先把它移开。",
+  "That program is not running any more.": "该程序已不在运行。",
+  "Tracking ended": "跟踪已结束",
+  "Tracking a running program: Stop ends the tracking, it keeps running": "正在跟踪运行中的程序：停止只会结束跟踪，程序继续运行"
 }

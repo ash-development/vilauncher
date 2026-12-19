@@ -1350,6 +1350,9 @@ pub(crate) struct OwnLauncher {
 pub(crate) enum Kind {
     Install,
     Play(saves::LaunchSave),
+    /// Track a program the player started themselves (process id): its length and memory
+    /// become a session record, as for a Play. The program is never started or stopped.
+    Attach(u32),
     Uninstall,
     /// Shaders into the cache ahead of time, without playing.
     Warm,
@@ -3651,7 +3654,8 @@ impl App {
                 generation: self.next_generation,
                 stage: msg_str!("Starting").into(),
                 repo: Some(p.repo.clone()),
-                play_stats: matches!(kind, Kind::Play(_)).then(|| self.saved.play_stats.clone()),
+                play_stats: matches!(kind, Kind::Play(_) | Kind::Attach(_))
+                    .then(|| self.saved.play_stats.clone()),
                 dev_run: matches!(kind, Kind::DevRun | Kind::Harness(_)),
                 last_log: last,
                 ..Default::default()
@@ -3740,9 +3744,17 @@ impl App {
                 Kind::Install => install(&job, &ctx, &p, updating, &mut launch)
                     .inspect(|()| follow_reshade(&job, &p)),
                 Kind::Play(choice) => {
+                    backfill_release_identity(&job, &p);
                     let r = play(&job, &ctx, &p, &mut launch, choice);
-                    finish_session(&job, &p, &launch, system.as_ref(), preset.as_deref());
+                    finish_session(&job, &p, &launch, system.as_ref(), preset.as_deref(), None);
                     r
+                }
+                Kind::Attach(pid) => {
+                    backfill_release_identity(&job, &p);
+                    let r = attach(&job, &ctx, &p, *pid);
+                    let from_install = *r.as_ref().unwrap_or(&false);
+                    finish_session(&job, &p, &launch, system.as_ref(), None, Some(from_install));
+                    r.map(|_| ())
                 }
                 Kind::Uninstall => uninstall(&job, &ctx, &p),
                 Kind::Warm => warm(&job, &ctx, &p, &launch),
@@ -3780,6 +3792,7 @@ impl App {
                                     msg_str!("Game closed").into()
                                 }
                             }
+                            Kind::Attach(_) => msg_str!("Tracking ended").into(),
                             Kind::Uninstall => msg_str!("Uninstalled").into(),
                             Kind::Warm => msg_str!("Shaders warmed up: ready to play").into(),
                             Kind::Fix => {
@@ -4694,6 +4707,8 @@ fn install_repo_program(
             source: None,
         },
     )?;
+    // A commit is this build's identity: an earlier release download's hash no longer is.
+    let _ = std::fs::remove_file(archive_hash_file(&p.repo));
     let record = std::fs::write(built_file(&p.repo), &commit)
         .and_then(|_| build_activity::BuildActivity::record_build(&target, updating));
     if let Err(error) = record {
@@ -4941,6 +4956,16 @@ fn install_from_release(
         job.lock().unwrap().log.push(line);
         ctx.request_repaint();
     })?;
+    // The download's hash is the build's identity, as for an imported ZIP: everyone who installs
+    // this release file is in the same bucket. (A tag alone names no build the benchmark knows.)
+    let hashed = crate::session_record::sha256_file(&file)
+        .and_then(|hex| std::fs::write(archive_hash_file(&p.repo), hex));
+    if let Err(error) = hashed {
+        job.lock()
+            .unwrap()
+            .log
+            .push(format!("Could not record the download's hash: {error}"));
+    }
     install_file(
         job,
         ctx,
@@ -11219,6 +11244,44 @@ fn archive_hash_file(repo: &str) -> PathBuf {
     target_dir(repo).join("archive-sha256.txt")
 }
 
+/// A release install made before the download's hash was kept has no build identity. Its
+/// release is still on GitHub, with the hash GitHub published for the file the launcher
+/// installed from: that hash is recorded, in the background, so Play and Track sessions of the
+/// install can be shared without a reinstall. Nothing is changed when the install has a
+/// hash already, was not made from a GitHub release, or GitHub cannot be asked.
+fn backfill_release_identity(job: &Arc<Mutex<Job>>, p: &Project) {
+    let hash_file = archive_hash_file(&p.repo);
+    if hash_file.exists() {
+        return;
+    }
+    let Some(record) = release::read(&target_dir(&p.repo)) else {
+        return;
+    };
+    if record.source.is_some() || record.kind == release::Kind::Repo {
+        return;
+    }
+    let (job, repo) = (job.clone(), p.repo.clone());
+    std::thread::spawn(move || {
+        let hex = release::by_tag(&repo, &record.tag)
+            .and_then(|found| {
+                found
+                    .assets
+                    .into_iter()
+                    .find(|asset| asset.name == record.asset)
+            })
+            .and_then(|asset| asset.sha256());
+        let Some(hex) = hex else {
+            return;
+        };
+        if std::fs::write(&hash_file, &hex).is_ok() {
+            job.lock().unwrap().log.push(format!(
+                "Recorded the build's identity from GitHub's hash for {} of release {} (SHA-256 {hex}).",
+                record.asset, record.tag
+            ));
+        }
+    });
+}
+
 /// The build `p` is: its commit, or its imported archive's hash (`git:…` / `zip:…`).
 fn build_identity(p: &Project) -> Option<String> {
     let built = std::fs::read_to_string(built_file(&p.repo)).ok();
@@ -11272,6 +11335,10 @@ fn finish_session(
     l: &Launch,
     system: Option<&crate::system::SystemInfo>,
     preset: Option<&str>,
+    // A program the player started (`Some`): the launcher's own launch settings did not shape
+    // it, and the player's Stop did not end it. The flag says whether it ran from the project's
+    // own install: only then is the installed build the one measured.
+    attached: Option<bool>,
 ) {
     let mut j = job.lock().unwrap();
     let Some(session) = j.session.take() else {
@@ -11281,9 +11348,11 @@ fn finish_session(
         envs: &j.launch_env,
         args: &j.launch_args,
         native_menu: j.native_menu.as_deref(),
-        metalfx: l.metalfx.is_some(),
+        metalfx: attached.is_none() && l.metalfx.is_some(),
         preset,
-        memory_saver: Some(memory_saver_name(l.graphics.memory)),
+        memory_saver: attached
+            .is_none()
+            .then(|| memory_saver_name(l.graphics.memory)),
     });
     let run = j
         .through_runner
@@ -11296,10 +11365,15 @@ fn finish_session(
         .map(|telemetry| telemetry.finish())
         .unzip();
     let finish = crate::play_stats::Finish {
-        stopped_by_player: j.stopped,
+        // Stop on a tracked program ends the tracking: the program was not stopped.
+        stopped_by_player: j.stopped && attached.is_none(),
         through_runner: j.through_runner,
         record: crate::session_record::SessionRecord {
-            b: build_identity(p),
+            b: if attached == Some(false) {
+                None
+            } else {
+                build_identity(p)
+            },
             run,
             cfg,
             tel,
@@ -11315,6 +11389,183 @@ fn finish_session(
             .log
             .push(crate::telemetry::Observer::summary(tel, diag));
     }
+}
+
+/// Tracks a program the player started: samples its memory about every 2 s until it ends or
+/// the player presses Stop (which ends the tracking, never the program). Nothing here starts,
+/// signals or changes the program. Its frame rate is measured from outside (present_fps.rs),
+/// not read from a build's own output, which only a Play sees.
+///
+/// Answers whether the program runs from the project's own install (or the folder of the
+/// program the launcher plays): only then is the project's installed build the build that was
+/// measured. For any other program the session carries no build, so it is never shared as one.
+fn attach(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project, pid: u32) -> Result<bool, String> {
+    use std::time::{Duration, Instant};
+    let program = crate::platform::running_programs()
+        .into_iter()
+        .find(|program| program.pid == pid)
+        .ok_or_else(|| "That program is not running any more.".to_owned())?;
+    let name = program.name;
+    let from_install = program.path.as_deref().is_some_and(|path| {
+        let folders = [
+            Some(target_dir(&p.repo)),
+            project_exe(p)
+                .ok()
+                .and_then(|exe| exe.parent().map(Path::to_path_buf)),
+        ];
+        folders
+            .into_iter()
+            .flatten()
+            .any(|dir| runs_from(path, &dir))
+    });
+    // The exit code can be read once the program ends, if a handle is held while it runs.
+    let exit_watch = crate::platform::ExitWatch::new(pid);
+    {
+        let mut j = job.lock().unwrap();
+        j.stoppable = true;
+        // The job's pid stays empty: Stop must not end the player's program.
+        j.stage =
+            msg_str!("Tracking a running program: Stop ends the tracking, it keeps running").into();
+        j.log.push(format!(
+            "== Tracking {name} (process {pid}); it is not started or changed."
+        ));
+        if !from_install {
+            j.log.push(
+                "This is not the project's installed build, so the session has no build and cannot be shared."
+                    .to_owned(),
+            );
+        } else if build_identity(p).is_none() {
+            j.log.push(
+                "The installed build has no recorded identity yet (Reinstall records it), so the session cannot be shared."
+                    .to_owned(),
+            );
+        }
+        j.session = j
+            .play_stats
+            .take()
+            .map(|history| history.start(project_key(&p.repo)));
+    }
+    ctx.request_repaint();
+    let gb = |bytes: Option<u64>| {
+        bytes.map_or_else(
+            || "unknown".to_owned(),
+            |b| format!("{:.1} GB", crate::session_record::gb(b)),
+        )
+    };
+    // The frame rate is measured from outside (present_fps.rs); without it the session still
+    // has its length and memory.
+    let watch = match crate::present_fps::PresentWatch::start() {
+        Ok(watch) => Some(watch),
+        Err(why) => {
+            job.lock()
+                .unwrap()
+                .log
+                .push(format!("No frame rate: {why}"));
+            None
+        }
+    };
+    let mut probe = crate::platform::ProcessProbe::new(pid);
+    let now = Instant::now();
+    let mut noted = now;
+    let mut sampled = now.checked_sub(Duration::from_secs(2)).unwrap_or(now);
+    let mut timed = now;
+    let (mut seen_frames, mut warned) = (false, false);
+    loop {
+        if job.lock().unwrap().stopped || !crate::platform::program_running(pid) {
+            break;
+        }
+        if sampled.elapsed() >= Duration::from_secs(2) {
+            sampled = Instant::now();
+            probe.sample();
+            if let Some(watch) = &watch {
+                // The game's own helper processes may be the ones that present.
+                watch.set_pids(&crate::platform::process_family(pid));
+            }
+        }
+        if let Some(watch) = &watch {
+            if timed.elapsed() >= Duration::from_secs(1) {
+                let seconds = timed.elapsed().as_secs_f64();
+                timed = Instant::now();
+                let frames = watch.take_frames();
+                seen_frames |= frames > 0;
+                if let Some(fps) = crate::present_fps::fps_over(frames, seconds) {
+                    if let Some(session) = job.lock().unwrap().session.as_ref() {
+                        session.observe_fps(fps);
+                    }
+                } else if !seen_frames && !warned && noted.elapsed() >= Duration::from_secs(15) {
+                    warned = true;
+                    job.lock().unwrap().log.push(
+                        "No frames seen yet. Only DirectX 11 and 12 games are counted (not Vulkan or OpenGL), and the game must be showing a frame."
+                            .to_owned(),
+                    );
+                }
+            }
+        }
+        if noted.elapsed() >= Duration::from_secs(60) {
+            noted = Instant::now();
+            let peak = probe.peak();
+            job.lock().unwrap().log.push(format!(
+                "Still tracking {name}: most memory so far {} RAM, {} video memory.",
+                gb(peak.ram_bytes),
+                gb(peak.vram_bytes)
+            ));
+            ctx.request_repaint();
+        }
+        std::thread::sleep(Duration::from_millis(200));
+    }
+    if let Some(watch) = watch {
+        watch.stop();
+    }
+    probe.sample();
+    let peak = probe.peak();
+    // None while the program still runs (tracking was stopped), or where Windows' exit code is
+    // not available: the session's ending is then not known.
+    let exit = exit_watch.status();
+    let mut j = job.lock().unwrap();
+    let ended = if j.stopped {
+        "Tracking stopped; the program was left running.".to_owned()
+    } else if let Some(code) = exit.and_then(|status| status.code()) {
+        format!("The program ended with exit code {code}.")
+    } else {
+        "The program ended.".to_owned()
+    };
+    j.log.push(ended);
+    j.log.push(format!(
+        "Most memory used: {} RAM, {} video memory.",
+        gb(peak.ram_bytes),
+        gb(peak.vram_bytes)
+    ));
+    if let Some(session) = j.session.as_mut() {
+        session.process_ended(exit, false, peak);
+        let summary = session.summary();
+        j.log.push(summary);
+    }
+    Ok(from_install)
+}
+
+/// Whether `program` is in `dir` (or below it), compared as the disk spells both.
+fn runs_from(program: &Path, dir: &Path) -> bool {
+    let real = |path: &Path| std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    real(program).starts_with(real(dir))
+}
+
+#[cfg(test)]
+#[test]
+fn a_program_is_from_an_install_only_when_it_is_inside_its_folder() {
+    let me = std::env::current_exe().unwrap();
+    let folder = me.parent().unwrap();
+    assert!(runs_from(&me, folder));
+    assert!(runs_from(&me, folder.parent().unwrap()));
+    // A sibling folder with a similar name is not the folder.
+    let sibling = folder.with_file_name(format!(
+        "{}-other",
+        folder.file_name().unwrap().to_string_lossy()
+    ));
+    assert!(!runs_from(&me, &sibling));
+    assert!(!runs_from(
+        &me,
+        &std::env::temp_dir().join("an-unrelated-install")
+    ));
 }
 
 fn record_play_spawn(job: &Arc<Mutex<Job>>, p: &Project, pid: u32) {

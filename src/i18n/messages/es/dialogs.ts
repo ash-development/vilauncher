@@ -68,6 +68,17 @@ export default {
       intel: "Intel",
     },
   },
+  track: {
+    title: "Seguir un programa en ejecución",
+    description: "Elige un programa que ya esté en ejecución. VILauncher registra cuánto tiempo funciona, la máxima memoria que usa y, en los juegos DirectX 11 y 12 de Windows, su tasa de fotogramas, como una sesión en Actividad. Nunca inicia, modifica ni cierra el programa. Leer la tasa de fotogramas requiere ejecutar VILauncher como administrador.",
+    search: "Buscar programas",
+    loading: "Buscando programas…",
+    empty: "Ningún programa coincide.",
+    suggested: "Parece de este proyecto",
+    start: "Seguir",
+    adminNote: "La tasa de fotogramas necesita permisos de administrador. Sin ellos solo se registran el tiempo y la memoria.",
+    restartAdmin: "Reiniciar como administrador",
+  },
   uninstall: {
     title: "¿Desinstalar {name}?",
     titleUnknown: "¿Desinstalar este proyecto?",

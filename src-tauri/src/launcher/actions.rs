@@ -87,6 +87,18 @@ pub(crate) enum Action {
     Play {
         repo: String,
     },
+    /// The programs running now, for the player to pick the one to track (`Track`).
+    RunningPrograms {
+        repo: String,
+    },
+    /// Track a program that is already running, as a session of this project.
+    Track {
+        repo: String,
+        pid: u32,
+    },
+    /// Starts the launcher again as administrator (Windows asks first) so Track can read frame
+    /// rates, and quits this one. Answers false when the player said no.
+    RestartAsAdmin,
     /// A launch preset picked (or none: the current settings), then on to the saves.
     ConfirmPreset {
         repo: String,
@@ -733,6 +745,7 @@ impl App {
             Action::Install { .. }
                 | Action::StartBulk { .. }
                 | Action::Play { .. }
+                | Action::Track { .. }
                 | Action::ConfirmPreset { .. }
                 | Action::StartWithSave { .. }
                 | Action::Warm { .. }
@@ -956,6 +969,32 @@ impl App {
                     SaveChoice::Copy { path } => saves::LaunchSave::Copy(PathBuf::from(path)),
                 };
                 self.start(&ctx, p, Kind::Play(choice));
+                Value::Null
+            }
+            Action::RunningPrograms { repo } => {
+                let p = self.project(&repo)?;
+                json!({ "programs": running_choices(&p), "frame_rate": frame_rate_access() })
+            }
+            Action::RestartAsAdmin => {
+                if cfg!(debug_assertions) {
+                    // `tauri dev` ends its web server when the app quits: the new window would be blank.
+                    return Err("A development build cannot restart itself: start `pnpm tauri dev` from an administrator terminal.".to_string());
+                }
+                match crate::platform::relaunch_elevated() {
+                    Ok(true) => return Ok(Outcome::Exit),
+                    Ok(false) => Value::Bool(false),
+                    Err(error) => return Err(error),
+                }
+            }
+            Action::Track { repo, pid } => {
+                let p = self.project(&repo)?;
+                if self.job_running().0 {
+                    return Err(msg_str!("Wait for the current job to finish.").into());
+                }
+                if !crate::platform::program_running(pid) {
+                    return Err(msg_str!("That program is not running any more.").into());
+                }
+                self.start(&ctx, p, Kind::Attach(pid));
                 Value::Null
             }
             Action::Warm { repo } => {
@@ -2807,6 +2846,68 @@ struct AddonView {
     on: bool,
     /// Whether the project's history has `base`; null when that can't be told.
     fits: Option<bool>,
+}
+
+/// Whether Track can read frame rates here: "ok", "needs_admin" (Windows, but without the rights
+/// the trace needs) or "unsupported" (no such reading on this system).
+fn frame_rate_access() -> &'static str {
+    if !cfg!(windows) {
+        "unsupported"
+    } else if crate::platform::can_trace_frames() {
+        "ok"
+    } else {
+        "needs_admin"
+    }
+}
+
+/// One program in the list the player picks from.
+#[derive(Serialize)]
+struct RunningChoice {
+    pid: u32,
+    name: String,
+    /// It is, or runs from the folder of, this project's program: likely the one wanted.
+    suggested: bool,
+    /// How many processes of the same program there are (the lowest id is offered).
+    instances: usize,
+}
+
+/// The running programs, one per program path (the oldest process stands for the rest), those
+/// of the project first and then by name.
+fn running_choices(p: &Project) -> Vec<RunningChoice> {
+    let exe = project_exe(p).ok();
+    let dir = exe.as_deref().and_then(Path::parent);
+    let mut by_path: std::collections::BTreeMap<PathBuf, RunningChoice> = Default::default();
+    for program in crate::platform::running_programs() {
+        let Some(path) = program.path else {
+            continue;
+        };
+        let suggested = dir.is_some_and(|dir| path.starts_with(dir))
+            || exe.as_ref().is_some_and(|exe| {
+                exe.file_name().is_some_and(|name| {
+                    path.file_name()
+                        .is_some_and(|n| n.eq_ignore_ascii_case(name))
+                })
+            });
+        by_path
+            .entry(path)
+            .and_modify(|choice| {
+                choice.instances += 1;
+                choice.pid = choice.pid.min(program.pid);
+            })
+            .or_insert(RunningChoice {
+                pid: program.pid,
+                name: program.name,
+                suggested,
+                instances: 1,
+            });
+    }
+    let mut out: Vec<RunningChoice> = by_path.into_values().collect();
+    out.sort_by(|a, b| {
+        b.suggested
+            .cmp(&a.suggested)
+            .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
+    });
+    out
 }
 
 /// Stop: ends the job's program (the game, a warm-up) and the workers it started, politely

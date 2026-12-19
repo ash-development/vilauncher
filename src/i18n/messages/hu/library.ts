@@ -107,6 +107,7 @@ export default {
     unwatch: "Figyelés leállítása",
     checkUpdates: "Frissítések keresése",
     warm: "Shaderek előkészítése",
+    track: "Futó program követése…",
     openOwnLauncher: "{name} megnyitása",
     getOwnLauncher: "{name} letöltése és megnyitása",
     reinstall: "Újratelepítés",

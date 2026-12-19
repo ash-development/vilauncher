@@ -68,6 +68,17 @@ export default {
       intel: "Intel",
     },
   },
+  track: {
+    title: "跟踪正在运行的程序",
+    description: "选择一个已在运行的程序。VILauncher 会记录它的运行时长、最高内存占用，以及（Windows 上的 DirectX 11 和 12 游戏）帧率，并在“活动”中生成一个会话。它不会启动、修改或关闭该程序。读取帧率需要以管理员身份运行 VILauncher。",
+    search: "搜索程序",
+    loading: "正在查找程序…",
+    empty: "没有匹配的程序。",
+    suggested: "看起来属于此项目",
+    start: "跟踪",
+    adminNote: "读取帧率需要管理员权限。没有的话，只会记录时间和内存。",
+    restartAdmin: "以管理员身份重新启动",
+  },
   uninstall: {
     title: "要卸载 {name} 吗？",
     titleUnknown: "要卸载这个项目吗？",

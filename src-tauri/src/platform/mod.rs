@@ -657,6 +657,65 @@ pub(crate) fn run_elevated(
     }
 }
 
+/// A program the launcher did not start, watched so that its exit code can be read once it has
+/// ended: on Windows a read-only handle opened while it runs. Elsewhere there is no such
+/// reading (only a parent is told how its child ended), so `status` is always `None`.
+pub(crate) struct ExitWatch {
+    #[cfg(windows)]
+    inner: windows::ExitWatch,
+}
+
+impl ExitWatch {
+    pub(crate) fn new(pid: u32) -> Self {
+        #[cfg(not(windows))]
+        let _ = pid;
+        Self {
+            #[cfg(windows)]
+            inner: windows::ExitWatch::new(pid),
+        }
+    }
+
+    /// How the program ended; `None` while it runs, and when that cannot be read.
+    pub(crate) fn status(&self) -> Option<std::process::ExitStatus> {
+        #[cfg(windows)]
+        {
+            self.inner.status()
+        }
+        #[cfg(not(windows))]
+        {
+            None
+        }
+    }
+}
+
+/// Whether this program may start the real-time trace that reads a game's frame rate
+/// (`present_fps`): on Windows when it runs as administrator or its user is in the
+/// "Performance Log Users" group. False elsewhere, where there is no such reading.
+pub(crate) fn can_trace_frames() -> bool {
+    #[cfg(windows)]
+    {
+        windows::can_trace_frames()
+    }
+    #[cfg(not(windows))]
+    {
+        false
+    }
+}
+
+/// Starts this program again with administrator rights, as the shell's "Run as administrator"
+/// does: Windows asks the player first. Ok(true) when the new one was started (the caller
+/// then quits), Ok(false) when the player said no. Elsewhere an error.
+pub(crate) fn relaunch_elevated() -> Result<bool, String> {
+    #[cfg(windows)]
+    {
+        windows::relaunch_elevated()
+    }
+    #[cfg(not(windows))]
+    {
+        Err("Restarting as administrator is for Windows only.".into())
+    }
+}
+
 /// Ends every program running from a folder (the game and the runner), so an
 /// uninstall or a rollback can delete it.
 pub(crate) fn stop_programs_under(dir: &Path) {
@@ -736,6 +795,59 @@ pub(crate) fn programs_running_under(dir: &Path) -> bool {
     #[cfg(all(unix, not(target_os = "macos")))]
     {
         linux::programs_running_under(dir)
+    }
+}
+
+/// A program running now, for the player to pick when tracking a game the launcher did not
+/// start.
+#[derive(Clone, Debug)]
+pub(crate) struct RunningProgram {
+    pub pid: u32,
+    /// The program's file name.
+    pub name: String,
+    /// Its full path, when the system lets this process read it.
+    pub path: Option<PathBuf>,
+}
+
+/// The programs the player runs, not the system's own, without the launcher itself.
+pub(crate) fn running_programs() -> Vec<RunningProgram> {
+    let me = std::process::id();
+    #[cfg(windows)]
+    let all = windows::running_programs();
+    #[cfg(target_os = "macos")]
+    let all = macos::running_programs();
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let all = linux::running_programs();
+    all.into_iter()
+        .filter(|p| p.pid != me && p.pid > 4)
+        .collect()
+}
+
+/// `pid` and the processes it started, directly or not (what a game's helpers are).
+pub(crate) fn process_family(pid: u32) -> Vec<u32> {
+    #[cfg(windows)]
+    {
+        process_tree(pid, &windows::process_parents())
+    }
+    #[cfg(not(windows))]
+    {
+        vec![pid]
+    }
+}
+
+/// Whether process `pid` still runs (a program that ended but is not yet reaped does not count).
+pub(crate) fn program_running(pid: u32) -> bool {
+    #[cfg(windows)]
+    {
+        windows::program_running(pid)
+    }
+    #[cfg(target_os = "macos")]
+    {
+        macos::program_running(pid)
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        linux::program_running(pid)
     }
 }
 
@@ -1143,6 +1255,30 @@ mod tests {
         assert_eq!(needs_elevation(&elevation), cfg!(windows));
         let other = std::io::Error::from_raw_os_error(5);
         assert!(!needs_elevation(&other));
+    }
+
+    #[test]
+    fn a_running_program_is_seen_running_and_an_unused_id_is_not() {
+        assert!(program_running(std::process::id()));
+        // Far above any id the systems hand out.
+        assert!(!program_running(u32::MAX - 7));
+        // The launcher itself is never offered for tracking.
+        let me = std::process::id();
+        assert!(running_programs().iter().all(|p| p.pid != me));
+    }
+
+    #[test]
+    #[cfg(windows)]
+    fn a_watched_program_says_how_it_ended_only_once_it_has() {
+        let mut child = Command::new("cmd")
+            .args(["/c", "ping -n 2 127.0.0.1 >nul & exit 3"])
+            .stdout(std::process::Stdio::null())
+            .spawn()
+            .expect("cmd starts");
+        let watch = ExitWatch::new(child.id());
+        assert!(watch.status().is_none(), "it is still running");
+        child.wait().unwrap();
+        assert_eq!(watch.status().and_then(|status| status.code()), Some(3));
     }
 
     #[test]

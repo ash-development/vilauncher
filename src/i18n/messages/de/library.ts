@@ -107,6 +107,7 @@ export default {
     "unwatch": "Nicht mehr beobachten",
     "checkUpdates": "Nach Updates suchen",
     "warm": "Shader vorbereiten",
+    "track": "Laufendes Programm verfolgen…",
     "openOwnLauncher": "{name} öffnen",
     "getOwnLauncher": "{name} laden und öffnen",
     "reinstall": "Neu installieren",

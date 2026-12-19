@@ -107,6 +107,7 @@ export default {
     unwatch: "Не следить",
     checkUpdates: "Проверить обновления",
     warm: "Предкомпилировать шейдеры",
+    track: "Отслеживать запущенную программу…",
     openOwnLauncher: "Открыть {name}",
     getOwnLauncher: "Скачать и открыть {name}",
     reinstall: "Переустановить",

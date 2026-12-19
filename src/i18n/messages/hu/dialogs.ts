@@ -68,6 +68,17 @@ export default {
       intel: "Intel",
     },
   },
+  track: {
+    title: "Futó program követése",
+    description: "Válassz egy már futó programot. A VILauncher rögzíti, mennyi ideig fut, legfeljebb mennyi memóriát használ, és (Windowson a DirectX 11 és 12 játékoknál) a képkockasebességét, munkamenetként a Tevékenység alatt. A programot soha nem indítja el, nem módosítja és nem zárja be. A képkockasebesség olvasásához a VILauncher-t rendszergazdaként kell futtatni.",
+    search: "Programok keresése",
+    loading: "Programok keresése…",
+    empty: "Nincs egyező program.",
+    suggested: "Ehhez a projekthez illik",
+    start: "Követés",
+    adminNote: "A képkockasebesség olvasásához rendszergazdai jog kell. Nélküle csak az idő és a memória kerül rögzítésre.",
+    restartAdmin: "Újraindítás rendszergazdaként",
+  },
   uninstall: {
     title: "Eltávolítod ezt a projektet: {name}?",
     titleUnknown: "Eltávolítod ezt a projektet?",
