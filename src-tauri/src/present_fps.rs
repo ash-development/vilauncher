@@ -24,7 +24,7 @@ struct Shared {
 /// The frames per second over `seconds`, from the number of presents counted in it. `None` when
 /// nothing was presented (a loading screen, a minimised window): that is no reading, not 0 fps.
 pub(crate) fn fps_over(frames: u64, seconds: f64) -> Option<f64> {
-    (frames > 0 && seconds > 0.0).then(|| frames as f64 / seconds)
+    (frames > 0 && seconds > 0.0).then_some(frames as f64 / seconds)
 }
 
 #[cfg(windows)]

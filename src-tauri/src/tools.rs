@@ -248,6 +248,11 @@ fn command(path: Option<PathBuf>, name: &str) -> Command {
 pub fn git() -> Command {
     let mut c = command(current().and_then(|t| t.git), "git");
     c.args(SAFE_DIRECTORY);
+    // Never ask the player to sign in (#532, #533): GitHub answers an anonymous clone of a
+    // blocked or private repository by asking for credentials, and Git Credential Manager then
+    // opens a sign-in window. Git fails at once instead, and the download says why.
+    c.env("GIT_TERMINAL_PROMPT", "0")
+        .env("GCM_INTERACTIVE", "never");
     if SYSTEM_CERTIFICATES.load(std::sync::atomic::Ordering::Relaxed) {
         c.args(platform::git_system_certificates());
     }
@@ -566,6 +571,21 @@ pub fn repository_gone<S: AsRef<str>>(lines: &[S]) -> Option<RepoGone> {
     } else {
         None
     }
+}
+
+/// Whether git failed because the host asked to sign in (#532, #533). GitHub asks that of an
+/// anonymous download of a repository that is blocked, private or gone, in place of saying so.
+pub fn sign_in_asked<S: AsRef<str>>(lines: &[S]) -> bool {
+    const ASKED: [&str; 4] = [
+        "could not read username",
+        "terminal prompts disabled",
+        "told us to quit",
+        "authentication failed for",
+    ];
+    lines.iter().any(|line| {
+        let line = line.as_ref().to_ascii_lowercase();
+        ASKED.iter().any(|needle| line.contains(needle))
+    })
 }
 
 /// Whether the launcher can install the tools here: winget on Windows,
@@ -1130,6 +1150,22 @@ mod tests {
             None
         );
         assert_eq!(repository_gone(&["error: some other failure"]), None);
+    }
+
+    #[test]
+    fn a_sign_in_request_is_seen() {
+        // The exact lines from #532, and git's answer when it may not ask.
+        assert!(sign_in_asked(&[
+            "Cloning into '<private>\\repos\\iceboerg00_larp-amd'...",
+            "info: user cancelled the credential request.",
+            "fatal: credential helper 'manager' told us to quit",
+        ]));
+        assert!(sign_in_asked(&[
+            "fatal: could not read Username for 'https://github.com': terminal prompts disabled"
+        ]));
+        assert!(!sign_in_asked(&[
+            "fatal: unable to access 'https://x/': The requested URL returned error: 504"
+        ]));
     }
 
     #[test]

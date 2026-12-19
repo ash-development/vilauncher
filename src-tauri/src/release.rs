@@ -254,7 +254,7 @@ fn parse_release(json: &serde_json::Value) -> Result<Release, String> {
 
 /// What the player is told when GitHub took a project's repository down (#282): its API answers
 /// 451 "Repository access blocked", git's clone and fetch "Repository unavailable due to DMCA
-/// takedown". Nothing is fetched from anywhere else instead.
+/// takedown". The download then tries GTA HUB's copy of the repository (gtahub.rs).
 pub(crate) const TAKEN_DOWN: &str = msg_str!(
     "GitHub took this project's repository down after a DMCA notice, so it can no longer be downloaded or updated. An installed copy can still be played."
 );
@@ -735,7 +735,8 @@ pub(crate) fn build_needs_release(log: &[String]) -> bool {
 /// Downloads `asset` to `to` from github.com, checking its size (when known) and GitHub's
 /// SHA-256 when given; `say` hears the progress about every two seconds.
 pub(crate) fn download(asset: &Asset, to: &Path, say: &dyn Fn(String)) -> Result<(), String> {
-    if !asset.url.starts_with("https://github.com/") {
+    // GitHub's own release downloads, or those of GTA HUB's copy of a fork GitHub took down.
+    if !asset.url.starts_with("https://github.com/") && !crate::gtahub::is_copy(&asset.url) {
         return Err(format!("{} is not a GitHub download", asset.url));
     }
     if asset.size > MAX_BYTES {

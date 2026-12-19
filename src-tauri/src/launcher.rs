@@ -2882,6 +2882,44 @@ fn list_projects_on_other_sites_get_a_clone_link() {
 /// The public projects, best first: actiVIty's ranked list with VIPortLive's takedowns laid
 /// over it; without actiVIty, VIPortLive's list, else PortWatch's.
 fn fetch_projects() -> Result<Vec<Project>, String> {
+    let mut list = fetch_projects_listed()?;
+    use_gtahub_copies(&mut list);
+    Ok(list)
+}
+
+/// Projects GitHub took down (or lost) that the list gives no mirror for: GTA HUB's copy
+/// (gtahub.rs) becomes their mirror when it keeps one, so they can still be installed and
+/// updated. Asked at once for all of them, a few at a time.
+fn use_gtahub_copies(list: &mut [Project]) {
+    let wanted: Vec<(usize, String)> = list
+        .iter()
+        .enumerate()
+        .filter(|(_, p)| p.listing.nuked.is_some() && p.listing.mirror.is_none())
+        .filter_map(|(i, p)| release::github_repo(&p.repo).map(|slug| (i, slug)))
+        .collect();
+    let found: Vec<(usize, String)> = wanted
+        .chunks(8)
+        .flat_map(|chunk| {
+            std::thread::scope(|scope| {
+                let asks: Vec<_> = chunk
+                    .iter()
+                    .map(|(i, slug)| scope.spawn(move || (*i, crate::gtahub::copy_of(slug))))
+                    .collect();
+                asks.into_iter()
+                    .filter_map(|ask| ask.join().ok())
+                    .filter_map(|(i, copy)| copy.map(|copy| (i, copy)))
+                    .collect::<Vec<_>>()
+            })
+        })
+        .collect();
+    for (i, copy) in found {
+        list[i].listing.mirror = Some(copy);
+        list[i].listing.nuked = None;
+    }
+}
+
+/// [`fetch_projects`] as the lists give it.
+fn fetch_projects_listed() -> Result<Vec<Project>, String> {
     let key = brand::activity_key();
     let (activity, overlay) = std::thread::scope(|scope| {
         let activity = key
@@ -4056,17 +4094,26 @@ fn install(
         // A mirrored project is fetched from its mirror: `origin` is still the GitHub repo
         // it was cloned from. The remote is left as it is, for when GitHub has it again.
         let from = p.listing.mirror.clone().unwrap_or_else(|| "origin".into());
-        run_download(
-            job,
-            ctx,
-            || {
-                let mut c = tools::git();
-                c.args(["fetch", "--progress", "--depth", "1", &from, &refspec])
-                    .current_dir(&dir);
-                c
-            },
-            || {},
-        )?;
+        let fetch_from = |from: &str| {
+            run_download(
+                job,
+                ctx,
+                || {
+                    let mut c = tools::git();
+                    c.args(["fetch", "--progress", "--depth", "1", from, &refspec])
+                        .current_dir(&dir);
+                    c
+                },
+                || {},
+            )
+        };
+        if let Err(error) = fetch_from(&from) {
+            // A fork GitHub took down since it was installed: from GTA HUB's copy.
+            let copy = gtahub_copy_after(job, p, &error)
+                .filter(|copy| *copy != from)
+                .ok_or(error)?;
+            fetch_from(&copy)?;
+        }
         if let Some(folder) = p.subdir() {
             sparse_checkout(job, ctx, &dir, folder)?;
         }
@@ -4111,28 +4158,38 @@ fn install(
     } else {
         stage(job, ctx, msg_str!("Downloading the project"));
         let existed = dir.exists();
-        run_download(
-            job,
-            ctx,
-            || {
-                let mut c = tools::git();
-                c.args(["clone", "--progress", "--depth", "1"]);
-                if p.subdir().is_some() {
-                    c.arg("--sparse");
-                }
-                if let Some(b) = &p.branch {
-                    c.args(["--branch", b]);
-                }
-                c.arg("--").arg(&url).arg(&dir);
-                c
-            },
-            // A failed clone can leave its half-made folder, which the next clone refuses.
-            || {
-                if !existed {
-                    let _ = std::fs::remove_dir_all(&dir);
-                }
-            },
-        )?;
+        let clone_from = |url: &str| {
+            run_download(
+                job,
+                ctx,
+                || {
+                    let mut c = tools::git();
+                    c.args(["clone", "--progress", "--depth", "1"]);
+                    if p.subdir().is_some() {
+                        c.arg("--sparse");
+                    }
+                    if let Some(b) = &p.branch {
+                        c.args(["--branch", b]);
+                    }
+                    c.arg("--").arg(url).arg(&dir);
+                    c
+                },
+                // A failed clone can leave its half-made folder, which the next clone refuses.
+                || {
+                    if !existed {
+                        let _ = std::fs::remove_dir_all(&dir);
+                    }
+                },
+            )
+        };
+        if let Err(error) = clone_from(&url) {
+            // A fork GitHub took down: from GTA HUB's copy, when it keeps one.
+            let copy = gtahub_copy_after(job, p, &error).ok_or(error)?;
+            if !existed {
+                let _ = std::fs::remove_dir_all(&dir);
+            }
+            clone_from(&copy)?;
+        }
         if let Some(folder) = p.subdir() {
             sparse_checkout(job, ctx, &dir, folder)?;
         }
@@ -4574,11 +4631,44 @@ fn release_for(
         return Ok(None);
     };
     let say = |line: String| job.lock().unwrap().log.push(line);
-    let latest = crate::versions::release_wanted(&p.repo, &repo);
+    let on_copy = gtahub_copy_of(p).is_some();
+    let latest = if on_copy {
+        Err(release::TAKEN_DOWN.to_owned())
+    } else {
+        crate::versions::release_wanted(&p.repo, &repo)
+    };
+    // A fork GitHub took down: its release from GTA HUB's copy (gtahub.rs), the newest with a
+    // download for this PC.
     if latest
         .as_ref()
         .is_err_and(|error| error == release::TAKEN_DOWN)
     {
+        let pc = release::Pc::this(l.hardware.os_build);
+        let copies = if on_copy || crate::gtahub::copy_of(&repo).is_some() {
+            crate::gtahub::releases(&repo).unwrap_or_else(|error| {
+                say(format!(
+                    "Could not read the releases of {}'s copy: {error}",
+                    crate::gtahub::NAME
+                ));
+                Vec::new()
+            })
+        } else {
+            Vec::new()
+        };
+        if let Some(found) = copies
+            .into_iter()
+            .find(|r| release::choose(&r.assets, &pc).is_some())
+        {
+            let (asset, kind) = release::choose(&found.assets, &pc).unwrap();
+            let asset = asset.clone();
+            say(format!(
+                "GitHub no longer serves {repo}; using its release {} from the copy {} keeps (a third-party mirror, not run by VILauncher).",
+                found.tag,
+                crate::gtahub::NAME
+            ));
+            job.lock().unwrap().taken_down = None;
+            return Ok(Some((found, asset, kind)));
+        }
         let mut j = job.lock().unwrap();
         j.taken_down = j.repo.clone();
     }
@@ -11180,6 +11270,14 @@ fn run_download_with(
             Err(_) if tools::repository_gone(&lines).is_some() => {
                 return Err(repository_gone_error(job, &lines))
             }
+            // #532 #533: GitHub asks an anonymous download of a blocked repository to sign in
+            // instead of naming the takedown; its API says which it is.
+            Err(error) if tools::sign_in_asked(&lines) => {
+                return Err(match gone_on_github(job) {
+                    Some(gone) => repository_gone_answer(job, gone),
+                    None => error,
+                })
+            }
             // #360: git's own certificate list lacks the root of an antivirus or proxy that
             // inspects secure connections. Tried once more with the system's own store (Windows).
             Err(_) if tools::certificate_problem(&lines) => {
@@ -11217,16 +11315,66 @@ fn run_download_with(
 /// exit code. A takedown also marks the job's project taken down for this session, so the
 /// list shows it as such and Install is not offered again.
 fn repository_gone_error(job: &Arc<Mutex<Job>>, lines: &[String]) -> String {
-    match tools::repository_gone(lines) {
-        Some(tools::RepoGone::TakenDown) => {
+    repository_gone_answer(
+        job,
+        tools::repository_gone(lines).unwrap_or(tools::RepoGone::Removed),
+    )
+}
+
+/// What GitHub's API says of the job's repository when git was asked to sign in: blocked for
+/// legal reasons (451) or not there for anyone (404). None for another host or answer.
+fn gone_on_github(job: &Arc<Mutex<Job>>) -> Option<tools::RepoGone> {
+    let repo = job.lock().unwrap().repo.clone()?;
+    let slug = release::github_repo(&repo)?;
+    match crate::github::get(&format!("https://api.github.com/repos/{slug}"), 1 << 20) {
+        Err(crate::github::Error::Status(451)) => Some(tools::RepoGone::TakenDown),
+        Err(crate::github::Error::Status(404)) => Some(tools::RepoGone::Removed),
+        _ => None,
+    }
+}
+
+/// [`repository_gone_error`] for a known kind of gone.
+fn repository_gone_answer(job: &Arc<Mutex<Job>>, gone: tools::RepoGone) -> String {
+    match gone {
+        tools::RepoGone::TakenDown => {
             let mut j = job.lock().unwrap();
             j.taken_down = j.repo.clone();
             release::TAKEN_DOWN.into()
         }
-        _ => msg!(
-            "This project's repository is no longer available: the host says it was removed, made private or blocked, so it cannot be downloaded."
-        ),
+        _ => REPO_REMOVED.to_owned(),
     }
+}
+
+/// What a download says when the repository was removed, made private or blocked.
+const REPO_REMOVED: &str = msg_str!(
+    "This project's repository is no longer available: the host says it was removed, made private or blocked, so it cannot be downloaded."
+);
+
+/// GTA HUB's copy of `p` (gtahub.rs) when GitHub refused its download with `error` (taken
+/// down, removed or private): its clone link, logged. GitHub's takedown mark is lifted for the
+/// job, since the project can still be had. None for another error, a project not from
+/// GitHub, or one GTA HUB has no copy of.
+fn gtahub_copy_after(job: &Arc<Mutex<Job>>, p: &Project, error: &str) -> Option<String> {
+    if error != release::TAKEN_DOWN && error != REPO_REMOVED {
+        return None;
+    }
+    let slug = release::github_repo(&p.repo)?;
+    let copy = crate::gtahub::copy_of(&slug)?;
+    let mut j = job.lock().unwrap();
+    j.taken_down = None;
+    j.log.push(format!(
+        "GitHub no longer serves {slug}; downloading the copy {} keeps of it instead: {copy}. GTA HUB is a third-party mirror, not run by VILauncher.",
+        crate::gtahub::NAME
+    ));
+    Some(copy)
+}
+
+/// A clone link that is GTA HUB's copy of `p`, from the list or found this session.
+fn gtahub_copy_of(p: &Project) -> Option<String> {
+    p.listing
+        .mirror
+        .clone()
+        .filter(|link| crate::gtahub::is_copy(link))
 }
 
 /// [`run`], telling `spawned` the process id once it started.
