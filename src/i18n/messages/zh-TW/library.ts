@@ -107,6 +107,7 @@ export default {
     unwatch: "取消關注",
     checkUpdates: "檢查更新",
     warm: "預先編譯著色器",
+    track: "追蹤執行中的程式…",
     openOwnLauncher: "開啟 {name}",
     getOwnLauncher: "下載並開啟 {name}",
     reinstall: "重新安裝",

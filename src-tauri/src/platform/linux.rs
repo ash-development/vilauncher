@@ -62,6 +62,31 @@ pub(super) fn sample_process(pid: u32) -> super::ProcessPeak {
     }
 }
 
+/// The programs running now: those whose `/proc/<pid>/exe` this process can read.
+pub(super) fn running_programs() -> Vec<super::RunningProgram> {
+    other_pids(std::process::id())
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|pid| {
+            let path = std::fs::read_link(format!("/proc/{pid}/exe")).ok()?;
+            let name = path.file_name()?.to_string_lossy().into_owned();
+            Some(super::RunningProgram {
+                pid,
+                name,
+                path: Some(path),
+            })
+        })
+        .collect()
+}
+
+/// Whether process `pid` runs: a zombie (ended, not yet reaped) does not.
+pub(super) fn program_running(pid: u32) -> bool {
+    std::fs::read_to_string(format!("/proc/{pid}/stat")).is_ok_and(|stat| {
+        stat.rsplit_once(") ")
+            .is_some_and(|(_, rest)| !rest.starts_with('Z'))
+    })
+}
+
 /// Ends every process whose program lives under `dir`.
 pub(super) fn stop_programs_under(dir: &Path) {
     for pid in other_pids(std::process::id()).unwrap_or_default() {

@@ -551,5 +551,8 @@
   "{what}: off unless you turn it on": "{what}: kikapcsolva, amíg be nem kapcsolod",
   "{what}: on (the launcher can't turn it off)": "{what}: bekapcsolva (a launcher nem tudja kikapcsolni)",
   "{what}: set in the client's own window": "{what}: a kliens saját ablakában állítható",
-  "{other_name} is in {build}'s mods folder and would fight {name}. Set it aside first.": "A(z) {other_name} a(z) {build} modmappájában van, és ütközne a(z) {name} klienssel. Előbb tegye félre."
+  "{other_name} is in {build}'s mods folder and would fight {name}. Set it aside first.": "A(z) {other_name} a(z) {build} modmappájában van, és ütközne a(z) {name} klienssel. Előbb tegye félre.",
+  "That program is not running any more.": "Ez a program már nem fut.",
+  "Tracking ended": "A követés véget ért",
+  "Tracking a running program: Stop ends the tracking, it keeps running": "Futó program követése: a Leállítás a követést fejezi be, a program tovább fut"
 }

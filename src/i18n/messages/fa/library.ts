@@ -114,6 +114,7 @@ export default {
     unwatch: "لغو دنبال کردن",
     checkUpdates: "بررسی به‌روزرسانی‌ها",
     warm: "آماده‌سازی شیدر‌ها",
+    track: "ردیابی برنامهٔ در حال اجرا…",
     openOwnLauncher: "باز کردن {name}",
     getOwnLauncher: "دریافت و باز کردن {name}",
     reinstall: "نصب دوباره",

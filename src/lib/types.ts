@@ -1143,6 +1143,22 @@ export interface HarnessScenarios {
   problems: string[]
 }
 
+/** A program running now, offered by Track a running program (`running_programs`). */
+export interface RunningProgram {
+  pid: number
+  name: string
+  /** It is, or runs from the folder of, the project's program. */
+  suggested: boolean
+  instances: number
+}
+
+/** What `running_programs` answers: the programs, and whether the frame rate can be read here. */
+export interface RunningPrograms {
+  programs: RunningProgram[]
+  /** "needs_admin": on Windows, but not as administrator (`restart_as_admin` fixes that). */
+  frame_rate: "ok" | "needs_admin" | "unsupported"
+}
+
 export type Action =
   | { type: "select"; repo: string | null }
   | { type: "refresh_projects" }
@@ -1168,6 +1184,10 @@ export type Action =
   | { type: "confirm_preset"; repo: string; index: number | null }
   | { type: "start_with_save"; repo: string; choice: SaveChoice }
   | { type: "warm"; repo: string }
+  | { type: "running_programs"; repo: string }
+  | { type: "track"; repo: string; pid: number }
+  | { type: "restart_as_admin" }
+  | { type: "delete_session"; repo: string; at: number }
   | { type: "open_own_launcher"; repo: string }
   | { type: "fix"; repo: string }
   | { type: "clear_shader_cache"; repo: string }

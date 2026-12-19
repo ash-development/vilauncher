@@ -15,7 +15,7 @@ import { formatList, useT } from "@/i18n"
 import { pickFile, pickFolder, probeLink, saveFile } from "@/lib/api"
 import { hideHome } from "@/lib/format"
 import { allProjects, run, useAlias, useStore } from "@/lib/store"
-import type { DownloadFile, LinkProbe, PlayChoice, PlayNext, SaveOption, SavesList } from "@/lib/types"
+import type { DownloadFile, LinkProbe, PlayChoice, PlayNext, RunningProgram, RunningPrograms, SaveOption, SavesList } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { BulkDialog } from "./bulk-dialog"
 import { adoptPicked, besideInstall, emptyFound, FoundBuilds, type FoundState, scanFolder, useScanOnOpen } from "./found-builds"
@@ -40,6 +40,7 @@ export function Dialogs() {
       {dialog?.kind === "setup" && <SetupDialog repo={dialog.repo} onClose={close} />}
       {dialog?.kind === "trust" && <TrustDialog repo={dialog.repo} onClose={close} />}
       {dialog?.kind === "saves" && <SavesDialog repo={dialog.repo} onClose={close} />}
+      {dialog?.kind === "track" && <TrackDialog repo={dialog.repo} onClose={close} />}
       {dialog?.kind === "presets" && <PresetsDialog repo={dialog.repo} choice={dialog.choice} onClose={close} />}
       <MoveDialog />
       <ImportErrorDialog />
@@ -530,6 +531,79 @@ function PresetsDialog({ repo, choice, onClose }: { repo: string; choice: PlayCh
           return <Choice key={i} selected={picked === index} onSelect={() => setPicked(index)} title={r.title} detail={r.detail} />
         })}
       </div>
+    </Dialog>
+  )
+}
+
+/** Pick a program that is already running to record as a session (src-tauri/src/launcher.rs `attach`). */
+function TrackDialog({ repo, onClose }: { repo: string; onClose(): void }) {
+  const t = useT()
+  const [programs, setPrograms] = useState<RunningProgram[] | null>(null)
+  const [needsAdmin, setNeedsAdmin] = useState(false)
+  const [picked, setPicked] = useState<number | null>(null)
+  const [query, setQuery] = useState("")
+  useEffect(() => {
+    let live = true
+    void run<RunningPrograms>({ type: "running_programs", repo }).then((found) => {
+      if (!live) return
+      const list = found?.programs ?? []
+      setPrograms(list)
+      setNeedsAdmin(found?.frame_rate === "needs_admin")
+      setPicked(list.find((p) => p.suggested)?.pid ?? null)
+    })
+    return () => {
+      live = false
+    }
+  }, [repo])
+  const shown = (programs ?? []).filter((p) => p.name.toLowerCase().includes(query.trim().toLowerCase()))
+  return (
+    <Dialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={t("dialogs.track.title")}
+      description={t("dialogs.track.description")}
+      footer={
+        <>
+          <Button
+            variant="primary"
+            disabled={picked === null}
+            onClick={async () => {
+              if (picked === null) return
+              await run({ type: "track", repo, pid: picked })
+              onClose()
+            }}
+          >
+            {t("dialogs.track.start")}
+          </Button>
+          <Button variant="ghost" onClick={onClose}>{t("common.cancel")}</Button>
+        </>
+      }
+    >
+      <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("dialogs.track.search")} aria-label={t("dialogs.track.search")} />
+      <div role="radiogroup" className="mt-2 max-h-72 space-y-1.5 overflow-y-auto">
+        {programs === null && (
+          <p className="flex items-center gap-2 text-secondary text-fg-3"><Spinner /> {t("dialogs.track.loading")}</p>
+        )}
+        {programs !== null && shown.length === 0 && <p className="text-secondary text-fg-3">{t("dialogs.track.empty")}</p>}
+        {shown.map((p) => (
+          <Choice
+            key={p.pid}
+            selected={picked === p.pid}
+            onSelect={() => setPicked(p.pid)}
+            title={p.name}
+            detail={p.suggested ? t("dialogs.track.suggested") : undefined}
+          />
+        ))}
+      </div>
+      {needsAdmin && (
+        <div className="mt-3 flex items-center gap-3 rounded-lg border border-line bg-fill-1 px-3.5 py-3">
+          <p className="min-w-0 flex-1 text-secondary text-fg-3">{t("dialogs.track.adminNote")}</p>
+          {/* Windows asks first; when the player agrees this window closes and a new one opens. */}
+          <Button variant="ghost" onClick={() => void run({ type: "restart_as_admin" })}>
+            {t("dialogs.track.restartAdmin")}
+          </Button>
+        </div>
+      )}
     </Dialog>
   )
 }

@@ -114,6 +114,8 @@ const state = {
   listSort: 0,
   includeExact60Fps: false,
   resetPersonalFps: new Set<string>(),
+  /** Sessions removed from a project's history, by their start. */
+  deletedSessions: new Set<number>(),
   listTier: 0,
   specRam: null as number | null,
   specVram: null as number | null,
@@ -325,7 +327,7 @@ function project(s: (typeof SAMPLE)[number], index: number): Project {
       keep_game_settings: state.keepGame.has(s.repo),
       notes: state.notes.get(s.repo) ?? "",
     },
-    sessions: installed ? mockSessions(index, platform) : [],
+    sessions: installed ? mockSessions(index, platform).filter((x) => !state.deletedSessions.has(x.at)) : [],
   }
 }
 
@@ -655,6 +657,9 @@ async function act(a: Action): Promise<unknown> {
     case "select":
       state.selected = a.repo
       break
+    case "delete_session":
+      state.deletedSessions.add(a.at)
+      break
     case "reset_personal_fps":
       state.resetPersonalFps.add(a.repo)
       break
@@ -782,6 +787,21 @@ async function act(a: Action): Promise<unknown> {
       break
     case "play":
       return { next: "saves" }
+    case "running_programs":
+      return {
+        programs: [
+          { pid: 4120, name: "GTA6.exe", suggested: true, instances: 1 },
+          { pid: 2210, name: "Discord.exe", suggested: false, instances: 6 },
+          { pid: 3388, name: "chrome.exe", suggested: false, instances: 14 },
+        ],
+        frame_rate: "needs_admin",
+      }
+    case "restart_as_admin":
+      return false
+    case "track":
+      state.job = { repo: a.repo, stage: "Tracking a running program: Stop ends the tracking, it keeps running" }
+      state.log = ["== Tracking GTA6.exe (process " + a.pid + "); it is not started or changed."]
+      break
     case "open_own_launcher":
       state.log = ["== Downloading the project's own launcher", "Getting VesperLauncher.exe from release v0.9.1.", "== Opening the project's own launcher"]
       break

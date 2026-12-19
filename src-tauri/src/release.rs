@@ -198,6 +198,30 @@ pub(crate) fn companion(repo: &str, tag: &str, pc: &Pc) -> Option<Release> {
     parse_companion(&body, tag, pc).ok().flatten()
 }
 
+impl Asset {
+    /// The SHA-256 GitHub publishes for the download, as 64 lowercase hex digits.
+    pub(crate) fn sha256(&self) -> Option<String> {
+        let hex = self.digest.as_deref()?.strip_prefix("sha256:")?;
+        (hex.len() == 64 && hex.bytes().all(|b| b.is_ascii_hexdigit()))
+            .then(|| hex.to_ascii_lowercase())
+    }
+}
+
+/// `repo`'s release with exactly this tag (for the hash GitHub gives its downloads); None when
+/// there is none, the tag is not a plain one, or GitHub could not be asked.
+pub(crate) fn by_tag(repo: &str, tag: &str) -> Option<Release> {
+    let plain = !tag.is_empty()
+        && tag
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_' | b'+'));
+    if !plain {
+        return None;
+    }
+    let url = format!("https://api.github.com/repos/{repo}/releases/tags/{tag}");
+    let body = crate::github::get(&url, 4 * 1024 * 1024).ok()?;
+    parse(&body).ok().filter(|release| release.tag == tag)
+}
+
 fn parse_release(json: &serde_json::Value) -> Result<Release, String> {
     let tag = json["tag_name"]
         .as_str()
@@ -230,7 +254,7 @@ fn parse_release(json: &serde_json::Value) -> Result<Release, String> {
 
 /// What the player is told when GitHub took a project's repository down (#282): its API answers
 /// 451 "Repository access blocked", git's clone and fetch "Repository unavailable due to DMCA
-/// takedown". Nothing is fetched from anywhere else instead.
+/// takedown". The download then tries GTA HUB's copy of the repository (gtahub.rs).
 pub(crate) const TAKEN_DOWN: &str = msg_str!(
     "GitHub took this project's repository down after a DMCA notice, so it can no longer be downloaded or updated. An installed copy can still be played."
 );
@@ -711,7 +735,8 @@ pub(crate) fn build_needs_release(log: &[String]) -> bool {
 /// Downloads `asset` to `to` from github.com, checking its size (when known) and GitHub's
 /// SHA-256 when given; `say` hears the progress about every two seconds.
 pub(crate) fn download(asset: &Asset, to: &Path, say: &dyn Fn(String)) -> Result<(), String> {
-    if !asset.url.starts_with("https://github.com/") {
+    // GitHub's own release downloads, or those of GTA HUB's copy of a fork GitHub took down.
+    if !asset.url.starts_with("https://github.com/") && !crate::gtahub::is_copy(&asset.url) {
         return Err(format!("{} is not a GitHub download", asset.url));
     }
     if asset.size > MAX_BYTES {
@@ -1243,6 +1268,13 @@ mod tests {
         assert_eq!(release.assets.len(), 1);
         assert_eq!(release.assets[0].size, 17362499);
         assert_eq!(release.assets[0].digest.as_deref(), Some("sha256:ab"));
+        // Only a full SHA-256 is a hash to go by.
+        assert_eq!(release.assets[0].sha256(), None);
+        let full = Asset {
+            digest: Some(format!("sha256:{}", "AB".repeat(32))),
+            ..release.assets[0].clone()
+        };
+        assert_eq!(full.sha256(), Some("ab".repeat(32)));
     }
 
     #[test]

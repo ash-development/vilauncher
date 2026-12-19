@@ -174,6 +174,41 @@ fn pids_under(dir: &Path) -> Vec<u32> {
         .collect()
 }
 
+/// The programs running now, from `ps` (`comm` is each program's path).
+pub(super) fn running_programs() -> Vec<super::RunningProgram> {
+    let Ok(output) = Command::new("/bin/ps")
+        .args(["-axo", "pid=,comm="])
+        .output()
+    else {
+        return Vec::new();
+    };
+    String::from_utf8_lossy(&output.stdout)
+        .lines()
+        .filter_map(|line| {
+            let (pid, command) = line.trim_start().split_once(char::is_whitespace)?;
+            let path = PathBuf::from(command.trim());
+            // The system's own programs are not games.
+            if path.starts_with("/System") || path.starts_with("/usr") || path.starts_with("/sbin")
+            {
+                return None;
+            }
+            Some(super::RunningProgram {
+                pid: pid.parse().ok()?,
+                name: path.file_name()?.to_string_lossy().into_owned(),
+                path: Some(path),
+            })
+        })
+        .collect()
+}
+
+/// Whether process `pid` runs (`ps` lists it).
+pub(super) fn program_running(pid: u32) -> bool {
+    Command::new("/bin/ps")
+        .args(["-p", &pid.to_string(), "-o", "pid="])
+        .output()
+        .is_ok_and(|output| !output.stdout.iter().all(u8::is_ascii_whitespace))
+}
+
 /// Ends every process running from `dir`, so it can be deleted.
 pub(super) fn stop_programs_under(dir: &Path) {
     for pid in pids_under(dir) {

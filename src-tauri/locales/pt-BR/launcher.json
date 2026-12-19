@@ -551,5 +551,8 @@
   "{what}: off unless you turn it on": "{what}: desativado, a menos que você ative",
   "{what}: on (the launcher can't turn it off)": "{what}: ativado (o launcher não consegue desativar)",
   "{what}: set in the client's own window": "{what}: definido na própria janela do cliente",
-  "{other_name} is in {build}'s mods folder and would fight {name}. Set it aside first.": "{other_name} está na pasta de mods do {build} e entraria em conflito com o {name}. Deixe-o de lado primeiro."
+  "{other_name} is in {build}'s mods folder and would fight {name}. Set it aside first.": "{other_name} está na pasta de mods do {build} e entraria em conflito com o {name}. Deixe-o de lado primeiro.",
+  "That program is not running any more.": "Esse programa não está mais em execução.",
+  "Tracking ended": "Acompanhamento encerrado",
+  "Tracking a running program: Stop ends the tracking, it keeps running": "Acompanhando um programa em execução: Parar encerra o acompanhamento, o programa continua aberto"
 }

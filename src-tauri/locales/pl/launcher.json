@@ -551,5 +551,8 @@
   "{what}: off unless you turn it on": "{what}: wyłączone, dopóki tego nie włączysz",
   "{what}: on (the launcher can't turn it off)": "{what}: włączone (launcher nie może tego wyłączyć)",
   "{what}: set in the client's own window": "{what}: ustawiane we własnym oknie klienta",
-  "{other_name} is in {build}'s mods folder and would fight {name}. Set it aside first.": "{other_name} jest w folderze modów {build} i gryzłby się z {name}. Najpierw go odłóż."
+  "{other_name} is in {build}'s mods folder and would fight {name}. Set it aside first.": "{other_name} jest w folderze modów {build} i gryzłby się z {name}. Najpierw go odłóż.",
+  "That program is not running any more.": "Ten program już nie działa.",
+  "Tracking ended": "Śledzenie zakończone",
+  "Tracking a running program: Stop ends the tracking, it keeps running": "Śledzenie uruchomionego programu: Zatrzymaj kończy śledzenie, program działa dalej"
 }

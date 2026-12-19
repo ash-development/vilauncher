@@ -68,6 +68,17 @@ export default {
       intel: "Intel",
     },
   },
+  track: {
+    title: "Śledzenie uruchomionego programu",
+    description: "Wybierz program, który już działa. VILauncher zapisze, jak długo działa, ile pamięci zajmuje najwięcej i (w grach DirectX 11 i 12 w Windows) liczbę klatek na sekundę, jako sesję w Aktywności. Nigdy nie uruchamia, nie zmienia ani nie zamyka programu. Odczyt liczby klatek wymaga uruchomienia VILauncher jako administrator.",
+    search: "Szukaj programów",
+    loading: "Szukanie programów…",
+    empty: "Żaden program nie pasuje.",
+    suggested: "Wygląda na ten projekt",
+    start: "Śledź",
+    adminNote: "Odczyt liczby klatek wymaga uprawnień administratora. Bez nich zapisywany jest tylko czas i pamięć.",
+    restartAdmin: "Uruchom ponownie jako administrator",
+  },
   uninstall: {
     title: "Odinstalować {name}?",
     titleUnknown: "Odinstalować ten projekt?",
