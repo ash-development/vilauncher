@@ -2356,23 +2356,30 @@ pub(crate) fn clashes(builds: &[Build]) -> Vec<Clash> {
     clashes_in(builds, &crate::brand::local_base())
 }
 
+/// The multiplayer clients whose files are in a build's mods folders.
+pub(crate) fn clients_in(b: &Build, local: &Path) -> Vec<&'static Entry> {
+    let names: Vec<String> = mods_folders(b, local)
+        .iter()
+        .flat_map(|dir| std::fs::read_dir(dir).into_iter().flatten().flatten())
+        .filter(|f| f.file_type().is_ok_and(|t| t.is_file()))
+        .map(|f| f.file_name().to_string_lossy().into_owned())
+        .collect();
+    catalog()
+        .projects
+        .iter()
+        .filter(|e| {
+            e.client_files
+                .iter()
+                .any(|p| names.iter().any(|n| glob_match(p, n)))
+        })
+        .collect()
+}
+
 fn clashes_in(builds: &[Build], local: &Path) -> Vec<Clash> {
     let mut out = Vec::new();
     for b in builds {
-        let names: Vec<String> = mods_folders(b, local)
-            .iter()
-            .flat_map(|dir| std::fs::read_dir(dir).into_iter().flatten().flatten())
-            .filter(|f| f.file_type().is_ok_and(|t| t.is_file()))
-            .map(|f| f.file_name().to_string_lossy().into_owned())
-            .collect();
-        let projects: Vec<String> = catalog()
-            .projects
-            .iter()
-            .filter(|e| {
-                e.client_files
-                    .iter()
-                    .any(|p| names.iter().any(|n| glob_match(p, n)))
-            })
+        let projects: Vec<String> = clients_in(b, local)
+            .into_iter()
             .map(|e| e.name.clone())
             .collect();
         if projects.len() >= 2 {

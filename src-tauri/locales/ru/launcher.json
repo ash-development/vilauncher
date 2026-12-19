@@ -550,5 +550,6 @@
   "{what}: off (set by the launcher)": "{what}: выкл. (задано лаунчером)",
   "{what}: off unless you turn it on": "{what}: выкл., пока вы не включите",
   "{what}: on (the launcher can't turn it off)": "{what}: вкл. (лаунчер не может выключить)",
-  "{what}: set in the client's own window": "{what}: задаётся в собственном окне клиента"
+  "{what}: set in the client's own window": "{what}: задаётся в собственном окне клиента",
+  "{other_name} is in {build}'s mods folder and would fight {name}. Set it aside first.": "{other_name} лежит в папке модов {build} и будет конфликтовать с {name}. Сначала отложите его."
 }

@@ -423,6 +423,30 @@ fn build_check(ctx: &Context) -> Check {
 }
 
 /// The clash check for a build: two projects' clients in its mods folders, or files set aside.
+/// Before a join: a clash, or another client in the mods folder that the joining one, put
+/// there next, would fight.
+fn join_clash_check(e: &Entry, b: &Build, local: &Path) -> Check {
+    let c = clash_check(b, local);
+    if c.state == State::Bad {
+        return c;
+    }
+    if let Some(other) = clients_in(b, local).into_iter().find(|o| o.id != e.id) {
+        let other_name = &other.name;
+        let name = &e.name;
+        let build = &b.name;
+        return check(
+            CheckId::Clash,
+            State::Bad,
+            msg!("{other_name} is in {build}'s mods folder and would fight {name}. Set it aside first."),
+            Some(Fix::SetAside {
+                project: other.id.clone(),
+                repo: b.repo.clone(),
+            }),
+        );
+    }
+    c
+}
+
 fn clash_check(b: &Build, local: &Path) -> Check {
     if let Some(c) = clashes_in(std::slice::from_ref(b), local)
         .into_iter()
@@ -1518,7 +1542,7 @@ fn join_steps(ctx: &Context, e: &'static Entry, address: Option<&str>, changed: 
     let server = address.and_then(|a| listed(&e.id, a, &ctx.ask));
     step(changed, version_step(e, ctx, &b, server.as_ref(), false));
     // Clashes stop the join: the fix moves files only on the player's press.
-    let c = clash_check(&b, &crate::brand::local_base());
+    let c = join_clash_check(e, &b, &crate::brand::local_base());
     if c.state == State::Bad {
         step(changed, c);
         return false;
@@ -1684,7 +1708,7 @@ fn dry_run_steps(
                     }),
                 )),
             }
-            steps.push(clash_check(b, &crate::brand::local_base()));
+            steps.push(join_clash_check(e, b, &crate::brand::local_base()));
             match &address {
                 Some(a) if net => steps.push(server_step(e, ctx, a, server.as_ref())),
                 Some(_) => {}
@@ -2164,6 +2188,15 @@ mod tests {
         assert_eq!(clash_check(&b, &local).state, State::Bad);
         let fastermp = entry("traidy2222.fastermp").unwrap();
         assert_eq!(set_aside(fastermp, &b, &local).unwrap(), 2);
+        // Joining FasterMP now: VI-MP, still there, is named and its set-aside is the fix.
+        let c = join_clash_check(fastermp, &b, &local);
+        assert_eq!(c.state, State::Bad);
+        assert!(
+            matches!(c.fix, Some(Fix::SetAside { ref project, .. }) if project == "vi-mp.vi-mp")
+        );
+        // Joining VI-MP is fine: it is the only client there.
+        let vimp = entry("vi-mp.vi-mp").unwrap();
+        assert_eq!(join_clash_check(vimp, &b, &local).state, State::Ok);
         assert!(
             !mods.join("sixm.dll").exists()
                 && mods.join("vimp.asi").is_file()

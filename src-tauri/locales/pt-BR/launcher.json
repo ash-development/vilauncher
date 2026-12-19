@@ -550,5 +550,6 @@
   "{what}: off (set by the launcher)": "{what}: desativado (definido pelo launcher)",
   "{what}: off unless you turn it on": "{what}: desativado, a menos que você ative",
   "{what}: on (the launcher can't turn it off)": "{what}: ativado (o launcher não consegue desativar)",
-  "{what}: set in the client's own window": "{what}: definido na própria janela do cliente"
+  "{what}: set in the client's own window": "{what}: definido na própria janela do cliente",
+  "{other_name} is in {build}'s mods folder and would fight {name}. Set it aside first.": "{other_name} está na pasta de mods do {build} e entraria em conflito com o {name}. Deixe-o de lado primeiro."
 }

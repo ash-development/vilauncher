@@ -550,5 +550,6 @@
   "{what}: off (set by the launcher)": "{what}: wyłączone (ustawione przez launcher)",
   "{what}: off unless you turn it on": "{what}: wyłączone, dopóki tego nie włączysz",
   "{what}: on (the launcher can't turn it off)": "{what}: włączone (launcher nie może tego wyłączyć)",
-  "{what}: set in the client's own window": "{what}: ustawiane we własnym oknie klienta"
+  "{what}: set in the client's own window": "{what}: ustawiane we własnym oknie klienta",
+  "{other_name} is in {build}'s mods folder and would fight {name}. Set it aside first.": "{other_name} jest w folderze modów {build} i gryzłby się z {name}. Najpierw go odłóż."
 }
