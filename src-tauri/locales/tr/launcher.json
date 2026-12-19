@@ -1,4 +1,5 @@
 {
+  "Could not keep the server private: {error}": "Sunucu gizli tutulamadı: {error}",
   "No project was chosen.": "Hiçbir proje seçilmedi.",
   "It is not installed by VILauncher.": "VILauncher tarafından yüklenmedi.",
   "There is no update for it.": "Bunun için güncelleme yok.",

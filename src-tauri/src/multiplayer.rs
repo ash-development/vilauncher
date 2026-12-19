@@ -32,10 +32,10 @@ const LATEST_KEPT: Duration = Duration::from_secs(30 * 60);
 const FILE_LIMIT: u64 = 4 * 1024 * 1024 * 1024;
 const TOTAL_LIMIT: u64 = 16 * 1024 * 1024 * 1024;
 /// Keystone clients (`how: keystone`: a mod folder with a written `mod.json`) are held: no
-/// catalog project uses them now. Keystone's loader loads each native mod with a plain
-/// `LoadLibrary` and does not export `larp_mod_main`, so a larp-mod-api client (FasterMP's
-/// `sixm.dll`) would load under it and sit idle (docs/MULTIPLAYER.md, "Rethink after the first
-/// build"). Until Keystone forwards `larp_mod_main` and a client is tested in game, Install
+/// catalog project uses them now. Each project's own launcher already manages its files in the
+/// build's mods folder, and a second manager there fights it (docs/MULTIPLAYER.md, "Rethink
+/// after the first build"). FasterMP would load under Keystone through its `sixm_host.dll`
+/// bridge, not `sixm.dll` alone. Until a client is packaged that way and tested in game, Install
 /// refuses them ("Not available yet."), and Remove and the build switch leave the game's mods
 /// folder alone.
 pub(crate) const KEYSTONE_CLIENTS: bool = false;
@@ -203,6 +203,79 @@ pub(crate) struct ServerSpec {
     /// The server's SHA-256 lists (none: GitHub's own checksum only, when it gives one).
     #[serde(default)]
     checksums: Option<Names>,
+    /// Lines set in the server's own config before every start so it stays off public lists
+    /// and closed to the internet (docs/MULTIPLAYER.md, "Hosting is private by default").
+    #[serde(default)]
+    pub private: Vec<ConfigLine>,
+}
+
+/// `<key> <value>` in a server's line-based config (`server.cfg`), set before each start.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub(crate) struct ConfigLine {
+    /// The config file, beside the server program. Missing: made from `<stem>.example.<ext>`
+    /// or `<file>.example` when one is there, else left to the server (nothing is set).
+    pub file: String,
+    /// The line's start, such as `visibility` or `set sv_master`.
+    pub key: String,
+    pub value: String,
+}
+
+/// Sets `key value` in a line-based config: the first line that starts with the key (not a
+/// comment) is replaced, else the line is added at the end. Whether the text changed.
+pub(crate) fn set_config_line(text: &str, key: &str, value: &str) -> (String, bool) {
+    let wanted = format!("{key} {value}");
+    let mut done = false;
+    let mut changed = false;
+    let mut out: Vec<String> = Vec::new();
+    for line in text.lines() {
+        let trimmed = line.trim_start();
+        let is_key = !done
+            && trimmed
+                .strip_prefix(key)
+                .is_some_and(|rest| rest.is_empty() || rest.starts_with([' ', '\t']));
+        if is_key {
+            done = true;
+            if trimmed.trim_end() != wanted {
+                changed = true;
+            }
+            out.push(wanted.clone());
+        } else {
+            out.push(line.to_owned());
+        }
+    }
+    if !done {
+        out.push(wanted);
+        changed = true;
+    }
+    (out.join("\n") + "\n", changed)
+}
+
+/// The `private` lines of a server, in its folder `cwd`, before a start.
+fn keep_server_private(spec: &ServerSpec, cwd: &Path) -> Result<(), String> {
+    for line in &spec.private {
+        let file = cwd.join(&line.file);
+        if !file.is_file() {
+            let path = Path::new(&line.file);
+            let stem = path.file_stem().unwrap_or_default().to_string_lossy();
+            let ext = path.extension().unwrap_or_default().to_string_lossy();
+            let examples = [
+                cwd.join(format!("{stem}.example.{ext}")),
+                cwd.join(format!("{}.example", line.file)),
+            ];
+            match examples.iter().find(|p| p.is_file()) {
+                Some(example) => {
+                    std::fs::copy(example, &file).map_err(|e| e.to_string())?;
+                }
+                None => continue,
+            }
+        }
+        let text = std::fs::read_to_string(&file).map_err(|e| e.to_string())?;
+        let (new, changed) = set_config_line(&text, &line.key, &line.value);
+        if changed {
+            std::fs::write(&file, new).map_err(|e| e.to_string())?;
+        }
+    }
+    Ok(())
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
@@ -1477,6 +1550,8 @@ pub(crate) fn server_start(id: &str, ws: &Path) -> Result<(), String> {
             let _ = std::fs::copy(&example, &file);
         }
     }
+    keep_server_private(spec, &cwd)
+        .map_err(|error| msg!("Could not keep the server private: {error}"))?;
     let log = server_log(ws, id);
     if let Some(parent) = log.parent() {
         std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
@@ -1485,6 +1560,8 @@ pub(crate) fn server_start(id: &str, ws: &Path) -> Result<(), String> {
     let err = out.try_clone().map_err(|e| e.to_string())?;
     let mut c = Command::new(&program);
     c.args(&spec.args)
+        // Plain text in the server log the window shows (servers using tracing honour it).
+        .env("NO_COLOR", "1")
         .current_dir(&cwd)
         .stdin(Stdio::null())
         .stdout(out)
@@ -1608,6 +1685,41 @@ pub(crate) fn log_at(e: &Entry, i: &Inputs, index: usize) -> Result<PathBuf, Str
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn multiplayer_servers_are_kept_private_before_each_start() {
+        let text = "# v\n#   public -> listed\nvisibility public\nsv_whitelist false\n";
+        let (out, changed) = set_config_line(text, "visibility", "private");
+        assert!(changed);
+        assert!(out.contains("\nvisibility private\n"));
+        assert!(out.contains("#   public -> listed"));
+        assert!(!set_config_line(&out, "visibility", "private").1);
+        // A commented line is not the setting: the line is added.
+        let (out, _) = set_config_line("#set sv_master 0\n", "set sv_master", "0");
+        assert_eq!(out, "#set sv_master 0\nset sv_master 0\n");
+        // `set sv_masterUrl` is another key.
+        let (out, _) = set_config_line("set sv_masterUrl \"x\"\n", "set sv_master", "0");
+        assert!(out.ends_with("set sv_master 0\n") && out.contains("sv_masterUrl"));
+        // AmericasM's shipped server.cfg says `visibility public`: made from its example, then set.
+        let dir = scratch("private-cfg");
+        std::fs::write(dir.join("server.example.cfg"), text).unwrap();
+        let e = entry("vonsek.americasm").unwrap();
+        let spec = e.server.as_ref().unwrap();
+        keep_server_private(spec, &dir).unwrap();
+        let cfg = std::fs::read_to_string(dir.join("server.cfg")).unwrap();
+        assert!(cfg.contains("\nvisibility private\n") && !cfg.contains("\nvisibility public"));
+        // Each server that can list itself is kept off its list.
+        for id in ["vonsek.americasm", "vi-mp.vi-mp"] {
+            let spec = entry(id).unwrap().server.as_ref().unwrap();
+            assert!(!spec.private.is_empty(), "{id}");
+        }
+        let fastermp = entry("traidy2222.fastermp")
+            .unwrap()
+            .server
+            .as_ref()
+            .unwrap();
+        assert!(fastermp.args.iter().any(|a| a == "--no-open-port"));
+    }
 
     fn scratch(name: &str) -> PathBuf {
         let nanos = std::time::SystemTime::now()

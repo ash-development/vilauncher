@@ -1,4 +1,5 @@
 {
+  "Could not keep the server private: {error}": "无法让服务器保持私密：{error}",
   "No project was chosen.": "没有选择任何项目。",
   "It is not installed by VILauncher.": "它不是由 VILauncher 安装的。",
   "There is no update for it.": "它没有可用的更新。",

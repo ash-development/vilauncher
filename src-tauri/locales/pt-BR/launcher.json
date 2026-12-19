@@ -1,4 +1,5 @@
 {
+  "Could not keep the server private: {error}": "Não foi possível manter o servidor privado: {error}",
   "No project was chosen.": "Nenhum projeto foi escolhido.",
   "It is not installed by VILauncher.": "Não foi instalado pelo VILauncher.",
   "There is no update for it.": "Não há atualização para ele.",

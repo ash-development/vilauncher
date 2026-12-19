@@ -1,4 +1,5 @@
 {
+  "Could not keep the server private: {error}": "Nem sikerült privátként tartani a szervert: {error}",
   "No project was chosen.": "Nincs kiválasztott projekt.",
   "It is not installed by VILauncher.": "Nem a VILauncher telepítette.",
   "There is no update for it.": "Nincs hozzá frissítés.",

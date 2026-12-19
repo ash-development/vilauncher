@@ -314,6 +314,12 @@ pub(crate) fn random_name() -> String {
     }
 }
 
+/// Whether `name` has the form of the launcher's random names (`Player-` and four digits).
+pub(crate) fn is_random_name(name: &str) -> bool {
+    name.strip_prefix("Player-")
+        .is_some_and(|d| d.len() == 4 && d.bytes().all(|b| b.is_ascii_digit()))
+}
+
 /// The suggestion the window shows: one random name for this run of the launcher.
 pub(crate) fn suggested() -> &'static str {
     static NAME: OnceLock<String> = OnceLock::new();

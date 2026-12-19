@@ -968,6 +968,9 @@ struct Joining {
     child: Option<Child>,
     /// The launcher turned something off for this join: a failure offers to review it.
     privacy_applied: bool,
+    /// A VI-MP join under a name the launcher made up: the build folder and that name, so what
+    /// VI-MP keeps per name is cleared once the game closes (`forget_random_vimp`).
+    random_vimp: Option<(PathBuf, String)>,
 }
 
 fn joining() -> &'static Mutex<Option<Joining>> {
@@ -1106,6 +1109,9 @@ fn privacy_steps(
     }
     if let Some(j) = joining().lock().unwrap().as_mut() {
         j.privacy_applied = plan.applies_any();
+        if random && e.id == "vi-mp.vi-mp" {
+            j.random_vimp = Some((b.folder.clone(), name.clone()));
+        }
     }
     Some(plan)
 }
@@ -1169,6 +1175,7 @@ pub(crate) fn join_start(
             },
             child: None,
             privacy_applied: false,
+            random_vimp: None,
         });
     }
     // Each join starts its own log.
@@ -1588,8 +1595,54 @@ fn watch_game(ctx: &Context, e: &Entry, changed: &Changed) {
         }
         j.view.problem = problem;
         j.child = None;
+        if let Some((folder, name)) = j.random_vimp.take() {
+            forget_random_vimp(&ctx.ws, &e.id, &folder, &name, &private);
+        }
     }
     changed();
+}
+
+/// After a VI-MP session under a random name (read for problems already): VI-MP keeps a game
+/// data folder per name (`<build>\vimp\<name>`, a copy of the build's data, ~3 MB) and per-name
+/// files, none used again since the next join has a new name. Keeps the session's two logs as
+/// one rolling copy each in the launcher's logs (scrubbed), then removes those per-name files.
+/// Only names of the launcher's own `Player-NNNN` form, never one the player picked.
+fn forget_random_vimp(ws: &Path, id: &str, folder: &Path, name: &str, private: &[String]) {
+    if !privacy::is_random_name(name) {
+        return;
+    }
+    let logs = ws.join("logs");
+    let keep = [
+        (folder.join(format!("vimp-play-{name}.log")), "game"),
+        (
+            folder.join("mods").join(format!("vimp-{name}.log")),
+            "client",
+        ),
+    ];
+    for (from, kind) in &keep {
+        let lines = tail(from, 5000);
+        if lines.is_empty() {
+            continue;
+        }
+        let text: Vec<String> = lines
+            .iter()
+            .map(|line| crate::report::scrub(line, private))
+            .collect();
+        let _ = std::fs::create_dir_all(&logs);
+        let _ = std::fs::write(
+            logs.join(format!("mp-{id}-{kind}.log")),
+            text.join("\n") + "\n",
+        );
+    }
+    for (from, _) in &keep {
+        let _ = std::fs::remove_file(from);
+    }
+    let _ = std::fs::remove_file(folder.join("mods").join(format!("vimp-{name}-sesion.txt")));
+    let data = folder.join("vimp").join(name);
+    // Only a folder VI-MP made under `<build>\vimp`, by that exact name.
+    if data.parent() == Some(folder.join("vimp").as_path()) && data.is_dir() {
+        let _ = std::fs::remove_dir_all(&data);
+    }
 }
 
 /// The last line with text in a log, if any.
@@ -2318,6 +2371,45 @@ fn start_args(
 #[cfg(test)]
 mod join_tests {
     use super::*;
+
+    #[test]
+    fn multiplayer_random_vimp_session_is_cleared_and_its_logs_kept() {
+        let root = std::env::temp_dir().join(format!("vil-mp-forget-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let ws = root.join("ws");
+        let build = root.join("vodka");
+        let data = build.join("vimp").join("Player-0690").join("data");
+        std::fs::create_dir_all(&data).unwrap();
+        std::fs::write(data.join("settings.ini"), "x").unwrap();
+        std::fs::create_dir_all(build.join("mods")).unwrap();
+        std::fs::write(build.join("vimp-play-Player-0690.log"), "game line\n").unwrap();
+        std::fs::write(
+            build.join("mods").join("vimp-Player-0690.log"),
+            "client line\n",
+        )
+        .unwrap();
+        std::fs::write(build.join("mods").join("vimp-Player-0690-sesion.txt"), "").unwrap();
+        // A name the player picked keeps everything.
+        let mine = build.join("vimp").join("Lucia");
+        std::fs::create_dir_all(&mine).unwrap();
+        forget_random_vimp(&ws, "vi-mp.vi-mp", &build, "Lucia", &[]);
+        assert!(mine.is_dir());
+        forget_random_vimp(&ws, "vi-mp.vi-mp", &build, "Player-0690", &[]);
+        assert!(!build.join("vimp").join("Player-0690").exists());
+        assert!(!build.join("vimp-play-Player-0690.log").exists());
+        assert!(!build
+            .join("mods")
+            .join("vimp-Player-0690-sesion.txt")
+            .exists());
+        assert!(mine.is_dir());
+        let game =
+            std::fs::read_to_string(ws.join("logs").join("mp-vi-mp.vi-mp-game.log")).unwrap();
+        assert!(game.contains("game line"));
+        let client =
+            std::fs::read_to_string(ws.join("logs").join("mp-vi-mp.vi-mp-client.log")).unwrap();
+        assert!(client.contains("client line"));
+        let _ = std::fs::remove_dir_all(&root);
+    }
 
     #[test]
     fn multiplayer_vimp_play_gets_the_game_and_waits() {

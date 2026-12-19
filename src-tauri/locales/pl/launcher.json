@@ -1,4 +1,5 @@
 {
+  "Could not keep the server private: {error}": "Nie udało się zachować prywatności serwera: {error}",
   "Save backup failed: the shared saves folder is unavailable.": "Kopia zapasowa zapisu nie powiodła się: wspólny folder zapisów jest niedostępny.",
   "Stopped before changing build: save backup failed: {error}": "Zatrzymano przed zmianą kompilacji: kopia zapasowa zapisu nie powiodła się: {error}",
   "Redirected save entry": "Przekierowany element zapisu",

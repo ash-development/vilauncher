@@ -15,18 +15,22 @@ month, release asset names change with versions, and every big project already s
 launcher that installs its client, sets the other clients aside and updates itself. Findings that
 changed the plan:
 
-- **Keystone cannot run larp-mod-api mods yet.** Keystone points `LARP_MODS_DIR` at its own boot
-  folder and loads each native mod with a plain `LoadLibrary`. FasterMP's `sixm.dll` exports
-  `larp_mod_main(const LarpModApi*)` and does nothing unless the host calls it with larp's API
-  table, so under Keystone it would load and sit idle. GotTwoApples and ReVIved start from
-  `DllMain` and would run. Fix belongs in Keystone: the loader exports `larp_mod_main`, keeps the
-  table larp hands it, and calls each child mod's `larp_mod_main` with it. Needs an in-game test.
+- **FasterMP under Keystone needs its bridge, not a loader change** (corrected 2026-12-19). The
+  first reading was that Keystone's loader must forward `larp_mod_main`. It need not: the
+  `LARP_MODS_DIR` loader in larp and VODKA only calls `LoadLibraryW` and never looks up
+  `larp_mod_main` (VODKA 0.7.0 `apps/larp/src/mods.rs`; the string is in no `vodka.exe` here).
+  Only FasterMP's own larp runner (`LARP_MODS`, `LarpApi` in `apps/sixm-launcher/src/runners.rs`)
+  calls it. On stock larp and VODKA, FasterMP ships `sixm_host.dll`, a `DllMain` bridge that
+  starts a thread, provides the API and calls `sixm.dll`'s `larp_mod_main`
+  (`mods/sixm-host/README.md`). So a Keystone package for FasterMP names `sixm_host.dll` as its
+  entry, with `sixm/sixm.dll` beside it. GotTwoApples and ReVIved start from `DllMain` and run.
 - **Two managers on one mods folder fight.** VI-MP's `mods-guard`, ReVIved's `mods-off` and
   FasterMP's duplicate repair each move other files. The launcher must not also write there.
 - **So the launcher is a hub, not a second manager.** It finds the projects, gets each one's own
   launcher or installer from the author's release, opens it, joins servers through the project's
   own links, shows the documented logs, and warns when two clients sit in the same build's mods
-  folder. Keystone clients come back once Keystone forwards `larp_mod_main` and one is tested.
+  folder. Keystone clients come back once one is packaged (FasterMP through `sixm_host.dll`) and
+  tested in game.
 - **The catalog must fail soft.** An asset pattern that matches nothing gives "Open the release
   page", never an error. The catalog stays embedded for now; the VIPortLive feed can carry a newer
   copy later.
@@ -309,4 +313,19 @@ the player allowed that item for the project. "unknown": not found in the source
 | Sawgrass | name | asked at connect (client is a closed DLL) | - | own | `docs/architecture.md:126-128` |
 | Sawgrass | accounts, updates | planned (launcher with auto-update) | - | unknown | `docs/roadmap.md:28,130` |
 | 4PlayersCoop, Kerosene, altify-mp | everything | not read | - | - | unknown |
+
+### Hosting is private by default
+
+Checked in each server's source before the launcher starts it (2026-12-19):
+
+| Server | Its default | What the launcher starts it with |
+|---|---|---|
+| VI-MP | Not on the public list (`sv_master 0`, server.cfg.example:24-26); binds 0.0.0.0 | `set sv_master 0` set in `server/server.cfg` before each start |
+| AmericasM | The code says `ServerVisibility::Private` (apps/americasm-server/src/config.rs:64-69), **but the `server.cfg` its download ships says `visibility public`**: the first hosting test listed it on americasm.tech (address hidden by `sv_privacy`, join link public) | `--config server.cfg` and `visibility private` set in it before each start; checked live: no join link, no heartbeat |
+| FasterMP | `who = "home"` in its template, but **`open_port = true`: asks the router to open the port by UPnP** (apps/sixm-server/server.toml:11-14, main.rs:97-99) | `--who home --no-open-port`: this PC and home network only, no router change |
+
+Each server's `private` lines (catalog.json) are set in its own config before every start, so a
+setting the server writes back (or a new release's default) can't make it public.
+Making a server reachable from the internet (a public list, a router port, an invite code) stays the
+host's own choice, in the server's own settings.
 

@@ -18,7 +18,7 @@
       "server": {
         "assets": { "windows": "^sixm-server\\.exe$", "linux": "^sixm-server-linux-x86_64$" },
         "program": { "windows": "sixm-server.exe", "linux": "sixm-server-linux-x86_64" },
-        "args": [],
+        "args": ["--who", "home", "--no-open-port"],
         "ports": [{ "port": 30120, "proto": "udp" }],
         "checksums": "SHA256SUMS.txt"
       },
@@ -56,7 +56,8 @@
       "server": {
         "assets": { "windows": "^americasm-windows-x86_64\\.zip$", "linux": "^americasm-linux-x86_64\\.tar\\.gz$" },
         "program": { "windows": "americasm-server.exe", "linux": "americasm-server" },
-        "args": ["--bind", "0.0.0.0:30120", "--asset-http-bind", "0.0.0.0:30122"],
+        "args": ["--config", "server.cfg", "--bind", "0.0.0.0:30120", "--asset-http-bind", "0.0.0.0:30122"],
+        "private": [{"file": "server.cfg", "key": "visibility", "value": "private"}],
         "ports": [{ "port": 30120, "proto": "udp" }, { "port": 30122, "proto": "tcp" }],
         "checksums": ["SHA256SUMS.txt", "SHA256SUMS-servers.txt"]
       },
@@ -92,6 +93,7 @@
         "from": "client",
         "program": { "windows": "vimp-server.exe" },
         "args": ["--bind", "0.0.0.0:7788", "--cfg", "server/server.cfg"],
+        "private": [{"file": "server/server.cfg", "key": "set sv_master", "value": "0"}],
         "ports": [{ "port": 7788, "proto": "udp" }, { "port": 7788, "proto": "tcp" }]
       },
       "checksums": "SHA256SUMS.txt",

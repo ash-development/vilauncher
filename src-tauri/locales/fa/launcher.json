@@ -1,4 +1,5 @@
 {
+  "Could not keep the server private: {error}": "خصوصی نگه داشتن سرور ممکن نشد: {error}",
   "No project was chosen.": "هیچ پروژه‌ای انتخاب نشده است.",
   "It is not installed by VILauncher.": "این پروژه با VILauncher نصب نشده است.",
   "There is no update for it.": "به‌روزرسانی‌ای برای آن وجود ندارد.",
