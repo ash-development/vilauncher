@@ -99,6 +99,12 @@ pub(crate) enum Action {
     /// Starts the launcher again as administrator (Windows asks first) so Track can read frame
     /// rates, and quits this one. Answers false when the player said no.
     RestartAsAdmin,
+    /// Removes one recorded session (the one that started at `at`) from a project's history and
+    /// its readings from the personal frame-rate average.
+    DeleteSession {
+        repo: String,
+        at: u64,
+    },
     /// A launch preset picked (or none: the current settings), then on to the saves.
     ConfirmPreset {
         repo: String,
@@ -773,6 +779,14 @@ impl App {
             Action::ResetPersonalFps { repo } => {
                 self.project(&repo)?;
                 self.saved.play_stats.reset_fps(&project_key(&repo));
+                Value::Null
+            }
+            Action::DeleteSession { repo, at } => {
+                self.project(&repo)?;
+                // A session already gone is not an error: the window may be a moment behind.
+                self.saved
+                    .play_stats
+                    .delete_session(&project_key(&repo), at);
                 Value::Null
             }
             Action::SetIncludeExact60Fps { include } => {

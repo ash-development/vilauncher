@@ -29,6 +29,8 @@ export default {
     },
     more: "Szczegóły",
     less: "Ukryj szczegóły",
+    remove: "Usuń",
+    removeAsk: "Usunąć tę sesję z historii? Przestanie się liczyć do średniej liczby klatek.",
     fps: {
       avg: "Średnia",
       med: "Mediana",

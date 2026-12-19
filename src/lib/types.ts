@@ -1187,6 +1187,7 @@ export type Action =
   | { type: "running_programs"; repo: string }
   | { type: "track"; repo: string; pid: number }
   | { type: "restart_as_admin" }
+  | { type: "delete_session"; repo: string; at: number }
   | { type: "open_own_launcher"; repo: string }
   | { type: "fix"; repo: string }
   | { type: "clear_shader_cache"; repo: string }

@@ -1,8 +1,9 @@
-import { AlertTriangle, ChevronDown, Share2 } from "lucide-react"
+import { AlertTriangle, ChevronDown, Share2, Trash2 } from "lucide-react"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Tooltip } from "@/components/ui/tooltip"
 import { formatNumber, isRtl, Trans, useLocale, useT } from "@/i18n"
+import { run } from "@/lib/store"
 import type { Project, SessionRecord } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { BANDS, buildShort, cacheHitRate, duration, fps, gb, percent, sessionWhen } from "./format"
@@ -54,6 +55,7 @@ function SessionCard({ project, session: s, open: initiallyOpen }: { project: Pr
   const t = useT()
   const rtl = isRtl(useLocale())
   const [open, setOpen] = useState(initiallyOpen)
+  const [asking, setAsking] = useState(false)
   const share = useShare((x) => x.open)
   const build = s.b ? buildShort(s.b) : null
   return (
@@ -79,12 +81,30 @@ function SessionCard({ project, session: s, open: initiallyOpen }: { project: Pr
           <span className="tabular-nums">{duration(s.len)}</span>
           <ExitMark exit={s.exit} />
         </p>
-        {s.b && (
-          <Button size="sm" variant="ghost" className="ms-auto -me-2" onClick={() => share({ repo: project.repo, at: s.at })}>
-            <Share2 /> {t("bench.report.share")}
+        <div className="ms-auto -me-2 flex items-center gap-1">
+          {s.b && (
+            <Button size="sm" variant="ghost" onClick={() => share({ repo: project.repo, at: s.at })}>
+              <Share2 /> {t("bench.report.share")}
+            </Button>
+          )}
+          <Button size="sm" variant="ghost" aria-expanded={asking} onClick={() => setAsking(!asking)}>
+            <Trash2 /> {t("bench.report.remove")}
           </Button>
-        )}
+        </div>
       </header>
+      {asking && (
+        <div className="mx-4 mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-bad/10 px-3.5 py-2.5">
+          <p className="min-w-0 flex-1 text-secondary text-fg-2">{t("bench.report.removeAsk")}</p>
+          <div className="flex items-center gap-1">
+            <Button size="sm" variant="danger" onClick={() => void run({ type: "delete_session", repo: project.repo, at: s.at })}>
+              {t("bench.report.remove")}
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setAsking(false)}>
+              {t("common.cancel")}
+            </Button>
+          </div>
+        </div>
+      )}
       <div className="px-4 pt-2 pb-3">
         {s.fps ? <FpsSummary fps={s.fps} /> : <p className="text-secondary text-fg-3">{t("bench.report.fps.notMeasured")}</p>}
       </div>

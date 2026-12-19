@@ -29,6 +29,8 @@ export default {
     },
     more: "Detalles",
     less: "Ocultar detalles",
+    remove: "Quitar",
+    removeAsk: "¿Quitar esta sesión del historial? Dejará de contar en la tasa de fotogramas media.",
     fps: {
       avg: "Media",
       med: "Mediana",

@@ -114,6 +114,8 @@ const state = {
   listSort: 0,
   includeExact60Fps: false,
   resetPersonalFps: new Set<string>(),
+  /** Sessions removed from a project's history, by their start. */
+  deletedSessions: new Set<number>(),
   listTier: 0,
   specRam: null as number | null,
   specVram: null as number | null,
@@ -325,7 +327,7 @@ function project(s: (typeof SAMPLE)[number], index: number): Project {
       keep_game_settings: state.keepGame.has(s.repo),
       notes: state.notes.get(s.repo) ?? "",
     },
-    sessions: installed ? mockSessions(index, platform) : [],
+    sessions: installed ? mockSessions(index, platform).filter((x) => !state.deletedSessions.has(x.at)) : [],
   }
 }
 
@@ -654,6 +656,9 @@ async function act(a: Action): Promise<unknown> {
   switch (a.type) {
     case "select":
       state.selected = a.repo
+      break
+    case "delete_session":
+      state.deletedSessions.add(a.at)
       break
     case "reset_personal_fps":
       state.resetPersonalFps.add(a.repo)
