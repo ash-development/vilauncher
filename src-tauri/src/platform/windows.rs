@@ -250,6 +250,44 @@ pub(super) fn run_elevated(
     Ok(Some(std::process::ExitStatus::from_raw(code)))
 }
 
+/// See `platform::ExitWatch`: a read-only handle, kept open so the exit code stays readable
+/// after the program has ended.
+pub(super) struct ExitWatch {
+    handle: windows_sys::Win32::Foundation::HANDLE,
+}
+
+impl ExitWatch {
+    pub(super) fn new(pid: u32) -> Self {
+        use windows_sys::Win32::System::Threading::{OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION};
+        // SAFETY: a plain call; a null handle is checked before every use.
+        let handle = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
+        Self { handle }
+    }
+
+    pub(super) fn status(&self) -> Option<std::process::ExitStatus> {
+        use std::os::windows::process::ExitStatusExt;
+        use windows_sys::Win32::System::Threading::GetExitCodeProcess;
+        // STILL_ACTIVE: the code a program that has not ended reports.
+        const STILL_ACTIVE: u32 = 259;
+        if self.handle.is_null() {
+            return None;
+        }
+        let mut code = 0u32;
+        // SAFETY: the handle is open until Drop; the output is a u32.
+        let read = unsafe { GetExitCodeProcess(self.handle, &mut code) } != 0;
+        (read && code != STILL_ACTIVE).then(|| std::process::ExitStatus::from_raw(code))
+    }
+}
+
+impl Drop for ExitWatch {
+    fn drop(&mut self) {
+        if !self.handle.is_null() {
+            // SAFETY: the handle was opened in `new` and is closed once, here.
+            unsafe { windows_sys::Win32::Foundation::CloseHandle(self.handle) };
+        }
+    }
+}
+
 /// See `platform::can_trace_frames`: the program runs as administrator, or its user is in the
 /// "Performance Log Users" group; either may start the real-time trace `present_fps` reads.
 pub(super) fn can_trace_frames() -> bool {

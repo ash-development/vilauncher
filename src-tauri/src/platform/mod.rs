@@ -598,6 +598,37 @@ pub(crate) fn run_elevated(
     }
 }
 
+/// A program the launcher did not start, watched so that its exit code can be read once it has
+/// ended: on Windows a read-only handle opened while it runs. Elsewhere there is no such
+/// reading (only a parent is told how its child ended), so `status` is always `None`.
+pub(crate) struct ExitWatch {
+    #[cfg(windows)]
+    inner: windows::ExitWatch,
+}
+
+impl ExitWatch {
+    pub(crate) fn new(pid: u32) -> Self {
+        #[cfg(not(windows))]
+        let _ = pid;
+        Self {
+            #[cfg(windows)]
+            inner: windows::ExitWatch::new(pid),
+        }
+    }
+
+    /// How the program ended; `None` while it runs, and when that cannot be read.
+    pub(crate) fn status(&self) -> Option<std::process::ExitStatus> {
+        #[cfg(windows)]
+        {
+            self.inner.status()
+        }
+        #[cfg(not(windows))]
+        {
+            None
+        }
+    }
+}
+
 /// Whether this program may start the real-time trace that reads a game's frame rate
 /// (`present_fps`): on Windows when it runs as administrator or its user is in the
 /// "Performance Log Users" group. False elsewhere, where there is no such reading.
@@ -1172,6 +1203,20 @@ mod tests {
         // The launcher itself is never offered for tracking.
         let me = std::process::id();
         assert!(running_programs().iter().all(|p| p.pid != me));
+    }
+
+    #[test]
+    #[cfg(windows)]
+    fn a_watched_program_says_how_it_ended_only_once_it_has() {
+        let mut child = Command::new("cmd")
+            .args(["/c", "ping -n 2 127.0.0.1 >nul & exit 3"])
+            .stdout(std::process::Stdio::null())
+            .spawn()
+            .expect("cmd starts");
+        let watch = ExitWatch::new(child.id());
+        assert!(watch.status().is_none(), "it is still running");
+        child.wait().unwrap();
+        assert_eq!(watch.status().and_then(|status| status.code()), Some(3));
     }
 
     #[test]

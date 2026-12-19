@@ -29,6 +29,8 @@ export default {
     },
     more: "Details",
     less: "Hide details",
+    remove: "Remove",
+    removeAsk: "Remove this session from your history? It stops counting toward your average frame rate.",
     fps: {
       avg: "Average",
       med: "Median",
