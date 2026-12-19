@@ -76,6 +76,8 @@ export default {
     empty: "Aucun programme ne correspond.",
     suggested: "Semble être ce projet",
     start: "Suivre",
+    adminNote: "La fréquence d’images demande les droits d’administrateur. Sans eux, seuls la durée et la mémoire sont enregistrées.",
+    restartAdmin: "Redémarrer en administrateur",
   },
   uninstall: {
     title: "Désinstaller {name} ?",

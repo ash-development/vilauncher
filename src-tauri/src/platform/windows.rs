@@ -250,6 +250,125 @@ pub(super) fn run_elevated(
     Ok(Some(std::process::ExitStatus::from_raw(code)))
 }
 
+/// See `platform::can_trace_frames`: the program runs as administrator, or its user is in the
+/// "Performance Log Users" group; either may start the real-time trace `present_fps` reads.
+pub(super) fn can_trace_frames() -> bool {
+    is_elevated() || in_performance_log_users()
+}
+
+/// Whether this process's token is elevated (started with "Run as administrator").
+fn is_elevated() -> bool {
+    use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
+    use windows_sys::Win32::Security::{
+        GetTokenInformation, TokenElevation, TOKEN_ELEVATION, TOKEN_QUERY,
+    };
+    use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
+    // SAFETY: the token handle is opened and closed here; the output buffer is a TOKEN_ELEVATION
+    // of the size passed.
+    unsafe {
+        let mut token: HANDLE = std::ptr::null_mut();
+        if OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) == 0 {
+            return false;
+        }
+        let mut elevation = TOKEN_ELEVATION { TokenIsElevated: 0 };
+        let mut returned = 0u32;
+        let read = GetTokenInformation(
+            token,
+            TokenElevation,
+            (&mut elevation as *mut TOKEN_ELEVATION).cast(),
+            std::mem::size_of::<TOKEN_ELEVATION>() as u32,
+            &mut returned,
+        ) != 0;
+        CloseHandle(token);
+        read && elevation.TokenIsElevated != 0
+    }
+}
+
+/// Whether the token carries the built-in "Performance Log Users" group (S-1-5-32-559).
+fn in_performance_log_users() -> bool {
+    use windows_sys::Win32::Security::{
+        AllocateAndInitializeSid, CheckTokenMembership, FreeSid, SID_IDENTIFIER_AUTHORITY,
+    };
+    const SECURITY_BUILTIN_DOMAIN_RID: u32 = 32;
+    const DOMAIN_ALIAS_RID_LOG_USERS: u32 = 559;
+    let nt_authority = SID_IDENTIFIER_AUTHORITY {
+        Value: [0, 0, 0, 0, 0, 5],
+    };
+    // SAFETY: the SID is allocated, checked and freed here.
+    unsafe {
+        let mut sid = std::ptr::null_mut();
+        if AllocateAndInitializeSid(
+            &nt_authority,
+            2,
+            SECURITY_BUILTIN_DOMAIN_RID,
+            DOMAIN_ALIAS_RID_LOG_USERS,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            &mut sid,
+        ) == 0
+        {
+            return false;
+        }
+        let mut member = 0i32;
+        let checked = CheckTokenMembership(std::ptr::null_mut(), sid, &mut member) != 0;
+        FreeSid(sid);
+        checked && member != 0
+    }
+}
+
+/// See `platform::relaunch_elevated`: ShellExecuteExW with the `runas` verb on this program's
+/// own path and arguments. It returns once Windows has answered the prompt; the new process
+/// is not waited for.
+pub(super) fn relaunch_elevated() -> Result<bool, String> {
+    use std::ffi::OsStr;
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::Foundation::{GetLastError, ERROR_CANCELLED};
+    use windows_sys::Win32::System::Com::{
+        CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE,
+    };
+    use windows_sys::Win32::UI::Shell::{ShellExecuteExW, SEE_MASK_NOASYNC, SHELLEXECUTEINFOW};
+    use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+    let program = std::env::current_exe().map_err(|error| error.to_string())?;
+    let wide = |s: &OsStr| s.encode_wide().chain([0]).collect::<Vec<u16>>();
+    let verb = wide(OsStr::new("runas"));
+    let file = wide(program.as_os_str());
+    let arguments: Vec<String> = std::env::args().skip(1).collect();
+    let parameters = wide(OsStr::new(&command_line(&arguments)));
+    // SAFETY: SHELLEXECUTEINFOW is plain data; all-zero is its empty value.
+    let mut info: SHELLEXECUTEINFOW = unsafe { std::mem::zeroed() };
+    info.cbSize = std::mem::size_of::<SHELLEXECUTEINFOW>() as u32;
+    info.fMask = SEE_MASK_NOASYNC;
+    info.lpVerb = verb.as_ptr();
+    info.lpFile = file.as_ptr();
+    info.lpParameters = parameters.as_ptr();
+    info.nShow = SW_SHOWNORMAL;
+    // SAFETY: every string is NUL-terminated and outlives the call; COM is set up for the
+    // call as ShellExecuteEx asks, and torn down only if this call set it up.
+    let (ok, error) = unsafe {
+        let com = CoInitializeEx(
+            std::ptr::null(),
+            (COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE) as u32,
+        );
+        let ok = ShellExecuteExW(&mut info) != 0;
+        let error = GetLastError();
+        if com >= 0 {
+            CoUninitialize();
+        }
+        (ok, error)
+    };
+    if ok {
+        Ok(true)
+    } else if error == ERROR_CANCELLED {
+        Ok(false)
+    } else {
+        Err(std::io::Error::from_raw_os_error(error as i32).to_string())
+    }
+}
+
 /// A command line from `arguments` that a Windows program splits back into them (the
 /// Microsoft C runtime's rules: quotes around an argument with a space, tab or quote; a quote
 /// escaped with a backslash; backslashes doubled only before a quote).

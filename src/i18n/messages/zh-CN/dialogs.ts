@@ -76,6 +76,8 @@ export default {
     empty: "没有匹配的程序。",
     suggested: "看起来属于此项目",
     start: "跟踪",
+    adminNote: "读取帧率需要管理员权限。没有的话，只会记录时间和内存。",
+    restartAdmin: "以管理员身份重新启动",
   },
   uninstall: {
     title: "要卸载 {name} 吗？",

@@ -77,6 +77,8 @@ export default {
     empty: "No program matches.",
     suggested: "Looks like this project",
     start: "Track",
+    adminNote: "Frame rate needs administrator rights. Without them only the time and memory are recorded.",
+    restartAdmin: "Restart as administrator",
   },
   uninstall: {
     title: "Uninstall {name}?",

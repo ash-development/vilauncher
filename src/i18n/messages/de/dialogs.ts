@@ -76,6 +76,8 @@ export default {
     "empty": "Kein Programm passt.",
     "suggested": "Sieht nach diesem Projekt aus",
     "start": "Verfolgen",
+    "adminNote": "Für die Bildrate braucht VILauncher Administratorrechte. Ohne sie werden nur Zeit und Speicher erfasst.",
+    "restartAdmin": "Als Administrator neu starten",
   },
   "uninstall": {
     "title": "{name} deinstallieren?",

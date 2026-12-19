@@ -76,6 +76,8 @@ export default {
     empty: "Ningún programa coincide.",
     suggested: "Parece de este proyecto",
     start: "Seguir",
+    adminNote: "La tasa de fotogramas necesita permisos de administrador. Sin ellos solo se registran el tiempo y la memoria.",
+    restartAdmin: "Reiniciar como administrador",
   },
   uninstall: {
     title: "¿Desinstalar {name}?",

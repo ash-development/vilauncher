@@ -781,11 +781,16 @@ async function act(a: Action): Promise<unknown> {
     case "play":
       return { next: "saves" }
     case "running_programs":
-      return [
-        { pid: 4120, name: "GTA6.exe", suggested: true, instances: 1 },
-        { pid: 2210, name: "Discord.exe", suggested: false, instances: 6 },
-        { pid: 3388, name: "chrome.exe", suggested: false, instances: 14 },
-      ]
+      return {
+        programs: [
+          { pid: 4120, name: "GTA6.exe", suggested: true, instances: 1 },
+          { pid: 2210, name: "Discord.exe", suggested: false, instances: 6 },
+          { pid: 3388, name: "chrome.exe", suggested: false, instances: 14 },
+        ],
+        frame_rate: "needs_admin",
+      }
+    case "restart_as_admin":
+      return false
     case "track":
       state.job = { repo: a.repo, stage: "Tracking a running program: Stop ends the tracking, it keeps running" }
       state.log = ["== Tracking GTA6.exe (process " + a.pid + "); it is not started or changed."]

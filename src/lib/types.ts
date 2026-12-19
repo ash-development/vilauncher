@@ -864,6 +864,13 @@ export interface RunningProgram {
   instances: number
 }
 
+/** What `running_programs` answers: the programs, and whether the frame rate can be read here. */
+export interface RunningPrograms {
+  programs: RunningProgram[]
+  /** "needs_admin": on Windows, but not as administrator (`restart_as_admin` fixes that). */
+  frame_rate: "ok" | "needs_admin" | "unsupported"
+}
+
 export type Action =
   | { type: "select"; repo: string | null }
   | { type: "refresh_projects" }
@@ -891,6 +898,7 @@ export type Action =
   | { type: "warm"; repo: string }
   | { type: "running_programs"; repo: string }
   | { type: "track"; repo: string; pid: number }
+  | { type: "restart_as_admin" }
   | { type: "open_own_launcher"; repo: string }
   | { type: "fix"; repo: string }
   | { type: "clear_shader_cache"; repo: string }

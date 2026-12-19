@@ -76,6 +76,8 @@ export default {
     empty: "沒有符合的程式。",
     suggested: "看起來屬於此專案",
     start: "追蹤",
+    adminNote: "讀取影格率需要系統管理員權限。沒有的話，只會記錄時間與記憶體。",
+    restartAdmin: "以系統管理員身分重新啟動",
   },
   uninstall: {
     title: "要解除安裝 {name} 嗎？",

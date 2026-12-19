@@ -76,6 +76,8 @@ export default {
     empty: "Żaden program nie pasuje.",
     suggested: "Wygląda na ten projekt",
     start: "Śledź",
+    adminNote: "Odczyt liczby klatek wymaga uprawnień administratora. Bez nich zapisywany jest tylko czas i pamięć.",
+    restartAdmin: "Uruchom ponownie jako administrator",
   },
   uninstall: {
     title: "Odinstalować {name}?",

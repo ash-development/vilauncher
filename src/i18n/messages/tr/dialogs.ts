@@ -76,6 +76,8 @@ export default {
     "empty": "Eşleşen program yok.",
     "suggested": "Bu projeye benziyor",
     "start": "İzle",
+    "adminNote": "Kare hızını okumak için yönetici hakları gerekir. Olmadan yalnızca süre ve bellek kaydedilir.",
+    "restartAdmin": "Yönetici olarak yeniden başlat",
   },
   "uninstall": {
     "title": "{name} kaldırılsın mı?",

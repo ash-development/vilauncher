@@ -264,7 +264,11 @@ mod tests {
     #[test]
     #[cfg(windows)]
     fn the_trace_starts_and_stops_or_says_what_it_needs() {
-        match PresentWatch::start() {
+        let started = PresentWatch::start();
+        // What the Track dialog tells the player (administrator or not) is what really happens.
+        #[cfg(windows)]
+        assert_eq!(started.is_ok(), crate::platform::can_trace_frames());
+        match started {
             Ok(watch) => {
                 watch.set_pids(&[std::process::id()]);
                 std::thread::sleep(std::time::Duration::from_millis(300));

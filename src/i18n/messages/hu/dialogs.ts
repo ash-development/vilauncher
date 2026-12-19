@@ -76,6 +76,8 @@ export default {
     empty: "Nincs egyező program.",
     suggested: "Ehhez a projekthez illik",
     start: "Követés",
+    adminNote: "A képkockasebesség olvasásához rendszergazdai jog kell. Nélküle csak az idő és a memória kerül rögzítésre.",
+    restartAdmin: "Újraindítás rendszergazdaként",
   },
   uninstall: {
     title: "Eltávolítod ezt a projektet: {name}?",

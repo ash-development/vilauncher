@@ -96,6 +96,9 @@ pub(crate) enum Action {
         repo: String,
         pid: u32,
     },
+    /// Starts the launcher again as administrator (Windows asks first) so Track can read frame
+    /// rates, and quits this one. Answers false when the player said no.
+    RestartAsAdmin,
     /// A launch preset picked (or none: the current settings), then on to the saves.
     ConfirmPreset {
         repo: String,
@@ -885,7 +888,18 @@ impl App {
             }
             Action::RunningPrograms { repo } => {
                 let p = self.project(&repo)?;
-                json!(running_choices(&p))
+                json!({ "programs": running_choices(&p), "frame_rate": frame_rate_access() })
+            }
+            Action::RestartAsAdmin => {
+                if cfg!(debug_assertions) {
+                    // `tauri dev` ends its web server when the app quits: the new window would be blank.
+                    return Err("A development build cannot restart itself: start `pnpm tauri dev` from an administrator terminal.".to_string());
+                }
+                match crate::platform::relaunch_elevated() {
+                    Ok(true) => return Ok(Outcome::Exit),
+                    Ok(false) => Value::Bool(false),
+                    Err(error) => return Err(error),
+                }
             }
             Action::Track { repo, pid } => {
                 let p = self.project(&repo)?;
@@ -2658,8 +2672,18 @@ struct AddonView {
     fits: Option<bool>,
 }
 
-/// Stop: ends the job's program (the game, a warm-up) and the workers it started, politely
-/// first so the game can save. The quit hotkey (quit_hotkey.rs) closes the game through here too.
+/// Whether Track can read frame rates here: "ok", "needs_admin" (Windows, but without the rights
+/// the trace needs) or "unsupported" (no such reading on this system).
+fn frame_rate_access() -> &'static str {
+    if !cfg!(windows) {
+        "unsupported"
+    } else if crate::platform::can_trace_frames() {
+        "ok"
+    } else {
+        "needs_admin"
+    }
+}
+
 /// One program in the list the player picks from.
 #[derive(Serialize)]
 struct RunningChoice {
@@ -2708,6 +2732,8 @@ fn running_choices(p: &Project) -> Vec<RunningChoice> {
     out
 }
 
+/// Stop: ends the job's program (the game, a warm-up) and the workers it started, politely
+/// first so the game can save. The quit hotkey (quit_hotkey.rs) closes the game through here too.
 pub(super) fn stop_play(job: &Arc<Mutex<Job>>) {
     let (pid, repo) = {
         let mut j = job.lock().unwrap();

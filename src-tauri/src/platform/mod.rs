@@ -598,6 +598,34 @@ pub(crate) fn run_elevated(
     }
 }
 
+/// Whether this program may start the real-time trace that reads a game's frame rate
+/// (`present_fps`): on Windows when it runs as administrator or its user is in the
+/// "Performance Log Users" group. False elsewhere, where there is no such reading.
+pub(crate) fn can_trace_frames() -> bool {
+    #[cfg(windows)]
+    {
+        windows::can_trace_frames()
+    }
+    #[cfg(not(windows))]
+    {
+        false
+    }
+}
+
+/// Starts this program again with administrator rights, as the shell's "Run as administrator"
+/// does: Windows asks the player first. Ok(true) when the new one was started (the caller
+/// then quits), Ok(false) when the player said no. Elsewhere an error.
+pub(crate) fn relaunch_elevated() -> Result<bool, String> {
+    #[cfg(windows)]
+    {
+        windows::relaunch_elevated()
+    }
+    #[cfg(not(windows))]
+    {
+        Err("Restarting as administrator is for Windows only.".into())
+    }
+}
+
 /// Ends every program running from a folder (the game and the runner), so an
 /// uninstall or a rollback can delete it.
 pub(crate) fn stop_programs_under(dir: &Path) {
