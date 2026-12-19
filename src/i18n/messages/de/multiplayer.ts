@@ -45,6 +45,7 @@ export default {
     copied: "Kopiert",
     copyDetails: "Details kopieren",
     openLog: "Protokoll öffnen",
+    quarantinedHint: "Wenn Sie diesem Projekt vertrauen, stellen Sie die Datei in Windows-Sicherheit unter „Schutzverlauf“ wieder her und treten Sie erneut bei. Sie können sie Microsoft auch als Fehlalarm melden.",
   },
   problems: {
     "version-mismatch": "Der Server läuft mit einer anderen Version als deiner.",
@@ -56,6 +57,7 @@ export default {
     "needs-account": "Dieser Server braucht ein Konto bei seinem Team.",
     "game-version": "Deine Spielversion ist nicht die, die der Server erwartet.",
     "client-crashed": "Der Mehrspieler-Client hat das Spiel abstürzen lassen.",
+    quarantined: "Windows-Sicherheit hat eine Datei in Quarantäne verschoben, die der Client braucht. Das Spiel kann nicht fertig laden.",
     unknown: "Das Spiel wurde geschlossen. Sein Protokoll sagt:",
   },
   auto: {

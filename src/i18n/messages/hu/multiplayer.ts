@@ -45,6 +45,7 @@ export default {
     copied: "Másolva",
     copyDetails: "Részletek másolása",
     openLog: "Napló megnyitása",
+    quarantinedHint: "Ha megbízik ebben a projektben, állítsa vissza a fájlt a Windows biztonság Védelmi előzmények részében, és csatlakozzon újra. Téves riasztásként a Microsoftnak is jelentheti.",
   },
   problems: {
     "version-mismatch": "A szerver más verziót futtat, mint a tiéd.",
@@ -56,6 +57,7 @@ export default {
     "needs-account": "Ehhez a szerverhez fiók kell a csapatánál.",
     "game-version": "A játékod verziója nem az, amit a szerver vár.",
     "client-crashed": "A többjátékos kliens összeomlasztotta a játékot.",
+    quarantined: "A Windows biztonság karanténba helyezett egy fájlt, amelyre a kliensnek szüksége van, ezért a játék nem tud betölteni.",
     unknown: "A játék bezárult. A naplója szerint:",
   },
   auto: {

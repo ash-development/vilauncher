@@ -322,6 +322,7 @@ export function JoinSheet({ view: v, ask }: { view: MpView; ask(): void }) {
               {hideIf(streamer, j.problem.line)}
             </p>
           )}
+          {j.problem.code === "quarantined" && <p className="text-body text-fg-2">{t("multiplayer.join.quarantinedHint")}</p>}
           {j.problem.log_index !== null && (
             <Button size="sm" variant="ghost" className="-ms-3" onClick={() => void run({ type: "mp_log", id: j.project, index: j.problem!.log_index! })}>
               <FileText /> {t("multiplayer.join.openLog")}

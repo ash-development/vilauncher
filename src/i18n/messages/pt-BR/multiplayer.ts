@@ -45,6 +45,7 @@ export default {
     copied: "Copiado",
     copyDetails: "Copiar detalhes",
     openLog: "Abrir log",
+    quarantinedHint: "Se você confia neste projeto, restaure o arquivo na Segurança do Windows, em Histórico de proteção, e entre de novo. Você também pode informar à Microsoft que é um falso positivo.",
   },
   problems: {
     "version-mismatch": "O servidor roda outra versão que não a sua.",
@@ -56,6 +57,7 @@ export default {
     "needs-account": "Este servidor precisa de uma conta com a equipe dele.",
     "game-version": "A sua versão do jogo não é a que o servidor espera.",
     "client-crashed": "O cliente multijogador derrubou o jogo.",
+    quarantined: "A Segurança do Windows colocou em quarentena um arquivo de que o cliente precisa, então o jogo não consegue terminar de carregar.",
     unknown: "O jogo fechou. O log dele diz:",
   },
   auto: {

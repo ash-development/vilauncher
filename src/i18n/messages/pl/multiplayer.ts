@@ -45,6 +45,7 @@ export default {
     copied: "Skopiowano",
     copyDetails: "Kopiuj szczegóły",
     openLog: "Otwórz log",
+    quarantinedHint: "Jeśli ufasz temu projektowi, przywróć plik w Zabezpieczeniach Windows, w Historii ochrony, i dołącz ponownie. Możesz też zgłosić go Microsoftowi jako fałszywy alarm.",
   },
   problems: {
     "version-mismatch": "Serwer działa na innej wersji niż twoja.",
@@ -56,6 +57,7 @@ export default {
     "needs-account": "Ten serwer wymaga konta u jego zespołu.",
     "game-version": "Twoja wersja gry nie jest tą, której oczekuje serwer.",
     "client-crashed": "Klient multiplayer wywołał awarię gry.",
+    quarantined: "Zabezpieczenia Windows przeniosły do kwarantanny plik potrzebny klientowi, więc gra nie może się wczytać.",
     unknown: "Gra się zamknęła. Jej log mówi:",
   },
   auto: {

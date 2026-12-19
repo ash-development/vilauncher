@@ -299,6 +299,7 @@ export interface MpProblem {
     | "needs-account"
     | "game-version"
     | "client-crashed"
+    | "quarantined"
     | "unknown"
   /** The log line it came from, scrubbed. */
   line: string | null

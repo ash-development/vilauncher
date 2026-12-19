@@ -49,6 +49,7 @@ export default {
     copied: "Copied",
     copyDetails: "Copy details",
     openLog: "Open log",
+    quarantinedHint: "If you trust this project, restore the file in Windows Security, under Protection history, and join again. You can also report it to Microsoft as a false positive.",
   },
   /** What went wrong, read from the client's log after the game closed. */
   problems: {
@@ -61,6 +62,7 @@ export default {
     "needs-account": "This server needs an account with its team.",
     "game-version": "Your game version is not the one the server expects.",
     "client-crashed": "The multiplayer client crashed the game.",
+    quarantined: "Windows Security quarantined a file the client needs, so the game can't finish loading.",
     unknown: "The game closed. Its log says:",
   },
   /** How far the launcher drives a project, on its page. */

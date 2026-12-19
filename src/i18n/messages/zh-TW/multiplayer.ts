@@ -45,6 +45,7 @@ export default {
     copied: "已複製",
     copyDetails: "複製詳細資料",
     openLog: "開啟記錄",
+    quarantinedHint: "如果你信任這個專案，請在 Windows 安全性的「保護歷程記錄」中還原該檔案，然後重新加入。你也可以向 Microsoft 回報誤判。",
   },
   problems: {
     "version-mismatch": "伺服器執行的版本與你的不同。",
@@ -56,6 +57,7 @@ export default {
     "needs-account": "這個伺服器需要在其團隊註冊帳號。",
     "game-version": "你的遊戲版本不是伺服器要求的版本。",
     "client-crashed": "多人用戶端導致遊戲當機。",
+    quarantined: "Windows 安全性隔離了用戶端需要的一個檔案，遊戲無法完成載入。",
     unknown: "遊戲已關閉。它的記錄顯示：",
   },
   auto: {

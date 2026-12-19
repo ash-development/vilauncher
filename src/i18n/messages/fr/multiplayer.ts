@@ -45,6 +45,7 @@ export default {
     copied: "Copié",
     copyDetails: "Copier les détails",
     openLog: "Ouvrir le journal",
+    quarantinedHint: "Si vous faites confiance à ce projet, restaurez le fichier dans la Sécurité Windows, sous Historique de protection, puis rejoignez à nouveau. Vous pouvez aussi le signaler à Microsoft comme faux positif.",
   },
   problems: {
     "version-mismatch": "Le serveur utilise une autre version que la vôtre.",
@@ -56,6 +57,7 @@ export default {
     "needs-account": "Ce serveur nécessite un compte auprès de son équipe.",
     "game-version": "Votre version du jeu n’est pas celle qu’attend le serveur.",
     "client-crashed": "Le client multijoueur a fait planter le jeu.",
+    quarantined: "La Sécurité Windows a mis en quarantaine un fichier dont le client a besoin : le jeu ne peut pas finir de charger.",
     unknown: "Le jeu s’est fermé. Son journal dit :",
   },
   auto: {

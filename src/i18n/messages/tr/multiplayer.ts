@@ -45,6 +45,7 @@ export default {
     copied: "Kopyalandı",
     copyDetails: "Ayrıntıları kopyala",
     openLog: "Günlüğü aç",
+    quarantinedHint: "Bu projeye güveniyorsanız dosyayı Windows Güvenliği'nde Koruma geçmişi altından geri yükleyip yeniden katılın. Microsoft'a hatalı algılama olarak da bildirebilirsiniz.",
   },
   problems: {
     "version-mismatch": "Sunucu seninkinden farklı bir sürüm çalıştırıyor.",
@@ -56,6 +57,7 @@ export default {
     "needs-account": "Bu sunucu, ekibinde bir hesap ister.",
     "game-version": "Oyun sürümün, sunucunun beklediği sürüm değil.",
     "client-crashed": "Çok oyunculu istemci oyunu çökertti.",
+    quarantined: "Windows Güvenliği istemcinin ihtiyaç duyduğu bir dosyayı karantinaya aldı, bu yüzden oyun yüklenmeyi bitiremiyor.",
     unknown: "Oyun kapandı. Günlüğünde şu yazıyor:",
   },
   auto: {

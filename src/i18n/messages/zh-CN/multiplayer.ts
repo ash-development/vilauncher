@@ -45,6 +45,7 @@ export default {
     copied: "已复制",
     copyDetails: "复制详情",
     openLog: "打开日志",
+    quarantinedHint: "如果你信任这个项目，请在 Windows 安全中心的“保护历史记录”中还原该文件，然后重新加入。你也可以向 Microsoft 报告误报。",
   },
   problems: {
     "version-mismatch": "服务器运行的版本与你的不同。",
@@ -56,6 +57,7 @@ export default {
     "needs-account": "这个服务器需要在其团队注册账号。",
     "game-version": "你的游戏版本不是服务器要求的版本。",
     "client-crashed": "多人客户端导致游戏崩溃。",
+    quarantined: "Windows 安全中心隔离了客户端需要的一个文件，游戏无法完成加载。",
     unknown: "游戏已关闭。它的日志显示：",
   },
   auto: {

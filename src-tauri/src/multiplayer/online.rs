@@ -965,12 +965,142 @@ pub(crate) fn find_problem(project: &str, lines: &[String]) -> Option<(String, S
             return Some(((*code).to_owned(), line.clone()));
         }
     }
-    let error = regex::Regex::new(r"(?i)\b(error|failed|fatal|panic|exception)\b").ok()?;
     lines
         .iter()
         .rev()
-        .find(|l| error.is_match(l))
+        .find(|l| looks_like_error(l))
         .map(|l| ("unknown".to_owned(), l.clone()))
+}
+
+/// A line naming an error, but not a count of none (`failed=[]`, `errors=0`, `error: none`).
+fn looks_like_error(line: &str) -> bool {
+    static RE: OnceLock<regex::Regex> = OnceLock::new();
+    let re = RE.get_or_init(|| {
+        regex::Regex::new(
+            r"(?i)\b(errors?|failed|failures?|fatal|panic|exception)\b(\s*[=:]\s*(\[\s*\]|\{\s*\}|0\b|none\b|false\b|no\b))?",
+        )
+        .unwrap()
+    });
+    re.captures_iter(line).any(|c| c.get(2).is_none())
+}
+
+fn now_secs() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
+}
+
+/// A file Windows Security quarantined from the build or the client since the join started:
+/// the threat's name and the file. The game then waits on a load screen with no error of its own.
+fn quarantined(folders: &[PathBuf], since: u64) -> Option<(String, PathBuf)> {
+    if !cfg!(windows) || folders.is_empty() {
+        return None;
+    }
+    // Reading detections needs no administrator. Old ones (before `since`) are left out.
+    let script = format!(
+        "@(Get-MpThreatDetection -ErrorAction SilentlyContinue | Where-Object {{ \
+         ([DateTimeOffset]$_.InitialDetectionTime).ToUnixTimeSeconds() -ge {since} }} | \
+         ForEach-Object {{ @{{ name = [string](Get-MpThreat -ThreatID $_.ThreatID \
+         -ErrorAction SilentlyContinue).ThreatName; files = @($_.Resources) }} }}) | \
+         ConvertTo-Json -Compress -Depth 3"
+    );
+    let mut c = Command::new("powershell");
+    c.args(["-NoProfile", "-NonInteractive", "-Command", &script]);
+    crate::hide_window(&mut c);
+    let out = c.output().ok().filter(|o| o.status.success())?;
+    quarantined_from_json(&String::from_utf8_lossy(&out.stdout), folders)
+}
+
+/// Reads `Get-MpThreatDetection`'s list (one object or an array; files as `file:_<path>`) and
+/// keeps the first file under one of `folders`.
+fn quarantined_from_json(text: &str, folders: &[PathBuf]) -> Option<(String, PathBuf)> {
+    let v: serde_json::Value = serde_json::from_str(text.trim()).ok()?;
+    let items = match v {
+        serde_json::Value::Array(a) => a,
+        one @ serde_json::Value::Object(_) => vec![one],
+        _ => return None,
+    };
+    let under = |file: &Path| {
+        let f = file.to_string_lossy().to_lowercase().replace('/', "\\");
+        folders.iter().any(|d| {
+            let d = d.to_string_lossy().to_lowercase().replace('/', "\\");
+            let d = d.trim_end_matches('\\');
+            f.starts_with(&format!("{d}\\"))
+        })
+    };
+    for item in items {
+        let name = item["name"].as_str().unwrap_or_default().to_owned();
+        let files: Vec<&str> = match &item["files"] {
+            serde_json::Value::Array(a) => a.iter().filter_map(|x| x.as_str()).collect(),
+            serde_json::Value::String(one) => vec![one.as_str()],
+            _ => Vec::new(),
+        };
+        for f in files {
+            let path = PathBuf::from(f.strip_prefix("file:_").unwrap_or(f));
+            if under(&path) {
+                return Some((name, path));
+            }
+        }
+    }
+    None
+}
+
+/// Says on the join sheet that Windows Security took a file, once; true when it did.
+fn note_quarantine(ctx: &Context, e: &Entry, changed: &Changed) -> bool {
+    let (folders, since) = {
+        let j = joining().lock().unwrap();
+        let Some(j) = j.as_ref() else { return false };
+        if j.view
+            .problem
+            .as_ref()
+            .is_some_and(|p| p.code == "quarantined")
+        {
+            return true;
+        }
+        let folders: Vec<PathBuf> = j
+            .build_dir
+            .iter()
+            .cloned()
+            .chain([home(&ctx.ws, &e.id)])
+            .collect();
+        (folders, j.since)
+    };
+    let Some((threat, file)) = quarantined(&folders, since) else {
+        return false;
+    };
+    let private = crate::report::private_text(&ctx.ws, [ctx.game.display().to_string()]);
+    let name = file
+        .file_name()
+        .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+    let line = crate::report::scrub(&format!("{name}: {threat}"), &private);
+    if let Ok(mut log) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(join_log(&ctx.ws, &e.id))
+    {
+        use std::io::Write;
+        let _ = writeln!(log, "Windows Security quarantined {name} ({threat}).");
+    }
+    if let Some(j) = joining().lock().unwrap().as_mut() {
+        j.view.problem = Some(Problem {
+            code: "quarantined".into(),
+            line: Some(line),
+            log_index: None,
+        });
+    }
+    changed();
+    true
+}
+
+/// The folder the game's program is in (the game setting may name the program or its folder).
+fn game_folder(game: &Path) -> Option<PathBuf> {
+    if game.as_os_str().is_empty() {
+        None
+    } else if game.is_file() {
+        game.parent().map(Path::to_path_buf)
+    } else {
+        Some(game.to_path_buf())
+    }
 }
 
 fn tail(path: &Path, count: usize) -> Vec<String> {
@@ -1055,6 +1185,11 @@ struct Joining {
     /// A VI-MP join under a name the launcher made up: the build folder and that name, so what
     /// VI-MP keeps per name is cleared once the game closes (`forget_random_vimp`).
     random_vimp: Option<(PathBuf, String)>,
+    /// The build's folder: some clients (AmericasM) exit once the game is up, so the join waits
+    /// for the programs running from there and from the game's folder too.
+    build_dir: Option<PathBuf>,
+    /// When the join started, in seconds since 1970: Windows Security finds after it count.
+    since: u64,
 }
 
 fn joining() -> &'static Mutex<Option<Joining>> {
@@ -1260,6 +1395,8 @@ pub(crate) fn join_start(
             child: None,
             privacy_applied: false,
             random_vimp: None,
+            build_dir: None,
+            since: now_secs(),
         });
     }
     // Each join starts its own log.
@@ -1414,6 +1551,7 @@ fn join_steps(ctx: &Context, e: &'static Entry, address: Option<&str>, changed: 
             set_hint(hint);
             if let Some(j) = joining().lock().unwrap().as_mut() {
                 j.child = child;
+                j.build_dir = Some(b.folder.clone());
                 j.view.state = if j.child.is_some() {
                     JoinState::WaitingGame
                 } else {
@@ -1587,6 +1725,7 @@ fn dry_run_steps(
                 if !args.is_empty() {
                     args.extend(plan.flags.iter().cloned());
                 }
+                let program = start_program(e, b, program, address.as_deref());
                 commands.push(line(&program, &args));
                 hint = h;
             } else if let Some(program) = e.client.program.as_deref() {
@@ -1621,6 +1760,7 @@ fn dry_run_steps(
 fn watch_game(ctx: &Context, e: &Entry, changed: &Changed) {
     // Whether the client ended with an error (a non-zero exit code).
     let mut failed_exit = false;
+    let mut ticks = 0u32;
     loop {
         let ended = {
             let mut j = joining().lock().unwrap();
@@ -1643,10 +1783,53 @@ fn watch_game(ctx: &Context, e: &Entry, changed: &Changed) {
             break;
         }
         std::thread::sleep(Duration::from_secs(2));
+        ticks += 1;
+        if ticks % 10 == 0 {
+            note_quarantine(ctx, e, changed);
+        }
+    }
+    // The client ended well, but the game it started may still run (AmericasM's launcher exits
+    // once the game is up): wait for that too, else the join reads its log too early.
+    if !failed_exit {
+        let build_dir = joining()
+            .lock()
+            .unwrap()
+            .as_ref()
+            .and_then(|j| j.build_dir.clone());
+        let folders: Vec<PathBuf> = build_dir
+            .into_iter()
+            .chain(game_folder(&ctx.game))
+            .collect();
+        while joining()
+            .lock()
+            .unwrap()
+            .as_ref()
+            .is_some_and(|j| j.view.state == JoinState::WaitingGame)
+            && folders
+                .iter()
+                .any(|d| crate::platform::programs_running_under(d))
+        {
+            std::thread::sleep(Duration::from_secs(3));
+            ticks += 1;
+            if ticks % 7 == 0 {
+                note_quarantine(ctx, e, changed);
+            }
+        }
     }
     let private = crate::report::private_text(&ctx.ws, [ctx.game.display().to_string()]);
     let mut problem = problem_after(e, ctx, &private);
-    if failed_exit && problem.as_ref().is_none_or(|p| p.code == "unknown") {
+    // Windows Security's find explains a stuck or closed game better than any log line.
+    if note_quarantine(ctx, e, changed) {
+        problem = joining()
+            .lock()
+            .unwrap()
+            .as_ref()
+            .and_then(|j| j.view.problem.clone());
+    }
+    if failed_exit
+        && problem.as_ref().is_none_or(|p| p.code == "unknown")
+        && problem.as_ref().is_none_or(|p| p.code == "unknown")
+    {
         // An error no rule knows: say so with the client's last line rather than "done".
         let line =
             last_line(&join_log(&ctx.ws, &e.id)).map(|line| crate::report::scrub(&line, &private));
@@ -2394,6 +2577,7 @@ fn start_client(
         return Ok((None, None));
     }
     if let Some(program) = tool(e, &ctx.ws) {
+        let program = start_program(e, b, program, address);
         let (mut args, hint) = start_args(e, b, &ctx.game, address);
         if !args.is_empty() {
             args.extend(plan.flags.iter().cloned());
@@ -2421,6 +2605,16 @@ fn guided_hint(e: &Entry, address: Option<&str>) -> Option<String> {
 /// The game's program in the game folder (the one VI-MP's `--game` takes).
 const GAME_EXE: &str = "game_scarlett_master.exe";
 
+/// The program a join starts: the project's tool, except AmericasM, whose `--update --target`
+/// installs `AmericasM.exe` beside the build's program; its `americasm://` handler is that copy
+/// (`"<build>\AmericasM.exe" --connect-uri "%1"`), which knows the build it sits in.
+fn start_program(e: &Entry, b: &Build, tool: PathBuf, address: Option<&str>) -> PathBuf {
+    if e.id == "vonsek.americasm" && address.is_some() {
+        return b.folder.join("AmericasM.exe");
+    }
+    tool
+}
+
 /// The arguments the project's own program starts the game with, and what the player does next.
 fn start_args(
     e: &Entry,
@@ -2442,13 +2636,10 @@ fn start_args(
             }
             (args, None)
         }
+        // Exactly one argument: AmericasM refuses a protocol launch with any other flag, and
+        // finds the build from the copy it installed there (`start_program`).
         ("vonsek.americasm", Some(_)) => (
-            vec![
-                os("--target"),
-                os(&b.folder),
-                os("--connect-uri"),
-                os(link.unwrap_or_default()),
-            ],
+            vec![os("--connect-uri"), os(link.unwrap_or_default())],
             None,
         ),
         ("vonsek.americasm", None) => (vec![os("--target"), os(&b.folder)], None),
@@ -2468,6 +2659,70 @@ fn start_args(
 #[cfg(test)]
 mod join_tests {
     use super::*;
+
+    #[test]
+    fn multiplayer_windows_security_finds_are_read() {
+        let folders = [
+            PathBuf::from("D:/Games/vodka"),
+            PathBuf::from("D:/VIL/multiplayer/a.b"),
+        ];
+        // One find, as PowerShell writes a single object.
+        let one = r#"{"name":"Trojan:Win32/Bearfoos.A!ml","files":["file:_D:\\Games\\vodka\\mods\\americasm.asi"]}"#;
+        assert_eq!(
+            quarantined_from_json(one, &folders),
+            Some((
+                "Trojan:Win32/Bearfoos.A!ml".into(),
+                PathBuf::from("D:\\Games\\vodka\\mods\\americasm.asi")
+            ))
+        );
+        // A find elsewhere, or in a folder that only starts the same, is not this join's.
+        let other = r#"[{"name":"X","files":["file:_C:\\Temp\\x.dll"]},{"name":"Y","files":"file:_D:\\Games\\vodka2\\y.dll"}]"#;
+        assert_eq!(quarantined_from_json(other, &folders), None);
+        assert_eq!(quarantined_from_json("", &folders), None);
+    }
+
+    #[test]
+    fn multiplayer_empty_failure_lists_are_not_errors() {
+        // AmericasM's ready line, seen after a good join on VODKA.
+        let ok = "[v3.7.1 proto=2] [story_guard] hooked=69 of 69 ready=true missing=[] failed=[]";
+        assert!(!looks_like_error(ok));
+        assert!(!looks_like_error("errors=0 warnings=2"));
+        assert!(!looks_like_error("error: none"));
+        assert!(looks_like_error("failed=[ped_spawn]"));
+        assert!(looks_like_error(
+            "Error: invalid americasm:// protocol launch"
+        ));
+        assert!(looks_like_error("errors=0 then fatal: out of memory"));
+        assert_eq!(find_problem("nobody.nothing", &[ok.to_owned()]), None);
+    }
+
+    #[test]
+    fn multiplayer_americasm_joins_through_its_copy_in_the_build() {
+        let b = Build {
+            key: "skuza-oss/vodka".into(),
+            repo: "skuza-oss/vodka".into(),
+            name: "VODKA".into(),
+            runtime: "vodka".into(),
+            folder: PathBuf::from("D:/VODKA"),
+            exe: PathBuf::from("D:/VODKA/vodka.exe"),
+        };
+        let e = entry("vonsek.americasm").unwrap();
+        let (args, _) = start_args(e, &b, Path::new(""), Some("127.0.0.1:30120"));
+        // Only the link: AmericasM refuses a protocol launch with other flags.
+        assert_eq!(
+            args,
+            [
+                os("--connect-uri"),
+                os("americasm://connect/127.0.0.1:30120")
+            ]
+        );
+        let setup = PathBuf::from("ws/AmericasM-Setup.exe");
+        assert_eq!(
+            start_program(e, &b, setup.clone(), Some("127.0.0.1:30120")),
+            b.folder.join("AmericasM.exe")
+        );
+        assert_eq!(start_program(e, &b, setup.clone(), None), setup);
+    }
 
     #[test]
     fn multiplayer_firewall_rules_are_read_and_judged() {
