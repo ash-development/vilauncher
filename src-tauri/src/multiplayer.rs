@@ -207,6 +207,11 @@ pub(crate) struct ServerSpec {
     /// and closed to the internet (docs/MULTIPLAYER.md, "Hosting is private by default").
     #[serde(default)]
     pub private: Vec<ConfigLine>,
+    /// Arguments of the server program's own setup, run in its folder before each start and
+    /// waited for (FasterMP's `init`: server.toml, admins.txt and its default resources, keeping
+    /// what is there). A failed setup is written to the log and the server still starts.
+    #[serde(default)]
+    pub setup: Vec<String>,
 }
 
 /// `<key> <value>` in a server's line-based config (`server.cfg`), set before each start.
@@ -1550,13 +1555,17 @@ pub(crate) fn server_start(id: &str, ws: &Path) -> Result<(), String> {
             let _ = std::fs::copy(&example, &file);
         }
     }
-    keep_server_private(spec, &cwd)
-        .map_err(|error| msg!("Could not keep the server private: {error}"))?;
     let log = server_log(ws, id);
     if let Some(parent) = log.parent() {
         std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
     let out = std::fs::File::create(&log).map_err(|e| e.to_string())?;
+    if !spec.setup.is_empty() {
+        run_server_setup(&program, &spec.setup, &cwd, &out);
+    }
+    // After the setup: it may write a config of its own.
+    keep_server_private(spec, &cwd)
+        .map_err(|error| msg!("Could not keep the server private: {error}"))?;
     let err = out.try_clone().map_err(|e| e.to_string())?;
     let mut c = Command::new(&program);
     c.args(&spec.args)
@@ -1578,6 +1587,37 @@ pub(crate) fn server_start(id: &str, ws: &Path) -> Result<(), String> {
         },
     );
     Ok(())
+}
+
+/// The server program's own setup (`spec.setup`), its output at the top of the server log.
+/// Stopped after two minutes; a failure is logged, never fatal.
+fn run_server_setup(program: &Path, args: &[String], cwd: &Path, log: &std::fs::File) {
+    let (Ok(out), Ok(err)) = (log.try_clone(), log.try_clone()) else {
+        return;
+    };
+    let mut c = Command::new(program);
+    c.args(args)
+        .env("NO_COLOR", "1")
+        .current_dir(cwd)
+        .stdin(Stdio::null())
+        .stdout(out)
+        .stderr(err);
+    crate::platform::own_process_group(&mut c);
+    let Ok(mut child) = c.spawn() else {
+        return;
+    };
+    let until = Instant::now() + Duration::from_secs(120);
+    loop {
+        match child.try_wait() {
+            Ok(Some(_)) | Err(_) => return,
+            Ok(None) if Instant::now() > until => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return;
+            }
+            Ok(None) => std::thread::sleep(Duration::from_millis(200)),
+        }
+    }
 }
 
 pub(crate) fn server_stop(id: &str) {
@@ -1719,6 +1759,8 @@ mod tests {
             .as_ref()
             .unwrap();
         assert!(fastermp.args.iter().any(|a| a == "--no-open-port"));
+        // Its own setup first (server.toml, admins.txt, default resources such as chat).
+        assert_eq!(fastermp.setup, ["init"]);
     }
 
     fn scratch(name: &str) -> PathBuf {

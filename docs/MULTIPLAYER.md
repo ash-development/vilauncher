@@ -322,7 +322,7 @@ Checked in each server's source before the launcher starts it (2026-12-19):
 |---|---|---|
 | VI-MP | Not on the public list (`sv_master 0`, server.cfg.example:24-26); binds 0.0.0.0 | `set sv_master 0` set in `server/server.cfg` before each start |
 | AmericasM | The code says `ServerVisibility::Private` (apps/americasm-server/src/config.rs:64-69), **but the `server.cfg` its download ships says `visibility public`**: the first hosting test listed it on americasm.tech (address hidden by `sv_privacy`, join link public) | `--config server.cfg` and `visibility private` set in it before each start; checked live: no join link, no heartbeat |
-| FasterMP | `who = "home"` in its template, but **`open_port = true`: asks the router to open the port by UPnP** (apps/sixm-server/server.toml:11-14, main.rs:97-99) | `--who home --no-open-port`: this PC and home network only, no router change |
+| FasterMP | `who = "home"` in its template, but **`open_port = true`: asks the router to open the port by UPnP** (apps/sixm-server/server.toml:11-14, main.rs:97-99) | `--who home --no-open-port`: this PC and home network only, no router change (the flags win over the `open_port = true` its `init` writes). Its own `sixm-server init` runs before each start, as its Docker image does: server.toml, admins.txt and its default resources (chat, voice, cars, moderation; `bug` and `crash` keep reports on the server, nothing uploaded) |
 
 Each server's `private` lines (catalog.json) are set in its own config before every start, so a
 setting the server writes back (or a new release's default) can't make it public.

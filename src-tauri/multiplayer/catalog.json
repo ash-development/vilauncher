@@ -19,6 +19,7 @@
         "assets": { "windows": "^sixm-server\\.exe$", "linux": "^sixm-server-linux-x86_64$" },
         "program": { "windows": "sixm-server.exe", "linux": "sixm-server-linux-x86_64" },
         "args": ["--who", "home", "--no-open-port"],
+        "setup": ["init"],
         "ports": [{ "port": 30120, "proto": "udp" }],
         "checksums": "SHA256SUMS.txt"
       },
