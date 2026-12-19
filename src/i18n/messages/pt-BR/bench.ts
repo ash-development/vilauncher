@@ -29,8 +29,6 @@ export default {
     },
     more: "Detalhes",
     less: "Ocultar detalhes",
-    remove: "Remover",
-    removeAsk: "Remover esta sessão do histórico? Ela deixa de contar na taxa de quadros média.",
     fps: {
       avg: "Média",
       med: "Mediana",

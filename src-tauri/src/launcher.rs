@@ -3721,11 +3721,13 @@ impl App {
                 Kind::Install => install(&job, &ctx, &p, updating, &mut launch)
                     .inspect(|()| follow_reshade(&job, &p)),
                 Kind::Play(choice) => {
+                    backfill_release_identity(&job, &p);
                     let r = play(&job, &ctx, &p, &mut launch, choice);
                     finish_session(&job, &p, &launch, system.as_ref(), preset.as_deref(), None);
                     r
                 }
                 Kind::Attach(pid) => {
+                    backfill_release_identity(&job, &p);
                     let r = attach(&job, &ctx, &p, *pid);
                     let from_install = *r.as_ref().unwrap_or(&false);
                     finish_session(&job, &p, &launch, system.as_ref(), None, Some(from_install));
@@ -11217,6 +11219,44 @@ fn run_with(
 /// The SHA-256 of an imported ZIP, recorded at import: the build's identity (session_record.rs).
 fn archive_hash_file(repo: &str) -> PathBuf {
     target_dir(repo).join("archive-sha256.txt")
+}
+
+/// A release install made before the download's hash was kept has no build identity. Its
+/// release is still on GitHub, with the hash GitHub published for the file the launcher
+/// installed from: that hash is recorded, in the background, so Play and Track sessions of the
+/// install can be shared without a reinstall. Nothing is changed when the install has a
+/// hash already, was not made from a GitHub release, or GitHub cannot be asked.
+fn backfill_release_identity(job: &Arc<Mutex<Job>>, p: &Project) {
+    let hash_file = archive_hash_file(&p.repo);
+    if hash_file.exists() {
+        return;
+    }
+    let Some(record) = release::read(&target_dir(&p.repo)) else {
+        return;
+    };
+    if record.source.is_some() || record.kind == release::Kind::Repo {
+        return;
+    }
+    let (job, repo) = (job.clone(), p.repo.clone());
+    std::thread::spawn(move || {
+        let hex = release::by_tag(&repo, &record.tag)
+            .and_then(|found| {
+                found
+                    .assets
+                    .into_iter()
+                    .find(|asset| asset.name == record.asset)
+            })
+            .and_then(|asset| asset.sha256());
+        let Some(hex) = hex else {
+            return;
+        };
+        if std::fs::write(&hash_file, &hex).is_ok() {
+            job.lock().unwrap().log.push(format!(
+                "Recorded the build's identity from GitHub's hash for {} of release {} (SHA-256 {hex}).",
+                record.asset, record.tag
+            ));
+        }
+    });
 }
 
 /// The build `p` is: its commit, or its imported archive's hash (`git:…` / `zip:…`).

@@ -29,8 +29,6 @@ export default {
     },
     more: "詳細資料",
     less: "隱藏詳細資料",
-    remove: "移除",
-    removeAsk: "要從記錄中移除這個工作階段嗎？它將不再計入平均影格率。",
     fps: {
       avg: "平均",
       med: "中位數",

@@ -29,8 +29,6 @@ export default {
     },
     more: "Détails",
     less: "Masquer les détails",
-    remove: "Retirer",
-    removeAsk: "Retirer cette session de l’historique ? Elle ne comptera plus dans la fréquence d’images moyenne.",
     fps: {
       avg: "Moyenne",
       med: "Médiane",

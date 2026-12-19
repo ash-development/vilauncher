@@ -29,8 +29,6 @@ export default {
     },
     more: "Részletek",
     less: "Részletek elrejtése",
-    remove: "Eltávolítás",
-    removeAsk: "Eltávolítod ezt a munkamenetet az előzményekből? Többé nem számít bele az átlagos képkockasebességbe.",
     fps: {
       avg: "Átlag",
       med: "Medián",

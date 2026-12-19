@@ -29,8 +29,6 @@ export default {
     },
     "more": "Ayrıntılar",
     "less": "Ayrıntıları gizle",
-    "remove": "Kaldır",
-    "removeAsk": "Bu oturum geçmişten kaldırılsın mı? Ortalama kare hızına artık sayılmaz.",
     "fps": {
       "avg": "Ortalama",
       "med": "Medyan",

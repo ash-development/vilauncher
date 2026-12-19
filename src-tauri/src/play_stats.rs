@@ -29,24 +29,6 @@ struct Record {
     /// The last sessions, measured (session_record.rs), newest last.
     #[serde(default, skip_serializing_if = "VecDeque::is_empty")]
     sessions: VecDeque<SessionRecord>,
-    /// What each of those sessions added to the two running averages, by the session's start,
-    /// so removing one takes out exactly its readings (sessions from before this was kept have
-    /// none: see `History::delete_session`).
-    #[serde(default, skip_serializing_if = "VecDeque::is_empty")]
-    parts: VecDeque<SessionPart>,
-    /// The live session's own share of the two averages.
-    #[serde(skip)]
-    session_all: FpsAverage,
-    #[serde(skip)]
-    session_without_exact_60: FpsAverage,
-}
-
-/// One finished session's share of a project's two running frame-rate averages.
-#[derive(Clone, Copy, Default, Serialize, Deserialize)]
-struct SessionPart {
-    at: u64,
-    all: FpsAverage,
-    without_exact_60: FpsAverage,
 }
 
 impl Record {
@@ -90,19 +72,6 @@ impl FpsAverage {
         self.samples += 1;
         self.mean += (value - self.mean) / self.samples as f64;
     }
-
-    /// The average with `part`'s readings taken out (the inverse of `observe`, reading by reading).
-    fn without(self, part: FpsAverage) -> FpsAverage {
-        let samples = self.samples.saturating_sub(part.samples);
-        if samples == 0 {
-            return FpsAverage::default();
-        }
-        let sum = self.mean * self.samples as f64 - part.mean * part.samples.min(self.samples) as f64;
-        FpsAverage {
-            samples,
-            mean: (sum / samples as f64).max(0.0),
-        }
-    }
 }
 
 pub struct ProfileStats {
@@ -141,7 +110,6 @@ impl History {
             without_exact_60: record.without_exact_60,
             started: Some(Instant::now()),
             sessions: std::mem::take(&mut record.sessions),
-            parts: std::mem::take(&mut record.parts),
             ..Record::default()
         };
         Session {
@@ -183,53 +151,10 @@ impl History {
             .collect()
     }
 
-    /// Removes the session that started at `at` from a project's history, and its readings from
-    /// the personal frame-rate average. Exact for a session recorded since each one's share was
-    /// kept. An older one only has its readings after the 2-minute warm-up on record: those come
-    /// out, and when nothing else is left but what its own warm-up could have added, the average
-    /// is cleared. Playtime is not changed: the game did run. False when there is no such session.
-    pub fn delete_session(&self, key: &str, at: u64) -> bool {
-        let mut records = self.0.lock().unwrap();
-        let Some(record) = records.get_mut(key) else {
-            return false;
-        };
-        let Some(index) = record.sessions.iter().position(|s| s.at == at) else {
-            return false;
-        };
-        let removed = record.sessions.remove(index).expect("the index was just found");
-        if let Some(i) = record.parts.iter().position(|part| part.at == at) {
-            let part = record.parts.remove(i).expect("the index was just found");
-            record.all_sessions = Some(record.average().without(part.all));
-            record.without_exact_60 = record.without_exact_60.without(part.without_exact_60);
-        } else if let Some(fps) = &removed.fps {
-            let part = FpsAverage {
-                samples: u64::from(fps.n),
-                mean: fps.avg,
-            };
-            // The readings of the session's first two minutes were never kept apart: at most
-            // this many are left over, at the reading interval the session measured.
-            let warm_up = (WARM_UP_SECONDS.min(removed.len as f64) / fps.iv.unwrap_or(1.0).max(0.1)).ceil() as u64;
-            let others_measured = record.sessions.iter().any(|s| s.fps.is_some());
-            let settle = |average: FpsAverage| {
-                let rest = average.without(part);
-                if !others_measured && rest.samples <= warm_up + warm_up / 10 + 2 {
-                    FpsAverage::default()
-                } else {
-                    rest
-                }
-            };
-            record.all_sessions = Some(settle(record.average()));
-            record.without_exact_60 = settle(record.without_exact_60);
-        }
-        true
-    }
-
     pub fn reset_fps(&self, key: &str) {
         if let Some(record) = self.0.lock().unwrap().get_mut(key) {
             record.all_sessions = Some(FpsAverage::default());
             record.without_exact_60 = FpsAverage::default();
-            // The averages start again: no session's share is in them any more.
-            record.parts.clear();
         }
     }
 
@@ -353,14 +278,6 @@ impl Session {
         while record.sessions.len() > session_record::KEPT {
             record.sessions.pop_front();
         }
-        record.parts.push_back(SessionPart {
-            at: self.at,
-            all: record.session_all,
-            without_exact_60: record.session_without_exact_60,
-        });
-        while record.parts.len() > session_record::KEPT {
-            record.parts.pop_front();
-        }
         // Dropping the session stops its clock, which takes the lock again.
         drop(records);
         out
@@ -381,10 +298,8 @@ impl Session {
             let mut avg = record.average();
             avg.observe(value);
             record.all_sessions = Some(avg);
-            record.session_all.observe(value);
             if value != 60.0 {
                 record.without_exact_60.observe(value);
-                record.session_without_exact_60.observe(value);
             }
             record.samples += 1;
             record.mean_fps += (value - record.mean_fps) / record.samples as f64;
@@ -847,66 +762,6 @@ mod tests {
             .iter()
             .all(|r| r.exit == session_record::ExitKind::Stopped && r.fps.is_none()));
         assert!(history.sessions("unplayed").is_empty());
-    }
-
-    #[test]
-    fn a_removed_session_takes_its_readings_out_of_the_average_and_the_history() {
-        let history = History::default();
-        let play = |at: u64, readings: &[f64]| {
-            let mut session = history.start("p".into());
-            session.at = at;
-            for reading in readings {
-                session.observe_fps(*reading);
-            }
-            session.finish(Finish {
-                stopped_by_player: false,
-                through_runner: false,
-                record: SessionRecord::default(),
-            });
-        };
-        play(100, &[30.0, 30.0]);
-        play(200, &[60.0, 20.0]);
-        assert_eq!(history.averages(true)["p"], 35.0);
-        assert_eq!(history.averages(false)["p"], 80.0 / 3.0);
-        // The shares are saved with the history.
-        let saved: History = serde_json::from_str(&serde_json::to_string(&history).unwrap()).unwrap();
-        assert!(saved.delete_session("p", 200));
-        assert_eq!(saved.averages(true)["p"], 30.0);
-        assert_eq!(saved.averages(false)["p"], 30.0);
-        assert_eq!(saved.sessions("p").len(), 1);
-        assert!(!saved.delete_session("p", 200), "already gone");
-        assert!(!saved.delete_session("other", 100));
-        assert!(saved.delete_session("p", 100));
-        assert!(saved.averages(true).is_empty() && saved.averages(false).is_empty());
-        assert!(saved.sessions("p").is_empty());
-        // The original is untouched.
-        assert_eq!(history.sessions("p").len(), 2);
-    }
-
-    #[test]
-    fn a_session_from_before_shares_were_kept_comes_out_by_its_readings_after_the_warm_up() {
-        let session = |at: u64| {
-            format!(
-                r#"{{"at":{at},"len":2137,"fps":{{"n":1903,"t0":120,"t1":2137,"avg":24.3,"med":20.1,"p5":10.8,"p1":6.7,"bands":[2,20,29,46,3,0],"iv":1.0}}}}"#
-            )
-        };
-        // 1903 readings after the warm-up and about 120 in it: nothing else is left once it goes.
-        let only: History = serde_json::from_str(&format!(
-            r#"{{"p":{{"total_ms":1,"session_ms":1,"samples":0,"mean_fps":0,"all_sessions":{{"samples":2023,"mean":22.0}},"without_exact_60":{{"samples":2023,"mean":22.0}},"sessions":[{}]}}}}"#,
-            session(5)
-        ))
-        .unwrap();
-        assert!(only.delete_session("p", 5));
-        assert!(only.averages(true).is_empty() && only.averages(false).is_empty());
-        // With earlier readings from other sessions in the average they stay, re-weighted.
-        let more: History = serde_json::from_str(&format!(
-            r#"{{"p":{{"total_ms":1,"session_ms":1,"samples":0,"mean_fps":0,"all_sessions":{{"samples":5000,"mean":40.0}},"sessions":[{}]}}}}"#,
-            session(5)
-        ))
-        .unwrap();
-        assert!(more.delete_session("p", 5));
-        let rest = more.averages(true)["p"];
-        assert!(rest > 40.0 && rest < 80.0, "{rest}");
     }
 
     #[test]

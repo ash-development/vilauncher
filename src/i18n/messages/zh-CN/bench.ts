@@ -29,8 +29,6 @@ export default {
     },
     more: "详细信息",
     less: "隐藏详细信息",
-    remove: "移除",
-    removeAsk: "要从记录中移除此会话吗？它将不再计入平均帧率。",
     fps: {
       avg: "平均",
       med: "中位数",

@@ -29,8 +29,6 @@ export default {
     },
     "more": "Details",
     "less": "Details ausblenden",
-    "remove": "Entfernen",
-    "removeAsk": "Diese Sitzung aus dem Verlauf entfernen? Sie zählt dann nicht mehr zur durchschnittlichen Bildrate.",
     "fps": {
       "avg": "Durchschnitt",
       "med": "Median",
