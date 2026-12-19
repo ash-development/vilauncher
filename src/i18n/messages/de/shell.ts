@@ -7,6 +7,7 @@ export default {
   "nav": {
     "builds": "Builds",
     "mods": "Mods",
+    "multiplayer": "Mehrspieler",
     "label": "Seiten",
     "library": "Bibliothek",
     "settings": "Einstellungen"

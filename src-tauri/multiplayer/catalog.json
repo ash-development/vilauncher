@@ -1,0 +1,303 @@
+{
+  "spec": 1,
+  "checked": "2026-12-18",
+  "projects": [
+    {
+      "id": "traidy2222.fastermp",
+      "auto": "until-game",
+      "name": "FasterMP",
+      "team": "traidy2222",
+      "repo": "traidy2222/FasterMP",
+      "license": "GPL-3.0-or-later",
+      "kind": "multiplayer",
+      "runtimes": ["cnf-larp", "vodka", "victory", "revictory"],
+      "client": { "how": "launcher", "assets": ["^SixM-Windows-Launcher\\.zip$"], "program": "launcher.bat" },
+      "client_files": ["sixm.dll", "sixm_host.dll"],
+      "list": { "url": "https://sixm-servers.vercel.app/api/servers", "format": "fastermp" },
+      "join": null,
+      "server": {
+        "assets": { "windows": "^sixm-server\\.exe$", "linux": "^sixm-server-linux-x86_64$" },
+        "program": { "windows": "sixm-server.exe", "linux": "sixm-server-linux-x86_64" },
+        "args": ["--who", "home", "--no-open-port"],
+        "setup": ["init"],
+        "ports": [{ "port": 30120, "proto": "udp" }],
+        "checksums": "SHA256SUMS.txt"
+      },
+      "checksums": "SHA256SUMS.txt",
+      "servers_page": "https://sixm-servers.vercel.app",
+      "logs": [
+        { "name": "client", "path": "{local}/larp/logs/sixm-host.log" },
+        { "name": "client", "path": "{local}/larp/logs/sixm-spawn.log" }
+      ],
+      "notes": ["self-updates"],
+      "privacy": [
+        {"what": "name", "default": "on", "switch": {"kind": "config-file", "path": "{local}/larp/mods-data/sixm/name.txt", "format": "text", "value": "{name}", "create": true}},
+        {"what": "discord-presence", "default": "on", "switch": {"kind": "config-file", "path": "{local}/larp/mods-data/sixm/discord.txt", "format": "text", "value": "off", "create": true}},
+        {"what": "crash-upload", "default": "on", "switch": {"kind": "config-file", "path": "{local}/larp/logs/.sixm-reports-off", "format": "text", "value": "off", "create": true}},
+        {"what": "telemetry", "default": "on"},
+        {"what": "account", "default": "off", "own": true},
+        {"what": "self-update", "default": "on"},
+        {"what": "voice", "default": "on"},
+        {"what": "address", "default": "on"}
+      ]
+    },
+    {
+      "id": "vonsek.americasm",
+      "auto": "full",
+      "name": "AmericasM",
+      "team": "Vonsek",
+      "repo": "Vonsek/AmericasM",
+      "license": "AGPL-3.0-or-later",
+      "kind": "multiplayer",
+      "runtimes": ["cnf-larp", "vodka", "victory"],
+      "client": { "how": "launcher", "assets": ["^AmericasM-Setup\\.exe$"], "program": "AmericasM-Setup.exe" },
+      "client_files": ["americasm.asi"],
+      "list": { "url": "https://americasm.tech/v1/servers", "format": "americasm" },
+      "join": "americasm",
+      "server": {
+        "assets": { "windows": "^americasm-windows-x86_64\\.zip$", "linux": "^americasm-linux-x86_64\\.tar\\.gz$" },
+        "program": { "windows": "americasm-server.exe", "linux": "americasm-server" },
+        "args": ["--config", "server.cfg", "--bind", "0.0.0.0:30120", "--asset-http-bind", "0.0.0.0:30122"],
+        "private": [{"file": "server.cfg", "key": "visibility", "value": "private"}],
+        "ports": [{ "port": 30120, "proto": "udp" }, { "port": 30122, "proto": "tcp" }],
+        "checksums": ["SHA256SUMS.txt", "SHA256SUMS-servers.txt"]
+      },
+      "checksums": "SHA256SUMS.txt",
+      "servers_page": "https://americasm.tech/servers",
+      "logs": [{ "name": "client", "path": "{local}/AmericasM/logs/americasm.log" }],
+      "notes": ["steam-presence"],
+      "privacy": [
+        {"what": "name", "default": "on", "switch": {"kind": "env", "name": "AMERICASM_NICKNAME", "value": "{name}"}},
+        {"what": "discord-presence", "default": "on", "switch": {"kind": "env", "name": "AMERICASM_DISCORD_PRESENCE", "value": "0"}},
+        {"what": "steam-presence", "default": "on", "switch": {"kind": "env", "name": "AMERICASM_STEAM_PRESENCE", "value": "0"}},
+        {"what": "bug-upload", "default": "off", "switch": {"kind": "config-file", "path": "{local}/AmericasM/AmericasM.app/bug-reports.txt", "format": "kv", "key": "consent", "value": "no"}},
+        {"what": "account", "default": "on"},
+        {"what": "self-update", "default": "on"},
+        {"what": "voice", "default": "on"},
+        {"what": "address", "default": "on"}
+      ]
+    },
+    {
+      "id": "vi-mp.vi-mp",
+      "auto": "full",
+      "name": "VI-MP",
+      "team": "VI-MP",
+      "repo": "VI-MP/VI-MP",
+      "license": "GPL-3.0",
+      "kind": "multiplayer",
+      "runtimes": ["cnf-larp", "vodka"],
+      "client": { "how": "launcher", "assets": ["^VI-MP-v[0-9][0-9A-Za-z.-]*-windows-x64\\.zip$"], "program": "vimp.exe" },
+      "client_files": ["vimp.asi"],
+      "list": { "url": "https://masterlist.vimp.app/servers", "format": "vimp" },
+      "join": "vimp",
+      "server": {
+        "from": "client",
+        "program": { "windows": "vimp-server.exe" },
+        "args": ["--bind", "0.0.0.0:7788", "--cfg", "server/server.cfg"],
+        "private": [{"file": "server/server.cfg", "key": "set sv_master", "value": "0"}],
+        "ports": [{ "port": 7788, "proto": "udp" }, { "port": 7788, "proto": "tcp" }]
+      },
+      "checksums": "SHA256SUMS.txt",
+      "servers_page": "https://masterlist.vimp.app/servers",
+      "logs": [
+        { "name": "client", "path": "{build}/mods/vimp.log" },
+        { "name": "launcher", "path": "{roaming}/ViMP/mods-guard.log" }
+      ],
+      "notes": [],
+      "privacy": [
+        {"what": "name", "default": "on", "switch": {"kind": "flag", "args": ["--name", "{name}"]}},
+        {"what": "name", "default": "on", "switch": {"kind": "config-cmd", "args": ["config", "name", "{name}"]}},
+        {"what": "discord-presence", "default": "on", "switch": {"kind": "config-cmd", "args": ["config", "discord", "off"]}},
+        {"what": "bug-upload", "default": "on", "switch": {"kind": "flag", "args": ["--vimp", "log_upload=0"]}},
+        {"what": "bug-upload", "default": "on", "switch": {"kind": "flag", "args": ["--vimp", "log_upload_previous=0"]}},
+        {"what": "self-update", "default": "on"},
+        {"what": "voice", "default": "on"},
+        {"what": "address", "default": "on"}
+      ]
+    },
+    {
+      "id": "tideopl.gottwoapples",
+      "auto": "guided",
+      "name": "GotTwoApples",
+      "team": "TideOPL",
+      "repo": "TideOPL/GotTwoApples",
+      "license": "GPL-3.0",
+      "kind": "multiplayer",
+      "runtimes": ["cnf-larp", "vodka"],
+      "client": { "how": "launcher", "assets": ["^GotTwoApples-[0-9][0-9A-Za-z.-]*\\.zip$"], "program": "Install GotTwoApples.cmd" },
+      "client_files": ["GotTwoApplesMP.dll"],
+      "list": { "url": "https://servers.hykits.club/v1/servers", "format": "gottwoapples" },
+      "join": null,
+      "server": null,
+      "checksums": null,
+      "servers_page": "https://servers.hykits.club",
+      "logs": [
+        { "name": "client", "path": "{build}/GotTwoApplesMP/GotTwoApplesMP.log" },
+        { "name": "client", "path": "{build}/GotTwoApples" }
+      ],
+      "notes": ["game-addresses"],
+      "privacy": [
+        {"what": "name", "default": "on", "switch": {"kind": "config-file", "path": "{build}/GotTwoApplesMP/mp.ini", "format": "ini", "section": "mp", "key": "player_name", "value": "{name}"}},
+        {"what": "relay", "default": "on"},
+        {"what": "address", "default": "on"}
+      ]
+    },
+    {
+      "id": "revivedmp.revived-mp",
+      "auto": "guided",
+      "name": "ReVIved-MP",
+      "team": "ReVIvedMP",
+      "repo": "ReVIvedMP/ReVIved-MP",
+      "license": "AGPL-3.0",
+      "kind": "multiplayer",
+      "runtimes": ["cnf-larp", "vodka"],
+      "client": { "how": "launcher", "assets": ["(?i)^ReVIved-.*-Multiplayer-Windows\\.zip$"], "program": "ReVIved-Launcher.exe" },
+      "client_files": ["revived*.dll"],
+      "server": {
+        "assets": { "windows": "^ReVIved-[0-9][0-9A-Za-z.-]*-server-windows-x86_64\\.zip$", "linux": "^ReVIved-[0-9][0-9A-Za-z.-]*-server-linux-x86_64\\.tar\\.gz$" },
+        "program": { "windows": "revived-server.exe", "linux": "revived-server" },
+        "args": [],
+        "ports": [{ "port": 7777, "proto": "udp" }]
+      },
+      "checksums": null,
+      "servers_page": null,
+      "logs": [
+        { "name": "client", "path": "{build}/Larp/mods/revived-lan-client.log" },
+        { "name": "client", "path": "{roaming}/ReVIved/sessions" }
+      ],
+      "notes": ["account", "source-lags"],
+      "privacy": [
+        {"what": "name", "default": "on", "switch": {"kind": "config-file", "path": "{roaming}/ReVIved/launcher.toml", "format": "toml", "key": "name", "value": "\"{name}\"", "create": true}},
+        {"what": "name", "default": "on", "switch": {"kind": "env", "name": "REVIVED_NAME", "value": "{name}"}},
+        {"what": "self-update", "default": "on"},
+        {"what": "address", "default": "on"}
+      ]
+    },
+    {
+      "id": "joeplenty.menyoo-dx12",
+      "auto": "guided",
+      "name": "Menyoo DX12 Online",
+      "team": "joeplenty",
+      "repo": "joeplenty/menyoo-dx12",
+      "license": "MIT",
+      "kind": "coop",
+      "runtimes": ["*"],
+      "client": { "how": "launcher", "assets": ["^Menyoo-Online-v[0-9.]+-Windows-x64\\.zip$"], "program": "Install-Menyoo.cmd" },
+      "server": {
+        "assets": { "linux": "^menyoo-server-linux-x86_64$" },
+        "program": { "linux": "menyoo-server-linux-x86_64" },
+        "args": [],
+        "ports": [{ "port": 27025, "proto": "udp" }],
+        "checksums": "SHA256SUMS.txt"
+      },
+      "checksums": "SHA256SUMS.txt",
+      "servers_page": null,
+      "logs": [],
+      "notes": ["firewall"],
+      "privacy": [
+        {"what": "name", "default": "on", "own": true},
+        {"what": "relay", "default": "on"},
+        {"what": "account", "default": "off", "own": true},
+        {"what": "self-update", "default": "on"},
+        {"what": "address", "default": "on"}
+      ]
+    },
+    {
+      "id": "vyksav.4playerscoop",
+      "auto": "guided",
+      "name": "4PlayersCoop",
+      "team": "vyksav",
+      "repo": "vyksav/4PlayersCoop",
+      "license": "GPL-3.0",
+      "kind": "local-coop",
+      "runtimes": ["vodka"],
+      "client": { "how": "overlay", "assets": ["^4PlayersCoop-v[0-9.]+-Windows-x64\\.zip$"], "program": "Play-Coop.cmd" },
+      "server": null,
+      "checksums": "SHA256SUMS.txt",
+      "servers_page": null,
+      "logs": [{ "name": "client", "path": "{build}/runtime/logs" }],
+      "notes": ["exact-runtime"]
+    },
+    {
+      "id": "leonidamp.leonidamp",
+      "auto": "guided",
+      "name": "LeonidaMP",
+      "team": "LeonidaMP",
+      "repo": null,
+      "site": "https://leonidamp.org",
+      "license": "MIT",
+      "kind": "multiplayer",
+      "runtimes": ["cnf-larp", "vodka"],
+      "client": { "how": "listed" },
+      "client_files": ["eagle-eye.dll"],
+      "list": { "url": "https://leonidamp.org/leonidamp/v1/servers", "format": "leonidamp" },
+      "join": null,
+      "server": null,
+      "checksums": null,
+      "servers_page": "https://leonidamp.org",
+      "logs": [{ "name": "launcher", "path": "{local}/LeonidaMP/logs/launcher.log" }],
+      "notes": ["preview", "account"],
+      "privacy": [
+        {"what": "name", "default": "on", "own": true},
+        {"what": "account", "default": "on", "own": true},
+        {"what": "bug-upload", "default": "off"},
+        {"what": "self-update", "default": "on"},
+        {"what": "voice", "default": "on"},
+        {"what": "address", "default": "on"}
+      ]
+    },
+    {
+      "id": "satanas1275.kerosene-multiplayer",
+      "auto": "guided",
+      "name": "Kerosene multiplayer",
+      "team": "Satanas1275",
+      "repo": "Satanas1275/Kerosene-multiplayer",
+      "license": "CC-BY-NC-SA-4.0",
+      "kind": "coop",
+      "runtimes": ["victory"],
+      "client": { "how": "listed" },
+      "client_files": ["Multi.asi"],
+      "server": null,
+      "checksums": null,
+      "servers_page": null,
+      "logs": [],
+      "notes": ["needs-other-mod", "closed-relay", "noncommercial"]
+    },
+    {
+      "id": "grass-mp.sawgrass",
+      "auto": "guided",
+      "name": "Sawgrass",
+      "team": "grass-mp",
+      "repo": "grass-mp/sawgrass",
+      "license": "AGPL-3.0",
+      "kind": "multiplayer",
+      "runtimes": ["victory"],
+      "client": { "how": "launcher", "assets": ["^SawgrassLauncher\\.exe$"], "program": "SawgrassLauncher.exe" },
+      "server": null,
+      "checksums": "SHA256SUMS",
+      "servers_page": null,
+      "logs": [],
+      "notes": ["account", "closed-source", "preview"],
+      "privacy": [
+        {"what": "name", "default": "on", "own": true},
+        {"what": "address", "default": "on"}
+      ]
+    },
+    {
+      "id": "altify-developing.altify-mp",
+      "auto": "guided",
+      "name": "altify-mp",
+      "team": "Altify-Developing",
+      "repo": "Altify-Developing/altify-mp",
+      "license": "GPL-3.0",
+      "kind": "coop",
+      "runtimes": ["cnf-larp"],
+      "client": { "how": "listed" },
+      "server": null,
+      "checksums": null,
+      "servers_page": null,
+      "logs": [],
+      "notes": ["needs-other-mod", "preview"]
+    }
+  ]
+}

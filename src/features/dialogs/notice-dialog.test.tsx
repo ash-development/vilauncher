@@ -34,5 +34,5 @@ it("keeps explicit German consent and the full legal notice", () => {
   expect(html).toContain(t("legal.notice.closing"))
   expect(html).toContain(t("legal.notice.translationNote"))
   expect(html).toContain("Du musst das Spiel selbst bereitstellen.")
-  expect(html.match(/<li /g)).toHaveLength(8)
+  expect(html.match(/<li /g)).toHaveLength(9)
 })

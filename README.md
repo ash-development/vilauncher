@@ -208,7 +208,7 @@ The project list comes from actiVIty (`https://activity.wtf/api/v1/builds`), wit
 
 ## Legal notice
 
-VILauncher is a project manager. It does not include, download or distribute any game, game build or game files. You must provide your own copy of any game a project needs. You are responsible for what you install, build and run, and for having the right to use the files you supply. The software comes with no warranty, and VILauncher is not affiliated with any game publisher or developer.
+VILauncher is a launcher for community builds, mods and multiplayer projects. Mods, multiplayer clients and servers are made and run by their own teams; VILauncher downloads them only from their authors, hosts nothing, and is not responsible for what happens on any server. Whether you play online is your decision and your responsibility. It does not include, download or distribute any game, game build or game files. You must provide your own copy of any game a project needs. You are responsible for what you install, build and run, and for having the right to use the files you supply. The software comes with no warranty, and VILauncher is not affiliated with any game publisher or developer.
 
 The full text is in [LEGAL.md](LEGAL.md). The app shows it on first start and asks you to agree before the library opens.
 

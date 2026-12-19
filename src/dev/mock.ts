@@ -3,6 +3,7 @@
 // ?state=fresh (nothing set up) · ready (set up, one installed) · job (a build running).
 // ?platform=macos (or windows, or linux) previews the other system's labels and chrome.
 // ?keystone=missing · installed · problems · empty · old · downloading · failed: Keystone's state on the Mods tab (mock-keystone.ts).
+// ?multiplayer=empty · installed · hosting · failed · clash · offline · limit · joinfail · streamer: the Multiplayer tab, its checks, Join sheet and server browser (mock-multiplayer.ts); all but empty also have Keystone.
 // ?builds=none: no installed builds (with ?offline, their drive unplugged).
 // ?queue=1: a build at work with three projects waiting in the queue (bulk.rs).
 // ?autoplay=1: the launcher opened with Play on open on: the countdown to the installed Belobug.
@@ -12,6 +13,7 @@
 import { isLocale, systemLocale } from "@/i18n/locales"
 import { BUILD_NOW, mockCommunity, mockSessions, mockShare } from "./mock-bench"
 import { mockKeystone, mockKeystoneBuild, mockKeystoneFix, mockKeystoneInstall, mockKeystoneMod } from "./mock-keystone"
+import { mockMpBuild, mockMpCheck, mockMpDetails, mockMpFix, mockMpInstall, mockMpJoinClose, mockMpJoinStart, mockMpLog, mockMpName, mockMpNetCheck, mockMpPrivacyAllow, mockMpPublicAck, mockMpSetupBuild, mockMpOpen, mockMpRemove, mockMpServer, mockMpServerInstall, mockMpServers, mockMpStreamer, mockMultiplayer } from "./mock-multiplayer"
 import { mockSaveBackups, mockSavePicture, mockSaveRename, mockSaveRestore, mockSaveSlots, mockTransferImport, mockTransferScan, mockWgsImport, mockWgsScan } from "./mock-saves"
 import type { FoundBuild, LarpSettingsView } from "@/lib/types"
 import type { Action, ActivityFeed, AddonView, ReshadeLook, ReshadePackage, ReshadeView, AgentEvent, AgentEventsView, DevToolView, DownloadFile, Graphics, HarnessScenarios, HarnessSummary, JobProgress, LinkProbe, LogView, MacRunner, MacRunnerChoice, Project, ProjectVersions, ResponsibilityId, Snapshot, StageKind, StorageView, SwitchGuide, UpdateNotes } from "@/lib/types"
@@ -1108,6 +1110,66 @@ async function act(a: Action): Promise<unknown> {
       break
     case "keystone_log":
     case "keystone_folder":
+      break
+    case "mp": {
+      const mp = params.get("multiplayer")
+      const keystone = mockKeystone(params.get("keystone"), platform, [], state.gameDir).installed || (mp !== null && mp !== "empty")
+      return mockMultiplayer(mp, platform, SAMPLE.filter((p) => state.installed.has(p.repo)).map((p) => ({ repo: p.repo, name: p.name })), state.gameDir, keystone)
+    }
+    case "mp_servers":
+      return mockMpServers(params.get("multiplayer"), platform, SAMPLE.filter((p) => state.installed.has(p.repo)).map((p) => ({ repo: p.repo, name: p.name })), a.again === true)
+    case "mp_join":
+      mockMpJoinStart(a.project, a.address, a.server_name ?? null)
+      break
+    case "mp_join_close":
+      mockMpJoinClose()
+      break
+    case "mp_setup_build":
+      mockMpSetupBuild(a.repo)
+      break
+    case "mp_check":
+      mockMpCheck(a.again === true)
+      break
+    case "mp_net_check":
+      mockMpNetCheck()
+      break
+    case "mp_fix":
+      mockMpFix(a.fix)
+      break
+    case "mp_details":
+      return mockMpDetails()
+    case "mp_name":
+      mockMpName(a.name)
+      break
+    case "mp_streamer":
+      mockMpStreamer(a.on)
+      break
+    case "mp_privacy_allow":
+      mockMpPrivacyAllow(a.project, a.what, a.on)
+      break
+    case "mp_public_ack":
+      mockMpPublicAck()
+      break
+    case "mp_install":
+      mockMpInstall(a.id)
+      break
+    case "mp_remove":
+      mockMpRemove(a.id)
+      break
+    case "mp_open":
+      mockMpOpen(a.id)
+      break
+    case "mp_build":
+      mockMpBuild(a.id, a.repo, a.on)
+      break
+    case "mp_server_install":
+      mockMpServerInstall(a.id)
+      break
+    case "mp_server":
+      mockMpServer(a.id, a.on)
+      break
+    case "mp_log":
+      mockMpLog(a.id, a.index)
       break
     case "reshade_check":
       break

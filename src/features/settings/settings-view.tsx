@@ -11,6 +11,7 @@ import { GraphicsGroups, RuntimeGroup } from "@/features/library/graphics-tab"
 import { ControllerKeysGroup, PsPadsGroup } from "@/features/settings/controller-keys"
 import { DeveloperGroups } from "@/features/settings/developer"
 import { ModsGroups } from "@/features/settings/mods"
+import { StreamerRow } from "@/features/multiplayer/privacy"
 import { IngameBarRow } from "@/features/overlay/settings-row"
 import { QuitHotkeyRow } from "@/features/overlay/quit-hotkey-row"
 import { LinuxRunnerGroup, MacRunnerGroup, MetalfxRows } from "@/features/settings/mac-runner"
@@ -59,6 +60,7 @@ export function SettingsView() {
             <Switch checked={screenshot} onCheckedChange={setScreenshot} aria-label={t("settings.privacy.screenshot")} />
           </Row>
           <NeverAskShareRow />
+          <StreamerRow />
           {snap.brand.discord && (
             <Row label={t("settings.privacy.discord")} hint={t("settings.privacy.discordHint")}>
               <Switch

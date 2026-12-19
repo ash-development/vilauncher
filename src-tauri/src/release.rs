@@ -265,6 +265,26 @@ pub(crate) fn latest(repo: &str) -> Result<Option<Release>, String> {
     }
 }
 
+/// The repo's newest releases (at most ten, drafts left out), newest first: for a download the
+/// latest release does not carry (multiplayer.rs: a server published with an older release).
+pub(crate) fn recent(repo: &str) -> Result<Vec<Release>, String> {
+    let url = format!("https://api.github.com/repos/{repo}/releases?per_page=10");
+    let body = match crate::github::get(&url, 4 * 1024 * 1024) {
+        Ok(body) => body,
+        Err(Error::Status(404)) => return Ok(Vec::new()),
+        Err(error) => return Err(api_error(error)),
+    };
+    let json: serde_json::Value =
+        serde_json::from_slice(&body).map_err(|error| format!("GitHub's answer: {error}"))?;
+    Ok(json
+        .as_array()
+        .ok_or("GitHub's answer is not a list of releases")?
+        .iter()
+        .filter(|release| release["draft"] != true)
+        .filter_map(|release| parse_release(release).ok())
+        .collect())
+}
+
 /// [`latest_from_web`], told as the API's limit when the pages fail too.
 fn from_web_while_limited(repo: &str, until: u64) -> Result<Option<Release>, String> {
     latest_from_web(repo).map_err(|error| {

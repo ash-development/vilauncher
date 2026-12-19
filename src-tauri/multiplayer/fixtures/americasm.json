@@ -1,0 +1,4 @@
+[
+ {"server_id":"00000000-0000-0000-0000-000000000000","name":"Example Americas","endpoint":"203.0.113.30:30120","profile":"freeroam","players":6,"max_players":32,"tags":["example","test"],"whitelisted":true,"last_seen_unix":1797646759,"icon_url":"https://example.com/icon.png","description":"An example server.","website":"https://example.com","discord":"https://example.com/discord","privacy":true,"peak_24h":14,"locale":null,"international":true,"resource_count":37,"synced_unix":1797646733,"join_url":"americasm://connect/198.51.100.99:1"},
+ {"server_id":"11111111-1111-1111-1111-111111111111","name":"Example Hidden Endpoint","endpoint":"","profile":"roleplay","players":2,"max_players":32,"tags":[],"whitelisted":false,"last_seen_unix":1797646759,"icon_url":"","description":"","website":"none","discord":"","privacy":true,"peak_24h":3,"locale":null,"international":false,"resource_count":1,"synced_unix":1797646733,"join_url":"https://example.com/join/abcdef"}
+]

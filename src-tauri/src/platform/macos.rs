@@ -209,7 +209,7 @@ pub(super) fn stop_program(pid: u32) {
 }
 
 /// Whether another launcher window runs besides `me`.
-pub(super) fn other_launcher_running(me: u32) -> Result<bool, String> {
+pub(super) fn other_launcher_running(me: u32, skip: &[u32]) -> Result<bool, String> {
     // `comm` is the program's path, so compare the file name only, and leave
     // this process out: a dump or a fix run must not count itself.
     let name = std::env::current_exe()
@@ -241,7 +241,11 @@ pub(super) fn other_launcher_running(me: u32) -> Result<bool, String> {
         let same_name = Path::new(command)
             .file_name()
             .is_some_and(|found| found == name);
-        same_name && pid.parse::<u32>().ok().is_some_and(|pid| pid != me)
+        same_name
+            && pid
+                .parse::<u32>()
+                .ok()
+                .is_some_and(|pid| pid != me && !skip.contains(&pid))
     }))
 }
 

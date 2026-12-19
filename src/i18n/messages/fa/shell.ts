@@ -7,6 +7,7 @@ export default {
   "nav": {
     "builds": "بیلدها",
     "mods": "مودها",
+    "multiplayer": "چندنفره",
     "label": "صفحه‌ها",
     "library": "کتابخانه",
     "settings": "تنظیمات"

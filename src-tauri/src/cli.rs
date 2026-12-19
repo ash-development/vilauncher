@@ -93,6 +93,47 @@ pub(crate) enum Cmd {
         repo: String,
         last: Option<usize>,
     },
+    /// What Add a build › Find builds on this PC sees in a folder.
+    Find {
+        folder: String,
+    },
+    /// Takes one found build in where it is (find_actions.rs `adopt_builds`).
+    Adopt {
+        folder: String,
+        repo: String,
+    },
+    /// The Multiplayer tab (multiplayer.rs `view`), summed up.
+    Mp,
+    MpServers {
+        again: bool,
+    },
+    MpChecks {
+        build: Option<String>,
+    },
+    /// The build to play online with (`mp_setup_build`).
+    MpBuild {
+        repo: String,
+    },
+    MpInstall {
+        id: String,
+    },
+    /// The hosting check's firewall fix: the server's inbound allow rules narrowed to home
+    /// networks, the launcher's own home-only rule added (one Windows prompt).
+    MpFirewall {
+        id: String,
+    },
+    /// The project's server, in the foreground for `minutes`, then stopped.
+    MpHost {
+        id: String,
+        minutes: u32,
+    },
+    /// The Join sheet's flow; `dry_run`: its checks and the commands it would run, only.
+    MpJoin {
+        id: String,
+        address: String,
+        build: Option<String>,
+        dry_run: bool,
+    },
 }
 
 impl Cmd {
@@ -100,7 +141,15 @@ impl Cmd {
     fn changes(&self) -> bool {
         matches!(
             self,
-            Cmd::Job { .. } | Cmd::Set { .. } | Cmd::Harness { .. }
+            Cmd::Job { .. }
+                | Cmd::Set { .. }
+                | Cmd::Harness { .. }
+                | Cmd::Adopt { .. }
+                | Cmd::MpBuild { .. }
+                | Cmd::MpInstall { .. }
+                | Cmd::MpFirewall { .. }
+                | Cmd::MpHost { .. }
+                | Cmd::MpJoin { dry_run: false, .. }
         )
     }
 
@@ -142,6 +191,14 @@ Read-only, always allowed:
   harness-list <repo>           the test harness scenarios a project can run (harness on)
   harness-results <repo> [--last N]
                                 the newest test harness verdicts (harness on)
+  find <folder>                 the builds Find builds on this PC sees there: repo, kind, program
+  mp                            the Multiplayer tab: projects, how, installed, latest, builds,
+                                hosting, clashes
+  mp servers [--again]          the server lists: counts per list, then each server
+                                (--again: read the lists now, not the last minute's)
+  mp checks [--build <repo>]    the online setup checks for that build (or the chosen one)
+  mp join <project> <host:port> --dry-run [--build <repo>]
+                                the Join checks and the commands a join would run; nothing runs
 
 Changing (Developer mode and AI agent access on, no VILauncher window running):
   install <repo>                install a project
@@ -153,6 +210,21 @@ Changing (Developer mode and AI agent access on, no VILauncher window running):
   harness <repo> [--scenario X] [--minutes N]
                                 one test harness run (boot by default), its verdict in
                                 logs/harness/; the harness must be on. Exit 0 pass, 4 fail, 3 error
+  These need --yes (without it: exit 1 and what they would do):
+  adopt <folder> --repo <owner/name> --yes
+                                take the build of that project found in the folder in where it
+                                is (a link or the program's path; nothing is moved or deleted)
+  mp build <repo> --yes         the build to play online with
+  mp firewall <id> --yes        let its server in on home networks only (one Windows prompt)
+  mp install <project> --yes    install or update the project's client, with its progress
+  mp host <project> [--minutes N] --yes
+                                start the project's server (its download first when missing),
+                                print its log as it comes; stopped after N minutes (60), when it
+                                exits, or on Ctrl-C
+  mp join <project> <host:port> [--build <repo>] --yes
+                                the Join flow: checks, client install, start; then waits for the
+                                game and prints the problem it had or done. Exit 0 done, 3 failed.
+                                The game keeps running if this ends early.
 
 Jobs print their log as it comes and end with a STAGE line.
 --json prints one JSON object at the end instead.
@@ -167,6 +239,11 @@ pub(crate) fn parse(args: &[String]) -> Result<Parsed, ParseError> {
     let mut scenario: Option<String> = None;
     let mut minutes = None;
     let mut last = None;
+    let mut repo_flag: Option<String> = None;
+    let mut build: Option<String> = None;
+    let mut again = false;
+    let mut yes = false;
+    let mut dry_run = false;
     let mut words: Vec<&str> = Vec::new();
     let mut i = 0;
     while i < args.len() {
@@ -203,6 +280,20 @@ pub(crate) fn parse(args: &[String]) -> Result<Parsed, ParseError> {
                 }
                 i += 1;
             }
+            "--again" => again = true,
+            "--yes" => yes = true,
+            "--dry-run" => dry_run = true,
+            "--repo" | "--build" => {
+                let Some(value) = args.get(i + 1).filter(|n| !n.starts_with('-')) else {
+                    return usage(format!("{arg} needs a repo (owner/name)"));
+                };
+                if arg == "--repo" {
+                    repo_flag = Some(value.clone());
+                } else {
+                    build = Some(value.clone());
+                }
+                i += 1;
+            }
             "--help" | "-h" => words.insert(0, "help"),
             a if a.starts_with("--") => return usage(format!("unknown option {a}")),
             a => words.push(a),
@@ -228,13 +319,40 @@ pub(crate) fn parse(args: &[String]) -> Result<Parsed, ParseError> {
         }
     };
     let repo = || rest[0].to_string();
+    // `mp <sub>`: the subcommand decides the flags.
+    let sub = if name == "mp" {
+        rest.first().copied().unwrap_or("")
+    } else {
+        ""
+    };
+    let is = |n: &str, s: &str| name == n && sub == s;
+    if minutes.is_some() && name != "harness" && !is("mp", "host") {
+        return usage(format!("{name} does not take --minutes"));
+    }
+    if repo_flag.is_some() && name != "adopt" {
+        return usage(format!("{name} does not take --repo"));
+    }
+    if build.is_some() && !is("mp", "checks") && !is("mp", "join") {
+        return usage(format!("{name} does not take --build"));
+    }
+    if again && !is("mp", "servers") {
+        return usage(format!("{name} does not take --again"));
+    }
+    if dry_run && !is("mp", "join") {
+        return usage(format!("{name} does not take --dry-run"));
+    }
+    let changing_word = name == "adopt"
+        || (name == "mp" && ["build", "install", "firewall", "host", "join"].contains(&sub));
+    if yes && !changing_word {
+        return usage(format!("{name} does not take --yes"));
+    }
     if installed && name != "projects" {
         return usage(format!("{name} does not take --installed"));
     }
     if tail.is_some() && name != "logs" {
         return usage(format!("{name} does not take --tail"));
     }
-    if (scenario.is_some() || minutes.is_some()) && name != "harness" {
+    if scenario.is_some() && name != "harness" {
         return usage(format!("{name} does not take --scenario or --minutes"));
     }
     if last.is_some() && name != "harness-results" {
@@ -331,6 +449,35 @@ pub(crate) fn parse(args: &[String]) -> Result<Parsed, ParseError> {
             count(&[1])?;
             Cmd::HarnessResults { repo: repo(), last }
         }
+        "find" => {
+            count(&[1])?;
+            Cmd::Find { folder: repo() }
+        }
+        "adopt" => {
+            count(&[1])?;
+            let Some(project) = repo_flag else {
+                return usage("adopt needs --repo <owner/name>: the project the build is".into());
+            };
+            let folder = repo();
+            if !yes {
+                return Err(ParseError::Refused(format!(
+                    "adopt would take the build of {project} found in {folder} in where it is (a folder link, or the program's path; nothing is moved or deleted) and save the settings. Add --yes to do it."
+                )));
+            }
+            Cmd::Adopt {
+                folder,
+                repo: project,
+            }
+        }
+        "mp" => parse_mp(
+            &rest[rest.len().min(1)..],
+            sub,
+            build,
+            again,
+            minutes,
+            yes,
+            dry_run,
+        )?,
         other => {
             return usage(format!(
                 "unknown command \"{other}\". Run: VILauncher cli help"
@@ -338,6 +485,113 @@ pub(crate) fn parse(args: &[String]) -> Result<Parsed, ParseError> {
         }
     };
     Ok(Parsed { cmd, json })
+}
+
+/// `mp [servers|checks|build|install|host|join] ...`, the words after `mp <sub>` in `rest`.
+fn parse_mp(
+    rest: &[&str],
+    sub: &str,
+    build: Option<String>,
+    again: bool,
+    minutes: Option<u32>,
+    yes: bool,
+    dry_run: bool,
+) -> Result<Cmd, ParseError> {
+    let usage = |text: String| Err(ParseError::Usage(text));
+    let count = |n: usize| -> Result<(), ParseError> {
+        if rest.len() == n {
+            Ok(())
+        } else {
+            Err(ParseError::Usage(format!(
+                "mp {sub} takes {n} argument(s). Run: VILauncher cli help"
+            )))
+        }
+    };
+    let project = |id: &str| -> Result<String, ParseError> {
+        crate::multiplayer::entry(id)
+            .map(|e| e.id.clone())
+            .map_err(|_| {
+                ParseError::Usage(format!(
+                    "no multiplayer project {id}: the ids are in VILauncher cli mp"
+                ))
+            })
+    };
+    let refuse = |plan: String| Err(ParseError::Refused(format!("{plan} Add --yes to do it.")));
+    Ok(match sub {
+        "" => Cmd::Mp,
+        "servers" => {
+            count(0)?;
+            Cmd::MpServers { again }
+        }
+        "checks" => {
+            count(0)?;
+            Cmd::MpChecks { build }
+        }
+        "build" => {
+            count(1)?;
+            let repo = rest[0].to_string();
+            if !yes {
+                return refuse(format!(
+                    "mp build would make {repo} the build to play online with and save the settings."
+                ));
+            }
+            Cmd::MpBuild { repo }
+        }
+        "firewall" => {
+            count(1)?;
+            let id = project(rest[0])?;
+            if !yes {
+                return refuse(format!(
+                    "mp firewall would ask Windows (one administrator prompt) to let {id}'s server in on home networks only: its inbound allow rules are set to Private, and the launcher's own rule is added when missing."
+                ));
+            }
+            Cmd::MpFirewall { id }
+        }
+        "install" => {
+            count(1)?;
+            let id = project(rest[0])?;
+            if !yes {
+                return refuse(format!(
+                    "mp install would download {id}'s client from its GitHub release and install it (or update it)."
+                ));
+            }
+            Cmd::MpInstall { id }
+        }
+        "host" => {
+            count(1)?;
+            let id = project(rest[0])?;
+            let minutes = minutes.unwrap_or(60);
+            if !yes {
+                return refuse(format!(
+                    "mp host would download {id}'s server when it is missing, start it on this PC and keep it running for {minutes} minute(s) (or until it exits or Ctrl-C), then stop it."
+                ));
+            }
+            Cmd::MpHost { id, minutes }
+        }
+        "join" => {
+            count(2)?;
+            let id = project(rest[0])?;
+            let Some((host, port)) = crate::multiplayer::split_address(rest[1]) else {
+                return usage(format!("{} is not a server address (host:port)", rest[1]));
+            };
+            if !yes && !dry_run {
+                return refuse(format!(
+                    "mp join would run {id}'s Join flow for {host}:{port}: the checks, the client's download and install into the build when needed, then the game. Add --dry-run to see the checks and commands only."
+                ));
+            }
+            Cmd::MpJoin {
+                id,
+                address: format!("{host}:{port}"),
+                build,
+                dry_run,
+            }
+        }
+        other => {
+            return usage(format!(
+                "unknown command \"mp {other}\". Run: VILauncher cli help"
+            ))
+        }
+    })
 }
 
 /// The process's arguments as a CLI run: `cli ...`, or one of the old flags. None: the window.
@@ -495,10 +749,23 @@ fn fail(code: i32, text: &str, json: bool) -> i32 {
     code
 }
 
+/// Streamer mode is on for this `mp` command: addresses and folders are printed as `•••`.
+static MASK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// [`crate::report::scrub`], and in streamer mode (`mp` commands) addresses and folders masked.
+fn scrub_out(text: &str, private: &[String]) -> String {
+    let text = crate::report::scrub(text, private);
+    if MASK.load(std::sync::atomic::Ordering::Relaxed) {
+        crate::multiplayer::privacy::mask(&text)
+    } else {
+        text
+    }
+}
+
 /// Scrubs every string in a JSON value of the player's name and folders.
 fn scrub_value(value: &mut Value, private: &[String]) {
     match value {
-        Value::String(s) => *s = crate::report::scrub(s, private),
+        Value::String(s) => *s = scrub_out(s, private),
         Value::Array(items) => items.iter_mut().for_each(|v| scrub_value(v, private)),
         Value::Object(map) => map.values_mut().for_each(|v| scrub_value(v, private)),
         _ => {}
@@ -515,7 +782,7 @@ fn out(json: bool, mut data: Value, lines: Vec<String>, private: &[String]) {
         );
     } else {
         for line in lines {
-            println!("{}", crate::report::scrub(&line, private));
+            println!("{}", scrub_out(&line, private));
         }
     }
 }
@@ -587,6 +854,58 @@ fn on(settings: &Value, key: &str) -> bool {
     settings.get(key) == Some(&Value::Bool(true))
 }
 
+/// A file named after this process's id in `<temp>/vilauncher-cli`, there while the command runs.
+/// A window never makes one. A stale file (a crash) only matters if the system gives its id to a
+/// new VILauncher window, which then isn't counted: `others` drops files older than two days.
+struct CliMark(Option<std::path::PathBuf>);
+
+impl CliMark {
+    fn dir() -> std::path::PathBuf {
+        std::env::temp_dir().join("vilauncher-cli")
+    }
+
+    fn new() -> Self {
+        let dir = Self::dir();
+        let path = dir.join(std::process::id().to_string());
+        let made = std::fs::create_dir_all(&dir).and_then(|_| std::fs::write(&path, b""));
+        CliMark(made.ok().map(|_| path))
+    }
+
+    /// The other command-line runs' process ids.
+    fn others() -> Vec<u32> {
+        let me = std::process::id();
+        let Ok(entries) = std::fs::read_dir(Self::dir()) else {
+            return Vec::new();
+        };
+        let old = std::time::Duration::from_secs(2 * 24 * 3600);
+        entries
+            .flatten()
+            .filter_map(|entry| {
+                let fresh = entry
+                    .metadata()
+                    .and_then(|m| m.modified())
+                    .ok()
+                    .and_then(|t| t.elapsed().ok())
+                    .is_some_and(|age| age < old);
+                if !fresh {
+                    let _ = std::fs::remove_file(entry.path());
+                    return None;
+                }
+                entry.file_name().to_str()?.parse::<u32>().ok()
+            })
+            .filter(|pid| *pid != me)
+            .collect()
+    }
+}
+
+impl Drop for CliMark {
+    fn drop(&mut self) {
+        if let Some(path) = &self.0 {
+            let _ = std::fs::remove_file(path);
+        }
+    }
+}
+
 fn run(parsed: Parsed) -> i32 {
     let json = parsed.json;
     if parsed.cmd.harness() && !on(&settings_json(), "harness_on") {
@@ -596,8 +915,12 @@ fn run(parsed: Parsed) -> i32 {
             json,
         );
     }
+    // Marks this process as a command-line run while it lasts, so that another command
+    // (`mp join` while `mp host` runs) does not take it for a window.
+    let _mark = CliMark::new();
     if parsed.cmd.changes() {
-        let other = match crate::platform::other_launcher_running(std::process::id()) {
+        let skip = CliMark::others();
+        let other = match crate::platform::other_launcher_running(std::process::id(), &skip) {
             Ok(other) => other,
             Err(error) => return fail(FAILURE, &error, json),
         };
@@ -656,6 +979,9 @@ fn run(parsed: Parsed) -> i32 {
 fn with_app(cmd: Cmd, json: bool) -> i32 {
     let mut app = new_app();
     let private = app.private_text();
+    if is_mp(&cmd) && app.mp_streamer() {
+        MASK.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
     match cmd {
         Cmd::Status => {
             let s = settings_json();
@@ -927,7 +1253,884 @@ fn with_app(cmd: Cmd, json: bool) -> i32 {
                 Err(error) => fail(FAILURE, &crate::report::scrub(&error, &private), json),
             }
         }
+        Cmd::Find { folder } => run_find(&mut app, &folder, json, &private),
+        Cmd::Adopt { folder, repo } => run_adopt(&mut app, &folder, &repo, json, &private),
+        Cmd::Mp => run_mp_view(&mut app, json, &private),
+        Cmd::MpServers { again } => run_mp_servers(&mut app, again, json, &private),
+        Cmd::MpChecks { build } => run_mp_checks(&mut app, build, json, &private),
+        Cmd::MpBuild { repo } => run_mp_build(&mut app, &repo, json, &private),
+        Cmd::MpInstall { id } => run_mp_install(&mut app, &id, json, &private),
+        Cmd::MpFirewall { id } => run_mp_firewall(&mut app, &id, json, &private),
+        Cmd::MpHost { id, minutes } => run_mp_host(&mut app, &id, minutes, json, &private),
+        Cmd::MpJoin {
+            id,
+            address,
+            build,
+            dry_run,
+        } => run_mp_join(&mut app, &id, &address, build, dry_run, json, &private),
         Cmd::Help | Cmd::Version | Cmd::Settings => OK,
+    }
+}
+
+/// The `mp` commands, whose output streamer mode masks.
+fn is_mp(cmd: &Cmd) -> bool {
+    matches!(
+        cmd,
+        Cmd::Mp
+            | Cmd::MpServers { .. }
+            | Cmd::MpChecks { .. }
+            | Cmd::MpBuild { .. }
+            | Cmd::MpInstall { .. }
+            | Cmd::MpFirewall { .. }
+            | Cmd::MpHost { .. }
+            | Cmd::MpJoin { .. }
+    )
+}
+
+fn str_of(v: &Value) -> &str {
+    v.as_str().unwrap_or_default()
+}
+
+/// The launcher's answer to an action, or the failure to print.
+fn act_value(app: &mut App, action: Action, private: &[String]) -> Result<Value, String> {
+    match app.act(action) {
+        Ok(Outcome::Value(v)) => Ok(v),
+        Ok(_) => Ok(Value::Null),
+        Err(error) => Err(crate::report::scrub(&error, private)),
+    }
+}
+
+fn run_find(app: &mut App, folder: &str, json: bool, private: &[String]) -> i32 {
+    wait_snapshot(app, false);
+    let found = match act_value(
+        app,
+        Action::FindBuilds {
+            folder: folder.to_string(),
+        },
+        private,
+    ) {
+        Ok(found) => found,
+        Err(error) => return fail(FAILURE, &error, json),
+    };
+    let rows: Vec<Value> = found
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|f| {
+            json!({
+                "folder": f["folder"],
+                "repo": f["repo"],
+                "name": f["name"],
+                "kind": if f["checkout"] == true { "checkout" } else { "program" },
+                "how": f["how"],
+                "program": f["program"],
+                "skip": f["skip"],
+            })
+        })
+        .collect();
+    let mut lines = vec![if rows.is_empty() {
+        format!("No build of a listed project in {folder}.")
+    } else {
+        format!("Builds in {folder}:")
+    }];
+    for r in &rows {
+        let skip = if r["skip"].is_null() {
+            String::new()
+        } else {
+            format!("  (skipped: {})", r["skip"].to_string().trim_matches('"'))
+        };
+        lines.push(format!(
+            "  {:<36} {:<8} {}{skip}",
+            str_of(&r["repo"]),
+            str_of(&r["kind"]),
+            r["program"].as_str().unwrap_or("no program built"),
+        ));
+        lines.push(format!("    in {}", str_of(&r["folder"])));
+    }
+    out(
+        json,
+        json!({ "ok": true, "folder": folder, "found": rows }),
+        lines,
+        private,
+    );
+    OK
+}
+
+fn run_adopt(app: &mut App, folder: &str, repo: &str, json: bool, private: &[String]) -> i32 {
+    wait_snapshot(app, false);
+    let found = match act_value(
+        app,
+        Action::FindBuilds {
+            folder: folder.to_string(),
+        },
+        private,
+    ) {
+        Ok(found) => found,
+        Err(error) => return fail(FAILURE, &error, json),
+    };
+    let Some(pick) = found
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|f| str_of(&f["repo"]).eq_ignore_ascii_case(repo))
+        .cloned()
+    else {
+        return fail(
+            FAILURE,
+            &format!("No build of {repo} in that folder. Run: VILauncher cli find <folder>"),
+            json,
+        );
+    };
+    // The window's confirmed pick: the found build's own folder and project.
+    let action: Action = match serde_json::from_value(json!({
+        "type": "adopt_builds",
+        "builds": [{ "folder": pick["folder"], "repo": pick["repo"] }],
+    })) {
+        Ok(action) => action,
+        Err(error) => return fail(FAILURE, &error.to_string(), json),
+    };
+    let adopted = match act_value(app, action, private) {
+        Ok(adopted) => adopted,
+        Err(error) => return fail(FAILURE, &error, json),
+    };
+    let _ = app.snapshot();
+    crate::settings_store::save(&app.saved, &mut String::new());
+    let error = adopted[0]["error"].as_str().map(str::to_owned);
+    if let Some(error) = error {
+        return fail(FAILURE, &crate::report::scrub(&error, private), json);
+    }
+    let repo = str_of(&pick["repo"]).to_string();
+    let kind = if pick["checkout"] == true {
+        "linked in place"
+    } else {
+        "plays where it is"
+    };
+    out(
+        json,
+        json!({ "ok": true, "repo": repo, "folder": pick["folder"], "checkout": pick["checkout"], "program": pick["program"] }),
+        vec![format!(
+            "{repo} is taken in ({kind}): {}",
+            str_of(&pick["folder"])
+        )],
+        private,
+    );
+    OK
+}
+
+fn run_mp_view(app: &mut App, json: bool, private: &[String]) -> i32 {
+    wait_snapshot(app, false);
+    let mut view = match act_value(app, Action::Mp, private) {
+        Ok(view) => view,
+        Err(error) => return fail(FAILURE, &error, json),
+    };
+    // The newest release tags come in the background: up to 8 s for them.
+    let waiting = |view: &Value| {
+        view["projects"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .any(|p| !p["repo"].is_null() && p["latest"].is_null())
+    };
+    for _ in 0..16 {
+        if !waiting(&view) {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(500));
+        match act_value(app, Action::Mp, private) {
+            Ok(again) => view = again,
+            Err(_) => break,
+        }
+    }
+    let projects: Vec<Value> = view["projects"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|p| {
+            json!({
+                "id": p["id"],
+                "name": p["name"],
+                "how": p["how"],
+                "auto": p["auto"],
+                "installed": p["installed"],
+                "latest": p["latest"],
+                "update": p["update"],
+                "job": p["job"],
+                "builds": p["builds"].as_array().into_iter().flatten().map(|b| b["repo"].clone()).collect::<Vec<_>>(),
+                "server": p["server"],
+            })
+        })
+        .collect();
+    let mut lines = vec![format!(
+        "Multiplayer (catalog checked {}), chosen build: {}",
+        str_of(&view["checked"]),
+        view["setup"]["build"].as_str().unwrap_or("none")
+    )];
+    lines.push(format!(
+        "  {:<32} {:<9} {:<10} {:<14} {:<14} builds",
+        "project", "how", "auto", "installed", "latest"
+    ));
+    for p in &projects {
+        let builds: Vec<&str> = p["builds"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .collect();
+        lines.push(format!(
+            "  {:<32} {:<9} {:<10} {:<14} {:<14} {}",
+            str_of(&p["id"]),
+            str_of(&p["how"]),
+            str_of(&p["auto"]),
+            p["installed"].as_str().unwrap_or("-"),
+            p["latest"].as_str().unwrap_or("-"),
+            if builds.is_empty() {
+                "-".to_string()
+            } else {
+                builds.join(", ")
+            }
+        ));
+    }
+    let hosting = view["hosting"].clone();
+    for h in hosting.as_array().into_iter().flatten() {
+        lines.push(format!("Hosting: {} for {} s", str_of(&h["name"]), h["up"]));
+    }
+    let clashes = view["clashes"].clone();
+    for c in clashes.as_array().into_iter().flatten() {
+        let names: Vec<&str> = c["projects"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .collect();
+        lines.push(format!(
+            "Clash in {}: {}",
+            str_of(&c["name"]),
+            names.join(", ")
+        ));
+    }
+    out(
+        json,
+        json!({
+            "ok": true,
+            "checked": view["checked"],
+            "build": view["setup"]["build"],
+            "projects": projects,
+            "hosting": hosting,
+            "clashes": clashes,
+        }),
+        lines,
+        private,
+    );
+    OK
+}
+
+fn run_mp_servers(app: &mut App, again: bool, json: bool, private: &[String]) -> i32 {
+    wait_snapshot(app, false);
+    let found = match act_value(app, Action::MpServers { again }, private) {
+        Ok(found) => found,
+        Err(error) => return fail(FAILURE, &error, json),
+    };
+    let lists: Vec<Value> = found["lists"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|l| json!({ "project": l["project"], "name": l["name"], "ok": l["ok"], "count": l["count"], "error": l["error"] }))
+        .collect();
+    // No player names: the lists have none, and only these fields are printed.
+    let servers: Vec<Value> = found["servers"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|s| {
+            json!({
+                "name": s["name"],
+                "project": s["project"],
+                "address": s["address"],
+                "players": s["players"],
+                "max_players": s["max_players"],
+                "playable": s["playable"],
+                "join_link": !s["join_link"].is_null(),
+            })
+        })
+        .collect();
+    let mut lines = vec!["Lists:".to_string()];
+    for l in &lists {
+        lines.push(format!(
+            "  {:<28} {:>5}  {}",
+            str_of(&l["project"]),
+            l["count"],
+            if l["ok"] == true {
+                "ok".to_string()
+            } else {
+                format!("error: {}", l["error"].as_str().unwrap_or("unknown"))
+            }
+        ));
+    }
+    lines.push(format!("Servers ({}):", servers.len()));
+    for s in &servers {
+        let max = s["max_players"]
+            .as_u64()
+            .map(|m| m.to_string())
+            .unwrap_or_else(|| "?".into());
+        lines.push(format!(
+            "  {:<24} {:>4}/{:<4} {:<8} {:<9} {}",
+            str_of(&s["project"]),
+            s["players"],
+            max,
+            if s["playable"] == true {
+                "playable"
+            } else {
+                "-"
+            },
+            if s["join_link"] == true {
+                "link"
+            } else {
+                "no link"
+            },
+            str_of(&s["name"])
+        ));
+    }
+    out(
+        json,
+        json!({ "ok": true, "read_at": found["read_at"], "lists": lists, "servers": servers }),
+        lines,
+        private,
+    );
+    OK
+}
+
+/// The Multiplayer context, with `build` (a repo) as the chosen build when given.
+fn mp_context_for(
+    app: &App,
+    build: Option<String>,
+) -> Result<crate::multiplayer::online::Context, String> {
+    let mut ctx = app.mp_context();
+    if let Some(repo) = build {
+        let Some(b) = ctx
+            .builds
+            .iter()
+            .find(|b| b.repo.eq_ignore_ascii_case(&repo))
+        else {
+            return Err(format!("{repo} is not an installed build."));
+        };
+        ctx.chosen = Some(b.repo.clone());
+    }
+    Ok(ctx)
+}
+
+fn check_rows(checks: &[crate::multiplayer::online::Check]) -> (Vec<Value>, Vec<String>) {
+    let rows: Vec<Value> = checks
+        .iter()
+        .map(|c| {
+            let v = serde_json::to_value(c).unwrap_or(Value::Null);
+            json!({
+                "id": v["id"],
+                "state": v["state"],
+                "line": v["line"],
+                "fix": v["fix"]["kind"],
+            })
+        })
+        .collect();
+    let lines = rows
+        .iter()
+        .map(|r| {
+            let fix = r["fix"]
+                .as_str()
+                .map(|f| format!("  [fix: {f}]"))
+                .unwrap_or_default();
+            format!(
+                "  {:<15} {:<8} {}{fix}",
+                str_of(&r["id"]),
+                str_of(&r["state"]),
+                str_of(&r["line"])
+            )
+        })
+        .collect();
+    (rows, lines)
+}
+
+fn run_mp_checks(app: &mut App, build: Option<String>, json: bool, private: &[String]) -> i32 {
+    use crate::multiplayer::online::{self, CheckId, State};
+    wait_snapshot(app, false);
+    let ctx = match mp_context_for(app, build) {
+        Ok(ctx) => ctx,
+        Err(error) => return fail(FAILURE, &error, json),
+    };
+    online::check_start(&ctx, true, std::sync::Arc::new(|| {}));
+    let net = [CheckId::Internet, CheckId::GithubLimit, CheckId::Lists];
+    let mut setup = online::setup_view(&ctx);
+    for _ in 0..160 {
+        if !setup
+            .checks
+            .iter()
+            .any(|c| net.contains(&c.id) && c.state == State::Running)
+        {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(250));
+        setup = online::setup_view(&ctx);
+    }
+    let (rows, mut lines) = check_rows(&setup.checks);
+    lines.insert(
+        0,
+        format!(
+            "Setup checks for {}:",
+            setup.build.as_deref().unwrap_or("no build")
+        ),
+    );
+    out(
+        json,
+        json!({ "ok": true, "build": setup.build, "checks": rows }),
+        lines,
+        private,
+    );
+    OK
+}
+
+fn notice_refused(app: &mut App, json: bool) -> Option<i32> {
+    let snap = wait_snapshot(app, false);
+    (snap["notice_accepted"] != true).then(|| {
+        fail(
+            REFUSED,
+            "The legal notice was not accepted yet. Open VILauncher once and accept it.",
+            json,
+        )
+    })
+}
+
+fn run_mp_build(app: &mut App, repo: &str, json: bool, private: &[String]) -> i32 {
+    if let Some(code) = notice_refused(app, json) {
+        return code;
+    }
+    let ctx = match mp_context_for(app, Some(repo.to_string())) {
+        Ok(ctx) => ctx,
+        Err(error) => return fail(REFUSED, &error, json),
+    };
+    let repo = ctx.chosen.unwrap_or_default();
+    if let Err(error) = act_value(app, Action::MpSetupBuild { repo: repo.clone() }, private) {
+        return fail(FAILURE, &error, json);
+    }
+    crate::settings_store::save(&app.saved, &mut String::new());
+    out(
+        json,
+        json!({ "ok": true, "build": repo }),
+        vec![format!("{repo} is now the build to play online with.")],
+        private,
+    );
+    OK
+}
+
+fn run_mp_firewall(app: &mut App, id: &str, json: bool, private: &[String]) -> i32 {
+    if let Some(code) = notice_refused(app, json) {
+        return code;
+    }
+    let fix = crate::multiplayer::online::Fix::Firewall {
+        project: id.to_string(),
+    };
+    if let Err(error) = act_value(app, Action::MpFix { fix }, private) {
+        return fail(FAILURE, &error, json);
+    }
+    out(
+        json,
+        json!({ "ok": true, "project": id }),
+        vec![format!(
+            "Windows Firewall now lets {id}'s server in on home networks only. `mp checks` shows it."
+        )],
+        private,
+    );
+    OK
+}
+
+/// Follows the project's job until it ends, printing its progress. Its error when it failed.
+fn wait_mp_job(id: &str, json: bool, log: &mut Vec<String>) -> Result<(), String> {
+    use crate::multiplayer::Job;
+    let mut shown = String::new();
+    loop {
+        let line = match crate::multiplayer::job_state(id) {
+            Job::Idle => return Ok(()),
+            Job::Failed { error } => return Err(error),
+            Job::Working { what, done } => {
+                let what = serde_json::to_value(what).unwrap_or(Value::Null);
+                match done {
+                    // Steps of 5 %, not every byte.
+                    Some(d) => format!(
+                        "{} {:>3} %",
+                        str_of(&what),
+                        ((d * 20.0).floor() * 5.0) as u32
+                    ),
+                    None => format!("{} ...", str_of(&what)),
+                }
+            }
+        };
+        if line != shown {
+            if !json {
+                println!("{line}");
+                let _ = std::io::stdout().flush();
+            }
+            log.push(line.clone());
+            shown = line;
+        }
+        std::thread::sleep(Duration::from_millis(250));
+    }
+}
+
+fn run_mp_install(app: &mut App, id: &str, json: bool, private: &[String]) -> i32 {
+    if let Some(code) = notice_refused(app, json) {
+        return code;
+    }
+    if let Err(error) = act_value(app, Action::MpInstall { id: id.to_string() }, private) {
+        return fail(FAILURE, &error, json);
+    }
+    let mut log = Vec::new();
+    if let Err(error) = wait_mp_job(id, json, &mut log) {
+        return fail(FAILURE, &scrub_out(&error, private), json);
+    }
+    let view = act_value(app, Action::Mp, private).unwrap_or(Value::Null);
+    let tag = view["projects"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|p| p["id"] == id)
+        .map(|p| p["installed"].clone())
+        .unwrap_or(Value::Null);
+    out(
+        json,
+        json!({ "ok": true, "project": id, "installed": tag, "progress": log }),
+        vec![format!(
+            "{id} {} is installed.",
+            tag.as_str().unwrap_or("(unknown version)")
+        )],
+        private,
+    );
+    OK
+}
+
+/// Prints the lines added to `file` since `from` (its length before); the new length.
+fn tail_new(file: &Path, from: u64, json: bool, log: &mut Vec<String>, private: &[String]) -> u64 {
+    use std::io::{Read, Seek, SeekFrom};
+    let Ok(mut f) = std::fs::File::open(file) else {
+        return from;
+    };
+    let len = f.metadata().map(|m| m.len()).unwrap_or(0);
+    // A new file (the server started again): from its start.
+    let from = if len < from { 0 } else { from };
+    if len == from || f.seek(SeekFrom::Start(from)).is_err() {
+        return from;
+    }
+    let mut bytes = Vec::new();
+    let _ = f.take(len - from).read_to_end(&mut bytes);
+    // Only whole lines; the rest is read next time.
+    let Some(end) = bytes.iter().rposition(|b| *b == b'\n') else {
+        return from;
+    };
+    for line in String::from_utf8_lossy(&bytes[..=end]).lines() {
+        let line = scrub_out(line.trim_end_matches('\r'), private);
+        if !json {
+            println!("{line}");
+        }
+        log.push(line);
+    }
+    let _ = std::io::stdout().flush();
+    from + end as u64 + 1
+}
+
+fn run_mp_host(app: &mut App, id: &str, minutes: u32, json: bool, private: &[String]) -> i32 {
+    use crate::multiplayer as mp;
+    if let Some(code) = notice_refused(app, json) {
+        return code;
+    }
+    let ws = crate::launcher::workspace();
+    let Ok(e) = mp::entry(id) else {
+        return fail(USAGE, &format!("no multiplayer project {id}"), json);
+    };
+    let Some(spec) = mp::server_here(e) else {
+        return fail(
+            FAILURE,
+            &format!("{} has no server for this system.", e.name),
+            json,
+        );
+    };
+    let mut log = Vec::new();
+    if mp::server_tag(e, &ws).is_none() {
+        if let Err(error) = act_value(app, Action::MpServerInstall { id: id.to_string() }, private)
+        {
+            let next = if spec.comes_with_client() {
+                format!(" Its server comes with the client: VILauncher cli mp install {id} --yes")
+            } else {
+                String::new()
+            };
+            return fail(FAILURE, &format!("{error}{next}"), json);
+        }
+        if let Err(error) = wait_mp_job(id, json, &mut log) {
+            return fail(FAILURE, &scrub_out(&error, private), json);
+        }
+    }
+    // From here Ctrl-C and a closing terminal stop the server before the command line ends.
+    crate::platform::catch_interrupt();
+    if let Err(error) = act_value(
+        app,
+        Action::MpServer {
+            id: id.to_string(),
+            on: true,
+        },
+        private,
+    ) {
+        return fail(FAILURE, &error, json);
+    }
+    let file = mp::server_log(&ws, id);
+    let ports: Vec<String> = spec
+        .ports
+        .iter()
+        .map(|p| format!("{} {}", p.proto.to_ascii_uppercase(), p.port))
+        .collect();
+    let started = vec![
+        format!("{} server started on {}.", e.name, ports.join(", ")),
+        format!("Log: {}", file.display()),
+        format!("Stops in {minutes} minute(s), when it exits, or on Ctrl-C."),
+    ];
+    if !json {
+        for line in &started {
+            println!("{}", scrub_out(line, private));
+        }
+    }
+    let until = std::time::Instant::now() + Duration::from_secs(u64::from(minutes) * 60);
+    let mut from = 0;
+    let why = loop {
+        from = tail_new(&file, from, json, &mut log, private);
+        if !mp::server_running(id) {
+            break "exited";
+        }
+        if crate::platform::interrupted() {
+            break "interrupted";
+        }
+        if std::time::Instant::now() >= until {
+            break "time";
+        }
+        std::thread::sleep(Duration::from_millis(500));
+    };
+    mp::server_stop_wait(id, Duration::from_secs(8));
+    tail_new(&file, from, json, &mut log, private);
+    let end = match why {
+        "exited" => format!("The {} server exited by itself.", e.name),
+        "interrupted" => format!("Stopped the {} server (interrupted).", e.name),
+        _ => format!("Stopped the {} server after {minutes} minute(s).", e.name),
+    };
+    let ok = why != "exited";
+    if json {
+        let keep = log.len().saturating_sub(400);
+        out(
+            true,
+            json!({
+                "ok": ok,
+                "project": id,
+                "ports": spec.ports,
+                "log_file": file.display().to_string(),
+                "ended": why,
+                "log": &log[keep..],
+            }),
+            Vec::new(),
+            private,
+        );
+    } else {
+        println!("{}", scrub_out(&end, private));
+    }
+    if ok {
+        OK
+    } else {
+        FAILURE
+    }
+}
+
+fn command_line(command: &[String]) -> String {
+    command
+        .iter()
+        .map(|a| {
+            if a.contains(' ') {
+                format!("\"{a}\"")
+            } else {
+                a.clone()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+fn run_mp_join(
+    app: &mut App,
+    id: &str,
+    address: &str,
+    build: Option<String>,
+    dry_run: bool,
+    json: bool,
+    private: &[String],
+) -> i32 {
+    use crate::multiplayer::online::{self, JoinState};
+    if !dry_run {
+        if let Some(code) = notice_refused(app, json) {
+            return code;
+        }
+    } else {
+        wait_snapshot(app, false);
+    }
+    let ctx = match mp_context_for(app, build) {
+        Ok(ctx) => ctx,
+        Err(error) => return fail(FAILURE, &error, json),
+    };
+    if dry_run {
+        let dry = match online::join_dry_run(&ctx, id, Some(address.to_string())) {
+            Ok(dry) => dry,
+            Err(error) => return fail(FAILURE, &error, json),
+        };
+        let (rows, steps) = check_rows(&dry.steps);
+        let mut lines = vec![format!(
+            "Dry run: join {} on {} with {} (nothing runs)",
+            dry.project,
+            address,
+            dry.build.as_deref().unwrap_or("no build")
+        )];
+        lines.extend(steps);
+        if dry.install {
+            lines.push("Would download and install the client first.".into());
+        }
+        if !dry.privacy.is_empty() {
+            lines.push("Privacy:".into());
+            lines.extend(dry.privacy.iter().map(|l| format!("  {l}")));
+        }
+        if !dry.env.is_empty() {
+            lines.push("Would set on the client:".into());
+            lines.extend(dry.env.iter().map(|l| format!("  {l}")));
+        }
+        if !dry.files.is_empty() {
+            lines.push("Would write in the client's own settings:".into());
+            lines.extend(dry.files.iter().map(|l| format!("  {l}")));
+        }
+        lines.push("Would run:".into());
+        lines.extend(
+            dry.commands
+                .iter()
+                .map(|c| format!("  {}", command_line(c))),
+        );
+        if let Some(hint) = &dry.hint {
+            lines.push(format!("Then: {hint}"));
+        }
+        out(
+            json,
+            json!({
+                "ok": dry.ok,
+                "dry_run": true,
+                "project": dry.project,
+                "address": dry.address,
+                "build": dry.build,
+                "steps": rows,
+                "install": dry.install,
+                "commands": dry.commands,
+                "hint": dry.hint,
+                "name": dry.name,
+                "privacy": dry.privacy,
+                "env": dry.env,
+                "files": dry.files,
+            }),
+            lines,
+            private,
+        );
+        return if dry.ok { OK } else { FAILURE };
+    }
+    if let Err(error) = online::join_start(
+        ctx,
+        id,
+        Some(address.to_string()),
+        None,
+        std::sync::Arc::new(|| {}),
+    ) {
+        return fail(FAILURE, &scrub_out(&error, private), json);
+    }
+    let mut log: Vec<String> = Vec::new();
+    let say = |line: String, log: &mut Vec<String>| {
+        let line = scrub_out(&line, private);
+        if !json {
+            println!("{line}");
+            let _ = std::io::stdout().flush();
+        }
+        log.push(line);
+    };
+    let mut shown: Vec<(String, String, String)> = Vec::new();
+    let mut hint_shown = false;
+    let mut waiting_shown = false;
+    let view = loop {
+        let Some(view) = online::join_view() else {
+            return fail(FAILURE, "The join was closed.", json);
+        };
+        let (rows, _) = check_rows(&view.steps);
+        for r in rows {
+            let key = (
+                str_of(&r["id"]).to_string(),
+                str_of(&r["state"]).to_string(),
+                str_of(&r["line"]).to_string(),
+            );
+            if !shown.contains(&key) {
+                let fix = r["fix"]
+                    .as_str()
+                    .map(|f| format!("  [fix: {f}]"))
+                    .unwrap_or_default();
+                say(
+                    format!("{:<15} {:<8} {}{fix}", key.0, key.1, key.2),
+                    &mut log,
+                );
+                shown.push(key);
+            }
+        }
+        if let (Some(hint), false) = (&view.hint, hint_shown) {
+            say(format!("Hint: {hint}"), &mut log);
+            hint_shown = true;
+        }
+        match view.state {
+            JoinState::Working => {}
+            JoinState::WaitingGame => {
+                if !waiting_shown {
+                    say(
+                        "The game is starting: waiting for it to close (Ctrl-C leaves it running)."
+                            .into(),
+                        &mut log,
+                    );
+                    waiting_shown = true;
+                }
+            }
+            JoinState::Done | JoinState::Failed => break view,
+        }
+        std::thread::sleep(Duration::from_millis(500));
+    };
+    let failed = view.state == JoinState::Failed;
+    match &view.problem {
+        Some(p) => say(
+            format!(
+                "Problem: {} {}",
+                p.code,
+                p.line.as_deref().unwrap_or_default()
+            ),
+            &mut log,
+        ),
+        None if failed => say("Failed (see the steps above).".into(), &mut log),
+        None => say("done".into(), &mut log),
+    }
+    if json {
+        let mut data = json!({
+            "ok": !failed,
+            "project": id,
+            "address": address,
+            "state": view.state,
+            "steps": check_rows(&view.steps).0,
+            "hint": view.hint,
+            "problem": view.problem,
+            "log": log,
+        });
+        scrub_value(&mut data, private);
+        out(true, data, Vec::new(), private);
+    }
+    online::join_close();
+    if failed {
+        FAILURE
+    } else {
+        OK
     }
 }
 
@@ -1382,6 +2585,198 @@ mod tests {
             PlayNext::Refuse(_)
         ));
         assert!(matches!(play_next(&Value::Null), PlayNext::Refuse(_)));
+    }
+
+    #[test]
+    fn parses_find_and_adopt() {
+        assert_eq!(
+            cmd("find D:\\Downloads\\vodka --json"),
+            Cmd::Find {
+                folder: "D:\\Downloads\\vodka".into()
+            }
+        );
+        assert!(!cmd("find x").changes());
+        let adopt = cmd("adopt D:\\x --repo skuza-oss/vodka --yes");
+        assert_eq!(
+            adopt,
+            Cmd::Adopt {
+                folder: "D:\\x".into(),
+                repo: "skuza-oss/vodka".into()
+            }
+        );
+        assert!(adopt.changes());
+        // Without --yes: refused, with what it would do.
+        match parse(&args("adopt D:\\x --repo skuza-oss/vodka")) {
+            Err(ParseError::Refused(text)) => {
+                assert!(text.contains("skuza-oss/vodka") && text.contains("--yes"))
+            }
+            other => panic!("{other:?}"),
+        }
+        for line in [
+            "find",
+            "find a b",
+            "adopt D:\\x --yes",
+            "adopt --repo a/b --yes",
+            "adopt D:\\x --repo",
+            "find x --repo a/b",
+            "find x --yes",
+            "status --repo a/b",
+        ] {
+            assert!(
+                matches!(parse(&args(line)), Err(ParseError::Usage(_))),
+                "{line}"
+            );
+        }
+    }
+
+    #[test]
+    fn parses_mp_read_only_commands() {
+        assert_eq!(cmd("mp"), Cmd::Mp);
+        assert_eq!(cmd("mp --json"), Cmd::Mp);
+        assert_eq!(cmd("mp servers"), Cmd::MpServers { again: false });
+        assert_eq!(cmd("mp servers --again"), Cmd::MpServers { again: true });
+        assert_eq!(cmd("mp checks"), Cmd::MpChecks { build: None });
+        assert_eq!(
+            cmd("mp checks --build skuza-oss/vodka"),
+            Cmd::MpChecks {
+                build: Some("skuza-oss/vodka".into())
+            }
+        );
+        let dry = cmd("mp join vi-mp.vi-mp 127.0.0.1:7788 --dry-run --build skuza-oss/vodka");
+        assert_eq!(
+            dry,
+            Cmd::MpJoin {
+                id: "vi-mp.vi-mp".into(),
+                address: "127.0.0.1:7788".into(),
+                build: Some("skuza-oss/vodka".into()),
+                dry_run: true
+            }
+        );
+        // A dry run changes nothing: no --yes, no gate.
+        for c in [&dry, &Cmd::Mp, &cmd("mp servers"), &cmd("mp checks")] {
+            assert!(!c.changes(), "{c:?}");
+        }
+    }
+
+    #[test]
+    fn parses_mp_firewall() {
+        assert_eq!(
+            cmd("mp firewall vi-mp.vi-mp --yes"),
+            Cmd::MpFirewall {
+                id: "vi-mp.vi-mp".into()
+            }
+        );
+        assert!(Cmd::MpFirewall { id: "x".into() }.changes());
+    }
+
+    #[test]
+    fn parses_mp_changing_commands() {
+        assert_eq!(
+            cmd("mp build skuza-oss/vodka --yes"),
+            Cmd::MpBuild {
+                repo: "skuza-oss/vodka".into()
+            }
+        );
+        assert_eq!(
+            cmd("mp install vi-mp.vi-mp --yes"),
+            Cmd::MpInstall {
+                id: "vi-mp.vi-mp".into()
+            }
+        );
+        assert_eq!(
+            cmd("mp host vi-mp.vi-mp --yes"),
+            Cmd::MpHost {
+                id: "vi-mp.vi-mp".into(),
+                minutes: 60
+            }
+        );
+        assert_eq!(
+            cmd("mp host vi-mp.vi-mp --minutes 5 --yes"),
+            Cmd::MpHost {
+                id: "vi-mp.vi-mp".into(),
+                minutes: 5
+            }
+        );
+        let join = cmd("mp join vi-mp.vi-mp example.org:7788 --yes");
+        assert_eq!(
+            join,
+            Cmd::MpJoin {
+                id: "vi-mp.vi-mp".into(),
+                address: "example.org:7788".into(),
+                build: None,
+                dry_run: false
+            }
+        );
+        for line in [
+            "mp build a/b --yes",
+            "mp install vi-mp.vi-mp --yes",
+            "mp host vi-mp.vi-mp --yes",
+            "mp join vi-mp.vi-mp 127.0.0.1:7788 --yes",
+        ] {
+            assert!(cmd(line).changes(), "{line}");
+        }
+        // Without --yes: refused (exit 1), saying what it would do.
+        for line in [
+            "mp build a/b",
+            "mp install vi-mp.vi-mp",
+            "mp host vi-mp.vi-mp --minutes 2",
+            "mp join vi-mp.vi-mp 127.0.0.1:7788",
+        ] {
+            match parse(&args(line)) {
+                Err(ParseError::Refused(text)) => assert!(text.contains("--yes"), "{line}"),
+                other => panic!("{line}: {other:?}"),
+            }
+        }
+    }
+
+    #[test]
+    fn mp_usage_errors() {
+        for line in [
+            "mp nope",
+            "mp servers extra",
+            "mp checks a/b",
+            "mp build",
+            "mp install",
+            "mp install nobody.nothing --yes",
+            "mp host vi-mp.vi-mp --minutes 0 --yes",
+            "mp host vi-mp.vi-mp --minutes x --yes",
+            "mp join vi-mp.vi-mp --yes",
+            "mp join vi-mp.vi-mp not-an-address --yes",
+            "mp join vi-mp.vi-mp 127.0.0.1:0 --dry-run",
+            "mp join nobody.nothing 127.0.0.1:7788 --dry-run",
+            "mp servers --build a/b",
+            "mp servers --dry-run",
+            "mp checks --again",
+            "mp checks --yes",
+            "mp install vi-mp.vi-mp --minutes 3 --yes",
+            "mp build --build a/b --yes",
+            "status --again",
+            "status --dry-run",
+            "projects --yes",
+            "harness a/b --yes",
+        ] {
+            assert!(
+                matches!(parse(&args(line)), Err(ParseError::Usage(_))),
+                "{line}"
+            );
+        }
+    }
+
+    #[test]
+    fn help_lists_the_new_commands() {
+        for word in [
+            "find <folder>",
+            "adopt <folder> --repo",
+            "mp servers",
+            "mp checks",
+            "mp build",
+            "mp install",
+            "mp host",
+            "mp join",
+            "--dry-run",
+        ] {
+            assert!(HELP.contains(word), "{word}");
+        }
     }
 
     #[test]

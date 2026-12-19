@@ -35,6 +35,39 @@ pub(super) fn hide_window(c: &mut Command) {
     c.creation_flags(CREATE_NO_WINDOW);
 }
 
+/// A program of the command line's that must outlive it: no console of the terminal's (so
+/// neither Ctrl-C nor a closing terminal reaches it), in its own process group.
+pub(super) fn detach_console(c: &mut Command) {
+    use std::os::windows::process::CommandExt;
+    const DETACHED_PROCESS: u32 = 0x0000_0008;
+    const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
+    c.creation_flags(DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP);
+}
+
+/// Ctrl-C, Ctrl-Break and a closing console set the interrupted flag instead of ending the
+/// process. For a closing console Windows ends the process once the handler returns: it waits
+/// a few seconds so the command line can stop its server first.
+pub(super) fn catch_interrupt() {
+    use windows_sys::Win32::Foundation::{BOOL, TRUE};
+    use windows_sys::Win32::System::Console::{
+        SetConsoleCtrlHandler, CTRL_CLOSE_EVENT, CTRL_LOGOFF_EVENT, CTRL_SHUTDOWN_EVENT,
+    };
+    unsafe extern "system" fn on_ctrl(kind: u32) -> BOOL {
+        super::INTERRUPTED.store(true, std::sync::atomic::Ordering::Relaxed);
+        if matches!(
+            kind,
+            CTRL_CLOSE_EVENT | CTRL_LOGOFF_EVENT | CTRL_SHUTDOWN_EVENT
+        ) {
+            std::thread::sleep(std::time::Duration::from_secs(4));
+        }
+        TRUE
+    }
+    // SAFETY: registers a handler that stores to an atomic and sleeps.
+    unsafe {
+        SetConsoleCtrlHandler(Some(on_ctrl), TRUE);
+    }
+}
+
 /// Opens a web link in the default browser with ShellExecuteExW, the way the shell opens one.
 /// `explorer.exe <link>` took a link it could not read as one (a long one, say) for a folder
 /// and opened Documents (issue #104). The call runs on its own thread, set up for COM as
@@ -336,7 +369,7 @@ pub(super) fn stop_program(pid: u32) {
 }
 
 /// Whether a VILauncher other than `me` runs, from tasklist's CSV output.
-pub(super) fn other_launcher_running(me: u32) -> Result<bool, String> {
+pub(super) fn other_launcher_running(me: u32, skip: &[u32]) -> Result<bool, String> {
     let mut command = Command::new("tasklist");
     command.args(["/FI", "IMAGENAME eq VILauncher.exe", "/FO", "CSV", "/NH"]);
     hide_window(&mut command);
@@ -352,7 +385,7 @@ pub(super) fn other_launcher_running(me: u32) -> Result<bool, String> {
         .lines()
         .filter_map(|line| line.split(',').nth(1))
         .filter_map(|pid| pid.trim().trim_matches('"').parse::<u32>().ok())
-        .any(|pid| pid != me))
+        .any(|pid| pid != me && !skip.contains(&pid)))
 }
 
 /// The command line (cli.rs): the release build is a GUI-subsystem program, so a terminal that

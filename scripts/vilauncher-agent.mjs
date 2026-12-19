@@ -36,6 +36,9 @@
 //   mod-log <repo> <id>                 a Keystone mod's log
 //   mod-fix <repo> <id> --yes           puts a set-aside mod back once its checks pass (keystone fix;
 //                                       agent access on, --yes)
+//   mp                                  the Multiplayer tab's projects: what each runs on, the client and
+//                                       server the launcher installed (the newest release is the window's)
+//   mp-log <id>                         a multiplayer server's output (logs\mp-<id>-server.log)
 //   cli <args...>                       the launcher's own command line (VILauncher cli), passed through
 //   help                                this list and the safety rules
 //
@@ -834,6 +837,114 @@ async function cmdModFix(args, flags) {
   return { data: redactData({ ok: true, repo, id, fixed: answer.fixed === true }), lines: [`${id}: checks pass, it loads at the next start.`] };
 }
 
+// ---------- multiplayer ----------
+
+// A catalog id (author.name), checked before it becomes part of a path.
+const MP_ID = /^[a-z0-9-]+\.[a-z0-9-]+$/;
+
+// The Multiplayer list: beside this tool in the agent kit, else in this source checkout.
+async function mpCatalog() {
+  for (const file of [join(HERE, "multiplayer-catalog.json"), join(ROOT, "src-tauri", "multiplayer", "catalog.json")]) {
+    if (!(await isFile(file))) continue;
+    try {
+      const data = JSON.parse(await readFile(file, "utf8"));
+      if (Array.isArray(data?.projects)) return data;
+    } catch {}
+    throw failure("the Multiplayer list could not be read");
+  }
+  throw failure("the Multiplayer list was not found. Run this tool from the launcher's agent kit (Settings > Developer).");
+}
+
+// The tag in an installed.json the launcher wrote (multiplayer.rs), or null.
+async function mpRecord(dir) {
+  try {
+    const tag = JSON.parse(await readFile(join(dir, "installed.json"), "utf8"))?.tag;
+    return typeof tag === "string" && tag ? tag : null;
+  } catch {
+    return null;
+  }
+}
+
+// A Keystone client's mod folder: mods\<id> (on) or mods\.disabled\<id> (off), when its mod.json is this id's.
+async function mpModPlace(gameDir, id) {
+  if (!gameDir) return null;
+  for (const [dir, on] of [[join(gameDir, "mods", id), true], [join(gameDir, "mods", ".disabled", id), false]]) {
+    try {
+      const m = JSON.parse((await readFile(join(dir, "mod.json"), "utf8")).replace(/^\uFEFF/, ""));
+      if (m?.id === id) return { on, version: typeof m.version === "string" ? m.version : null };
+    } catch {}
+  }
+  return null;
+}
+
+const MP_OS = { win32: "windows", darwin: "macos", linux: "linux" }[process.platform];
+
+async function cmdMp() {
+  const catalog = await mpCatalog();
+  const folders = launcherFolders();
+  const settings = await loadSettings(folders);
+  const ws = workspaceOf(settings, folders);
+  const projects = [];
+  for (const p of catalog.projects) {
+    if (typeof p?.id !== "string" || !MP_ID.test(p.id)) continue;
+    const how = p.client?.how ?? "listed";
+    const home = ws ? join(ws.path, "multiplayer", p.id) : null;
+    let installed = home ? await mpRecord(join(home, "client")) : null;
+    let loaded = null;
+    if (how === "keystone") {
+      const place = await mpModPlace(settings.gameDir, p.id);
+      if (!place) installed = null;
+      loaded = place ? place.on : null;
+    }
+    const serverHere = Boolean(MP_OS && p.server?.assets?.[MP_OS]);
+    const log = ws ? join(ws.path, "logs", `mp-${p.id}-server.log`) : null;
+    projects.push({
+      id: p.id,
+      name: p.name,
+      repo: p.repo ?? null,
+      how,
+      runtimes: p.runtimes ?? [],
+      installed,
+      keystone_on: loaded,
+      latest: null,
+      server: serverHere ? { installed: home ? await mpRecord(join(home, "server")) : null, log: log ? await isFile(log) : false } : null,
+      notes: p.notes ?? [],
+    });
+  }
+  const notes = [
+    "latest is null here: the newest release is read from GitHub by the launcher's window only (Multiplayer tab).",
+    "keystone_on: the client's mod folder is in mods\\ (on) rather than mods\\.disabled\\ (off); null when not installed.",
+  ];
+  if (!settings.gameDir) notes.push("The game folder is not set in the launcher, so Keystone clients show as not installed.");
+  const data = { ok: true, checked: catalog.checked ?? null, projects, notes };
+  const lines = [`Multiplayer list (checked ${catalog.checked ?? "unknown"}):`];
+  for (const p of projects) {
+    const server = p.server ? `  server ${p.server.installed ?? "not downloaded"}${p.server.log ? " (log)" : ""}` : "";
+    const on = p.keystone_on === null ? "" : p.keystone_on ? " (on)" : " (off)";
+    lines.push(`  ${p.id.padEnd(34)} ${p.how.padEnd(8)} ${p.installed ? `installed ${p.installed}${on}` : "not installed"}${server}`);
+    lines.push(`  ${"".padEnd(34)} runs on ${p.runtimes.join(", ") || "unknown"}${p.notes.length ? `; notes: ${p.notes.join(", ")}` : ""}`);
+  }
+  for (const note of notes) lines.push(`Note: ${note}`);
+  return { data: redactData(data), lines };
+}
+
+// A multiplayer server's output, as the launcher wrote it (<workspace>\logs\mp-<id>-server.log).
+async function cmdMpLog(args, flags) {
+  const id = args[0];
+  if (!MP_ID.test(id ?? "")) throw usage("give a project id as mp lists it (author.name)");
+  const catalog = await mpCatalog();
+  if (!catalog.projects.some((p) => p?.id === id)) throw usage(`${id} is not in the Multiplayer list. Run: mp`);
+  const folders = launcherFolders();
+  const settings = await loadSettings(folders);
+  const ws = requireWorkspace(settings, folders);
+  const file = join(ws.path, "logs", `mp-${id}-server.log`);
+  if (!(await isFile(file))) {
+    return { data: redactData({ ok: true, id, found: false, log: null }), lines: [`No server log for ${id} yet. The launcher writes logs\\mp-${id}-server.log when its server starts.`] };
+  }
+  const text = redact(tailLines(await readFile(file, "utf8"), tailOf(flags)).join("\n"));
+  return { data: redactData({ ok: true, id, found: true, log: text }), lines: [`Server output of ${id} (logs\\mp-${id}-server.log):`, ...text.split(/\r?\n/)] };
+}
+
 // The launcher's program: kit.json beside this tool (the agent kit the launcher writes in
 // Developer mode), else a build in this source checkout (release, then debug).
 async function launcherExe() {
@@ -1403,6 +1514,8 @@ function helpData() {
       { name: "mods", args: "<repo>", needs: "Keystone installed (Mods tab) and the game folder set" },
       { name: "mod-log", args: "<repo> <id>", needs: "Keystone installed and the game folder set" },
       { name: "mod-fix", args: "<repo> <id> --yes", needs: "agent access on, and --yes" },
+      { name: "mp", args: "", needs: "nothing" },
+      { name: "mp-log", args: "<id> [--tail <n>]", needs: "nothing" },
       { name: "cli", args: "<args...>", needs: "the launcher's program; its changing commands need Developer mode, agent access and the launcher closed" },
       { name: "help", args: "", needs: "nothing" },
     ],
@@ -1458,6 +1571,8 @@ const HANDLERS = {
   mods: { args: 1, run: (args) => cmdMods(args) },
   "mod-log": { args: 2, run: (args) => cmdModLog(args) },
   "mod-fix": { args: 2, run: cmdModFix, yes: true },
+  mp: { args: 0, run: () => cmdMp() },
+  "mp-log": { args: 1, run: cmdMpLog, tail: true },
 };
 
 // ---------- main ----------

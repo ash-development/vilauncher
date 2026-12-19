@@ -1,0 +1,4 @@
+{"default":"203.0.113.50:39001","servers":[
+ {"address":"203.0.113.50:39001","ageSeconds":23,"lastSeen":1797646726,"maxPlayers":64,"name":"Example Leonida","official":true,"online":true,"players":1,"pnetPublicKey":"EXAMPLEKEY","region":"example","transport":"pnet","version":"0.7.6"},
+ {"address":"203.0.113.51:39001","ageSeconds":900,"lastSeen":1797645726,"maxPlayers":8,"name":"Example Offline","official":false,"online":false,"players":0,"pnetPublicKey":"EXAMPLEKEY","region":"example","transport":"pnet","version":"0.7.6"}
+],"staleAfterSeconds":120}

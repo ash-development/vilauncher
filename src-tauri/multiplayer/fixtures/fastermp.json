@@ -1,0 +1,5 @@
+{"servers":[
+ {"name":"Example Free Roam","description":"A test server\u0007 with text.","tags":["freeroam","example"],"address":"play.example.com","port":14684,"players":["PlayerOne","PlayerTwo","PlayerThree"],"max_players":1000,"fingerprint":"0000000000000000000000000000000000000000000000000000000000000000","version":11,"join":"play.example.com:14684","key":"1111111111111111111111111111111111111111111111111111111111111111","seen":1797646626,"since":1797606576},
+ {"name":"Example Story","description":"","tags":[],"address":"auto","port":30120,"players":["PlayerOne"],"max_players":32,"fingerprint":"","version":11,"join":"203.0.113.20:30120","key":"","seen":1797646626,"since":1797606576},
+ {"name":"No address","description":"","tags":[],"address":"auto","port":0,"players":[],"max_players":32,"version":11,"join":"","seen":1797646626,"since":1797606576}
+],"store":"example"}

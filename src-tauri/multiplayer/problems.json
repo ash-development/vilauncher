@@ -1,0 +1,172 @@
+{
+  "vi-mp.vi-mp": [
+    {
+      "regex": "protocol \\d+, server speaks \\d+: update vimp\\.asi",
+      "code": "version-mismatch",
+      "test": "refused: protocol 1, server speaks 2: update vimp.asi"
+    },
+    {
+      "regex": "Update VI:MP to \\S+\\+",
+      "code": "version-mismatch",
+      "test": "refused: Update VI:MP to 0.3.6+"
+    },
+    {
+      "regex": "refused: server full",
+      "code": "server-full",
+      "test": "refused: server full"
+    },
+    {
+      "regex": "refused: (wrong password|this server needs a password)",
+      "code": "wrong-password",
+      "test": "refused: this server needs a password"
+    },
+    {
+      "regex": "refused: banned (until|from this server)",
+      "code": "banned",
+      "test": "refused: banned from this server"
+    },
+    {
+      "regex": "Server key needed \\(server_keys\\)",
+      "code": "needs-account",
+      "test": "refused: Server key needed (server_keys)"
+    },
+    {
+      "regex": "net: the server sent nothing for \\d+ s: disconnected",
+      "code": "timed-out",
+      "test": "net: the server sent nothing for 15 s: disconnected"
+    },
+    {
+      "regex": "crash: the game is closing:",
+      "code": "client-crashed",
+      "test": "crash: the game is closing: EXCEPTION_ACCESS_VIOLATION (0xC0000005) at game+0x1234, thread 42 (main), our step tick"
+    }
+  ],
+  "traidy2222.fastermp": [
+    {
+      "regex": "your sixm is older than this server's",
+      "code": "version-mismatch",
+      "test": "net: refused: your sixm is older than this server's (protocol 10, the server 11): update sixm"
+    },
+    {
+      "regex": "this server runs an older sixm",
+      "code": "version-mismatch",
+      "test": "net: refused: this server runs an older sixm (protocol 10, yours 11): it needs updating"
+    },
+    {
+      "regex": "This server runs SixM build \\S+, yours is",
+      "code": "game-version",
+      "test": "This server runs SixM build p11.200, yours is p11.199."
+    },
+    {
+      "regex": "(refused|disconnected): the server is full",
+      "code": "server-full",
+      "test": "net: refused: the server is full"
+    },
+    {
+      "regex": "Banned: |banned from this server\\.",
+      "code": "banned",
+      "test": "net: disconnected: banned from this server. cheating"
+    },
+    {
+      "regex": "Update sixm to join with your identity and permissions\\.|the signature does not match the key",
+      "code": "needs-account",
+      "test": "net: refused: Update sixm to join with your identity and permissions."
+    },
+    {
+      "regex": "the server didn't answer: it may be off, or a router isn't letting you through",
+      "code": "timed-out",
+      "test": "net: the server didn't answer: it may be off, or a router isn't letting you through"
+    }
+  ],
+  "tideopl.gottwoapples": [
+    {
+      "regex": "Protocol version mismatch: remote speaks|MP version or protocol mismatch: update to the same build\\.",
+      "code": "version-mismatch",
+      "test": "mp-net disconnected: Protocol version mismatch: remote speaks GotTwoApples MP v3, but this build speaks v2. Update your build to connect."
+    },
+    {
+      "regex": "Connection refused by the server\\.",
+      "code": "refused",
+      "test": "mp-net disconnected: Connection refused by the server."
+    },
+    {
+      "regex": "The server is full\\.",
+      "code": "server-full",
+      "test": "mp-net disconnected: The server is full."
+    },
+    {
+      "regex": "You are banned from this server\\.",
+      "code": "banned",
+      "test": "mp-net disconnected: You are banned from this server."
+    },
+    {
+      "regex": "Invalid server password\\.",
+      "code": "wrong-password",
+      "test": "mp-net disconnected: Invalid server password."
+    },
+    {
+      "regex": "Connection timed out",
+      "code": "timed-out",
+      "test": "mp-net disconnected: Connection timed out (no response after 10 s)."
+    }
+  ],
+  "revivedmp.revived-mp": [
+    {
+      "regex": "this server needs ReVIved \\S+ or newer|server runs ReVIved \\d+\\.\\d+\\.x, you have",
+      "code": "version-mismatch",
+      "test": "refused by the server: WrongVersion: server runs ReVIved 0.1.x, you have 0.0.9"
+    },
+    {
+      "regex": "your larp\\.exe differs from the server's \\(SHA-256\\)",
+      "code": "game-version",
+      "test": "refused by the server: WrongBuild: your larp.exe differs from the server's (SHA-256)"
+    },
+    {
+      "regex": "refused by the server: \\w+: wrong password",
+      "code": "wrong-password",
+      "test": "refused by the server: Password: wrong password"
+    },
+    {
+      "regex": "server is full \\(\\d+ players\\)",
+      "code": "server-full",
+      "test": "refused by the server: Full: server is full (16 players)"
+    },
+    {
+      "regex": "server closed the session or went silent",
+      "code": "timed-out",
+      "test": "server closed the session or went silent"
+    }
+  ],
+  "vonsek.americasm": [
+    {
+      "regex": "No answer from the server\\. It may be offline|Lost connection to server \\(timed out\\)\\.",
+      "code": "timed-out",
+      "test": "[2026-12-19 10:00:00] [v3.7.1 proto=12] [disconnected] reason=No answer from the server. It may be offline or unreachable, or your AmericasM may be out of date: start AmericasM from its shortcut, which updates it."
+    },
+    {
+      "regex": "Connection rejected by server\\.",
+      "code": "refused",
+      "test": "[2026-12-19 10:00:00] [v3.7.1 proto=12] [disconnected] reason=Connection rejected by server."
+    },
+    {
+      "regex": "Client outdated \\(protocol v\\d+, server requires",
+      "code": "version-mismatch",
+      "test": "[2026-12-19 10:00:00] [v3.7.1 proto=11] [disconnected] reason=Client outdated (protocol v11, server requires v12 / AmericasM v3.7.1). Start AmericasM from its shortcut to update it."
+    },
+    {
+      "regex": "reason=server full",
+      "code": "server-full",
+      "test": "[2026-12-19 10:00:00] [v3.7.1 proto=12] [disconnected] reason=server full"
+    },
+    {
+      "regex": "reason=banned: ",
+      "code": "banned",
+      "test": "[2026-12-19 10:00:00] [v3.7.1 proto=12] [disconnected] reason=banned: griefing"
+    },
+    {
+      "regex": "This server is whitelisted\\. Ask an admin to add your ID\\.",
+      "code": "needs-account",
+      "test": "[2026-12-19 10:00:00] [v3.7.1 proto=12] [disconnected] reason=This server is whitelisted. Ask an admin to add your ID."
+    }
+  ]
+}

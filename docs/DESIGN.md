@@ -20,7 +20,7 @@ Tokens live in `src/styles.css` (`@theme`). Use the token classes (`text-body`, 
 - Each page opens with a 24 px drag strip (`drag h-6`), then its header.
 - Page columns:
   - Settings: `max-w-[640px] px-12 pb-16`, groups `space-y-10`.
-  - Mods: `mx-auto max-w-[860px] px-12`, flat groups `space-y-10` as in Settings.
+  - Mods and Multiplayer: `mx-auto max-w-[860px] px-12`, flat groups `space-y-10` as in Settings.
   - Builds details (tabs): `max-w-[1280px] px-10 pb-16`.
 - Page header: `font-display text-section font-semibold text-fg` (20/28), description
   `mt-1 text-secondary text-fg-3`.
@@ -82,7 +82,7 @@ On Settings the same sidebar shows the sections (`src/features/settings/sections
 
 ## Top nav
 
-`src/components/shell/top-nav.tsx`: BUILDS · MODS · SETTINGS.
+`src/components/shell/top-nav.tsx`: BUILDS · MODS · MULTIPLAYER · SETTINGS.
 
 - `font-display text-[16px] leading-[28px] font-bold tracking-[0.1em] uppercase`, `gap-[42px]`.
 - No underline, no pill, no accent. The current page is told by brightness only:
@@ -268,31 +268,50 @@ the open mod loader for GTA VI (github.com/dazacode/keystone), is the only way t
 a folder with a `mod.json` in the game folder's `mods` folder; the launcher runs the `keystone`
 program and never writes a mod itself. No catalog, no mod cards: flat groups as in Settings.
 
-- Header: title and one line, then on the right *Open mods folder* (secondary, `FolderOpen`) once
-  Keystone is installed and the game folder is set.
-- **Keystone**: one row, "Keystone mod loader", with its version under it ("from your PATH" for a
-  `keystone.exe` the player put there), or what's missing. *Install* is the page's one primary
-  button while Keystone is missing (a spinner while it downloads, the error under the row in
-  `text-bad` when it failed); *Update* (secondary) for the launcher's own copy older than 0.2.0,
-  which Play with mods needs.
-- **Builds**, once installed: one row per installed larp-family build (larp and its forks, such as
-  VODKA), 32 px avatar, name in `text-lead`, "Plays with mods" / "Plays without mods" under it, and
-  a `Switch`. Off until the player turns it on. With none, one `text-fg-3` line.
-- **Mods in the game folder**: one row per mod from `keystone list`: name (`fg-3` when off), a
-  `AlertTriangle` in `text-warn` for one set aside after a crash or one that can't load, the
-  version and state under it (On, Off, Set aside after a crash, Can't load) and the first problem in
-  `fg-2`. On the right *Fix* (secondary, only for a set-aside mod), a ghost *Log* (`FileText`) and
-  the `Switch`. With no game folder, one row and *Go to Settings*.
-- **Problems**: `keystone doctor`'s findings, the finding as the label and what to do as the hint;
-  hidden when there are none.
-- Off Windows the tab is one centred line (`text-body text-fg-2`) saying Keystone runs on
-  Windows only, with no group and no button.
+- Header: the title and the Servers | Projects `Segmented` on one row (Servers is the default,
+  the choice lives in the store for the session), one short line under it. The own-risk wording
+  is in the legal notice.
+- **Servers view**, top to bottom with no bands:
+  - One line: "Playing with" and the build `Select`, then in caption size *Ready* (`fg-3`) or the
+    first problem that stops a Join (internet, GitHub limit, build, client, its version, a clash in
+    that build) in `text-warn` / `text-bad` with its fix as a text link, and *Checks ›* at the end.
+    Hosting checks never show here.
+  - One full-width search field (servers, tags and project names) with the Refresh icon inside
+    its end; its tooltip says when the lists were read.
+  - Rows `min-h-14`, no avatar: name (`text-body`), then in caption the project and *Official* /
+    *Locked* only when true (*Your server* first for the player's own). Players `41/64` in
+    `tabular-nums` and one secondary *Join* on every row; the Join sheet copies the address or
+    opens the link as the client needs. A click opens the row in place: description (two lines
+    at most), version and tags (deduplicated, without "official"), the address in mono.
+  - Only servers the chosen build can join; one caption line "N more servers need a build you
+    don't have. *Show them*" shows the rest, their Join disabled with a tooltip naming what they
+    run on. 50 rows, then *Show N more*. Failed lists: one caption line at the foot.
+- **Checks page** (drill-in from *Checks ›*): "For <build> · Checked …", then flat rows under
+  *Joining* and *Hosting*: a `size-2` status dot (`ok` / `warn` / `bad`, `fg-4` when skipped, an
+  accent spinner while running), the line, its fix button (*Check my network* is the reachability
+  row's button). A ghost *Check again* at the foot. Other builds' clashes show only here.
+- **Fix buttons** (`FixButton`): secondary `sm`, or a text link on a caption line. *Set aside*
+  asks first in a dialog (files move to a folder and can be put back); the firewall fix has a
+  plain tooltip that Windows will ask.
+- **Join sheet**: the app's `Dialog`. "Joining <server>", the project and address under it, the
+  steps between hairlines (dot or spinner, line, fix), then what to do now with *Copy address*
+  beside it, or after the game closed the problem in player words (`text-bad`), the log line in
+  mono and a ghost *Open log*. Footer: *Close* and a ghost *Copy details*.
+- **Projects view** (no setup line): *Hosting* first while a server runs (ports, how long,
+  *Stop*), *For your builds* (avatar, name, `Multiplayer · v0.9.3 installed`, at most one action,
+  chevron), *Other projects* folded behind *Show N*.
+- **A project's page**: 48 px avatar, name, `By <team> · <licence> · Source · Public server list`,
+  the notes as one caption line. **Play** is one row saying what happens ("Joins servers for
+  you" / "Starts the game; you join in game" / "Opens its own launcher") with one action
+  (Install, else *Update to …* while one waits, else Open). **Server** is one row "Host a server
+  · UDP 30120" with Download / Start / Stop, and port or firewall problems under it only while
+  they aren't fine. **Logs**, **Remove** (inline confirm).
+- Foot of both views: `text-caption text-fg-4`, the catalog date and *Legal notice*.
 
-![Mods, Keystone installed](design/screens/mods-installed-windows.png)
-![Mods, a mod set aside and one that can't load](design/screens/mods-problems-windows.png)
-![Mods, Keystone missing](design/screens/mods-missing-windows.png)
-![Mods, an older Keystone](design/screens/mods-old-windows.png)
-![Mods, macOS](design/screens/mods-macos.png)
+![Multiplayer, servers](design/screens/multiplayer-servers-windows.png)
+![Multiplayer, Join sheet](design/screens/multiplayer-join-waiting-windows.png)
+![Multiplayer, checks](design/screens/multiplayer-checks-windows.png)
+![Multiplayer, projects](design/screens/multiplayer-projects-windows.png)
 
 ### Add a build › On this PC
 
@@ -387,5 +406,6 @@ device toolbar, 100 % zoom), set the state, and save a screenshot under the same
 | `builds-session-report` | `/?select=Belobug/VIctory-Belobug-AMD` | Activity tab, scroll to Recent sessions |
 | `builds-update-limited` | `/?update=limited` | keep the sidebar (272 px) |
 | `mods-*` | `/?keystone=installed` (or `problems`, `missing`, `old`) | MODS |
+| `multiplayer-*` | `/?multiplayer=installed` (or `hosting`, `clash`, `offline`, `limit`, `joinfail`) | MULTIPLAYER; Join or Copy address on a row for the sheet; the chevron for checks |
 | `settings-*` | `/` | SETTINGS, then the section |
 | `updater-*` | `/?view=updater&update=available` (or `fail`) | window 460 x 280 |

@@ -7,6 +7,7 @@ export default {
   nav: {
     builds: "Verziók",
     mods: "Modok",
+    multiplayer: "Többjátékos",
     label: "Oldalak",
     library: "Könyvtár",
     settings: "Beállítások",

@@ -586,6 +586,91 @@ pub(crate) enum Action {
     },
     /// Opens the game folder's `mods` folder (made when missing).
     KeystoneFolder,
+    /// The Multiplayer tab (multiplayer.rs): the catalog's projects with the player's builds,
+    /// their clients, servers and logs.
+    Mp,
+    /// Downloads a project's client from its GitHub release (checked against its published
+    /// SHA-256 list) and installs it, or updates it. The player pressed Install first.
+    MpInstall {
+        id: String,
+    },
+    /// Takes out the client (Keystone `disable`, then its folder) and the server files.
+    MpRemove {
+        id: String,
+    },
+    /// Starts a launcher client's program, or an overlay client from a build's folder.
+    MpOpen {
+        id: String,
+        /// Overlay clients: the build to use; the first one it runs on when absent.
+        #[serde(default)]
+        repo: Option<String>,
+    },
+    /// Play of `repo` loads this Keystone client (and no other multiplayer client), or not.
+    MpBuild {
+        id: String,
+        repo: String,
+        on: bool,
+    },
+    /// Downloads the project's server for this system.
+    MpServerInstall {
+        id: String,
+    },
+    /// Starts or stops the downloaded server.
+    MpServer {
+        id: String,
+        on: bool,
+    },
+    /// Opens one of the project's logs, by its place in the view's list.
+    MpLog {
+        id: String,
+        index: usize,
+    },
+    /// The server browser: every project's public list (multiplayer.rs `servers`).
+    MpServers {
+        #[serde(default)]
+        again: bool,
+    },
+    /// Starts the Join sheet: the checks, install or update when needed, then the client.
+    MpJoin {
+        project: String,
+        #[serde(default)]
+        address: Option<String>,
+        #[serde(default)]
+        server_name: Option<String>,
+    },
+    MpJoinClose,
+    /// The build to play online with.
+    MpSetupBuild {
+        repo: String,
+    },
+    /// Runs the setup's network checks (again).
+    MpCheck {
+        #[serde(default)]
+        again: bool,
+    },
+    MpFix {
+        fix: crate::multiplayer::online::Fix,
+    },
+    /// "Check my network": the STUN check.
+    MpNetCheck,
+    /// A scrubbed text of the checks and the Join sheet, for a report.
+    MpDetails,
+    /// The name other players see; empty clears it (each Join then uses a random one).
+    MpName {
+        name: String,
+    },
+    /// Streamer mode on or off.
+    MpStreamer {
+        on: bool,
+    },
+    /// "What others can see" was read before the first public server.
+    MpPublicAck,
+    /// Lets a project's client do one privacy item (on), or turns it back off (off).
+    MpPrivacyAllow {
+        project: String,
+        what: crate::multiplayer::privacy::What,
+        on: bool,
+    },
     ExportSave {
         source: String,
         path: String,
@@ -1972,6 +2057,97 @@ impl App {
             Action::KeystoneFolder => {
                 let folder = crate::keystone::mods_folder(Path::new(&self.saved.game_dir))?;
                 open_folder(&folder)?;
+                Value::Null
+            }
+            Action::Mp => {
+                serde_json::to_value(self.mp_view()).map_err(|error| error.to_string())?
+            }
+            Action::MpInstall { id } => {
+                self.mp_install(&id)?;
+                Value::Null
+            }
+            Action::MpRemove { id } => {
+                self.mp_remove(&id)?;
+                Value::Null
+            }
+            Action::MpOpen { id, repo } => {
+                self.mp_open(&id, repo.as_deref())?;
+                Value::Null
+            }
+            Action::MpBuild { id, repo, on } => {
+                self.mp_set_build(&id, &repo, on)?;
+                Value::Null
+            }
+            Action::MpServerInstall { id } => {
+                self.mp_server_install(&id)?;
+                Value::Null
+            }
+            Action::MpServer { id, on } => {
+                self.mp_server(&id, on)?;
+                Value::Null
+            }
+            Action::MpLog { id, index } => {
+                self.mp_open_log(&id, index)?;
+                Value::Null
+            }
+            Action::MpServers { again } => {
+                serde_json::to_value(crate::multiplayer::servers(&self.mp_servers_ask(), again))
+                    .map_err(|error| error.to_string())?
+            }
+            Action::MpJoin {
+                project,
+                address,
+                server_name,
+            } => {
+                crate::multiplayer::online::join_start(
+                    self.mp_context(),
+                    &project,
+                    address,
+                    server_name,
+                    self.mp_changed(),
+                )?;
+                Value::Null
+            }
+            Action::MpJoinClose => {
+                crate::multiplayer::online::join_close();
+                Value::Null
+            }
+            Action::MpSetupBuild { repo } => {
+                let p = self.project(&repo)?;
+                self.saved.mp_build = Some(p.repo.clone());
+                Value::Null
+            }
+            Action::MpCheck { again } => {
+                crate::multiplayer::online::check_start(
+                    &self.mp_context(),
+                    again,
+                    self.mp_changed(),
+                );
+                Value::Null
+            }
+            Action::MpFix { fix } => {
+                crate::multiplayer::online::fix(self.mp_context(), &fix, self.mp_changed())?;
+                Value::Null
+            }
+            Action::MpNetCheck => {
+                crate::multiplayer::online::net_check(self.mp_changed());
+                Value::Null
+            }
+            Action::MpDetails => json!(crate::multiplayer::online::details(&self.mp_context())),
+            Action::MpName { name } => {
+                self.mp_set_name(&name)?;
+                Value::Null
+            }
+            Action::MpStreamer { on } => {
+                self.saved.streamer_mode = on;
+                Value::Null
+            }
+            Action::MpPublicAck => {
+                self.saved.mp_public_ack = true;
+                Value::Null
+            }
+            Action::MpPrivacyAllow { project, what, on } => {
+                self.mp_privacy_allow(&project, what, on)?;
                 Value::Null
             }
             Action::ExportSave { source, path } => {

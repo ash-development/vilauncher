@@ -7,6 +7,7 @@ export default {
   "nav": {
     "builds": "Derlemeler",
     "mods": "Modlar",
+    "multiplayer": "Çok oyunculu",
     "label": "Sayfalar",
     "library": "Kütüphane",
     "settings": "Ayarlar"
