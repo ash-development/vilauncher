@@ -11327,7 +11327,9 @@ fn finish_session(
         native_menu: j.native_menu.as_deref(),
         metalfx: attached.is_none() && l.metalfx.is_some(),
         preset,
-        memory_saver: attached.is_none().then(|| memory_saver_name(l.graphics.memory)),
+        memory_saver: attached
+            .is_none()
+            .then(|| memory_saver_name(l.graphics.memory)),
     });
     let run = j
         .through_runner
@@ -11388,7 +11390,10 @@ fn attach(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project, pid: u32) -> Result<boo
                 .ok()
                 .and_then(|exe| exe.parent().map(Path::to_path_buf)),
         ];
-        folders.into_iter().flatten().any(|dir| runs_from(path, &dir))
+        folders
+            .into_iter()
+            .flatten()
+            .any(|dir| runs_from(path, &dir))
     });
     // The exit code can be read once the program ends, if a handle is held while it runs.
     let exit_watch = crate::platform::ExitWatch::new(pid);
@@ -11398,8 +11403,9 @@ fn attach(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project, pid: u32) -> Result<boo
         // The job's pid stays empty: Stop must not end the player's program.
         j.stage =
             msg_str!("Tracking a running program: Stop ends the tracking, it keeps running").into();
-        j.log
-            .push(format!("== Tracking {name} (process {pid}); it is not started or changed."));
+        j.log.push(format!(
+            "== Tracking {name} (process {pid}); it is not started or changed."
+        ));
         if !from_install {
             j.log.push(
                 "This is not the project's installed build, so the session has no build and cannot be shared."
@@ -11418,14 +11424,20 @@ fn attach(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project, pid: u32) -> Result<boo
     }
     ctx.request_repaint();
     let gb = |bytes: Option<u64>| {
-        bytes.map_or_else(|| "unknown".to_owned(), |b| format!("{:.1} GB", crate::session_record::gb(b)))
+        bytes.map_or_else(
+            || "unknown".to_owned(),
+            |b| format!("{:.1} GB", crate::session_record::gb(b)),
+        )
     };
     // The frame rate is measured from outside (present_fps.rs); without it the session still
     // has its length and memory.
     let watch = match crate::present_fps::PresentWatch::start() {
         Ok(watch) => Some(watch),
         Err(why) => {
-            job.lock().unwrap().log.push(format!("No frame rate: {why}"));
+            job.lock()
+                .unwrap()
+                .log
+                .push(format!("No frame rate: {why}"));
             None
         }
     };
@@ -11522,9 +11534,15 @@ fn a_program_is_from_an_install_only_when_it_is_inside_its_folder() {
     assert!(runs_from(&me, folder));
     assert!(runs_from(&me, folder.parent().unwrap()));
     // A sibling folder with a similar name is not the folder.
-    let sibling = folder.with_file_name(format!("{}-other", folder.file_name().unwrap().to_string_lossy()));
+    let sibling = folder.with_file_name(format!(
+        "{}-other",
+        folder.file_name().unwrap().to_string_lossy()
+    ));
     assert!(!runs_from(&me, &sibling));
-    assert!(!runs_from(&me, &std::env::temp_dir().join("an-unrelated-install")));
+    assert!(!runs_from(
+        &me,
+        &std::env::temp_dir().join("an-unrelated-install")
+    ));
 }
 
 fn record_play_spawn(job: &Arc<Mutex<Job>>, p: &Project, pid: u32) {

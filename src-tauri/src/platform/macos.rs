@@ -176,7 +176,10 @@ fn pids_under(dir: &Path) -> Vec<u32> {
 
 /// The programs running now, from `ps` (`comm` is each program's path).
 pub(super) fn running_programs() -> Vec<super::RunningProgram> {
-    let Ok(output) = Command::new("/bin/ps").args(["-axo", "pid=,comm="]).output() else {
+    let Ok(output) = Command::new("/bin/ps")
+        .args(["-axo", "pid=,comm="])
+        .output()
+    else {
         return Vec::new();
     };
     String::from_utf8_lossy(&output.stdout)
@@ -185,7 +188,8 @@ pub(super) fn running_programs() -> Vec<super::RunningProgram> {
             let (pid, command) = line.trim_start().split_once(char::is_whitespace)?;
             let path = PathBuf::from(command.trim());
             // The system's own programs are not games.
-            if path.starts_with("/System") || path.starts_with("/usr") || path.starts_with("/sbin") {
+            if path.starts_with("/System") || path.starts_with("/usr") || path.starts_with("/sbin")
+            {
                 return None;
             }
             Some(super::RunningProgram {

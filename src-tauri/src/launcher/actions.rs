@@ -2707,8 +2707,10 @@ fn running_choices(p: &Project) -> Vec<RunningChoice> {
         };
         let suggested = dir.is_some_and(|dir| path.starts_with(dir))
             || exe.as_ref().is_some_and(|exe| {
-                exe.file_name()
-                    .is_some_and(|name| path.file_name().is_some_and(|n| n.eq_ignore_ascii_case(name)))
+                exe.file_name().is_some_and(|name| {
+                    path.file_name()
+                        .is_some_and(|n| n.eq_ignore_ascii_case(name))
+                })
             });
         by_path
             .entry(path)

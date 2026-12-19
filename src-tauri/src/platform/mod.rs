@@ -759,7 +759,9 @@ pub(crate) fn running_programs() -> Vec<RunningProgram> {
     let all = macos::running_programs();
     #[cfg(all(unix, not(target_os = "macos")))]
     let all = linux::running_programs();
-    all.into_iter().filter(|p| p.pid != me && p.pid > 4).collect()
+    all.into_iter()
+        .filter(|p| p.pid != me && p.pid > 4)
+        .collect()
 }
 
 /// `pid` and the processes it started, directly or not (what a game's helpers are).

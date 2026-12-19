@@ -81,8 +81,10 @@ pub(super) fn running_programs() -> Vec<super::RunningProgram> {
 
 /// Whether process `pid` runs: a zombie (ended, not yet reaped) does not.
 pub(super) fn program_running(pid: u32) -> bool {
-    std::fs::read_to_string(format!("/proc/{pid}/stat"))
-        .is_ok_and(|stat| stat.rsplit_once(") ").is_some_and(|(_, rest)| !rest.starts_with('Z')))
+    std::fs::read_to_string(format!("/proc/{pid}/stat")).is_ok_and(|stat| {
+        stat.rsplit_once(") ")
+            .is_some_and(|(_, rest)| !rest.starts_with('Z'))
+    })
 }
 
 /// Ends every process whose program lives under `dir`.

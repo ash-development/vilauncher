@@ -54,13 +54,15 @@ mod imp {
     use std::sync::atomic::{AtomicU64, Ordering};
     use std::sync::Arc;
     use windows_sys::core::GUID;
-    use windows_sys::Win32::Foundation::{ERROR_ACCESS_DENIED, ERROR_ALREADY_EXISTS, ERROR_SUCCESS};
+    use windows_sys::Win32::Foundation::{
+        ERROR_ACCESS_DENIED, ERROR_ALREADY_EXISTS, ERROR_SUCCESS,
+    };
     use windows_sys::Win32::System::Diagnostics::Etw::{
-        CloseTrace, ControlTraceW, CONTROLTRACE_HANDLE, EnableTraceEx2, OpenTraceW, ProcessTrace, StartTraceW,
-        EVENT_CONTROL_CODE_ENABLE_PROVIDER, EVENT_RECORD, EVENT_TRACE_CONTROL_STOP,
-        EVENT_TRACE_LOGFILEW, EVENT_TRACE_PROPERTIES, EVENT_TRACE_REAL_TIME_MODE,
-        PROCESS_TRACE_MODE_EVENT_RECORD, PROCESS_TRACE_MODE_REAL_TIME, TRACE_LEVEL_INFORMATION,
-        WNODE_FLAG_TRACED_GUID,
+        CloseTrace, ControlTraceW, EnableTraceEx2, OpenTraceW, ProcessTrace, StartTraceW,
+        CONTROLTRACE_HANDLE, EVENT_CONTROL_CODE_ENABLE_PROVIDER, EVENT_RECORD,
+        EVENT_TRACE_CONTROL_STOP, EVENT_TRACE_LOGFILEW, EVENT_TRACE_PROPERTIES,
+        EVENT_TRACE_REAL_TIME_MODE, PROCESS_TRACE_MODE_EVENT_RECORD, PROCESS_TRACE_MODE_REAL_TIME,
+        TRACE_LEVEL_INFORMATION, WNODE_FLAG_TRACED_GUID,
     };
 
     /// Microsoft-Windows-DXGI: its `Present_Start` event (id 42) opens every swap chain present.
@@ -112,7 +114,12 @@ mod imp {
         let mut props = Properties::new(name);
         // SAFETY: the name is NUL-terminated and the block is sized for it.
         unsafe {
-            ControlTraceW(CONTROLTRACE_HANDLE { Value: 0 }, name.as_ptr(), props.ptr(), EVENT_TRACE_CONTROL_STOP);
+            ControlTraceW(
+                CONTROLTRACE_HANDLE { Value: 0 },
+                name.as_ptr(),
+                props.ptr(),
+                EVENT_TRACE_CONTROL_STOP,
+            );
         }
     }
 
@@ -162,7 +169,9 @@ mod imp {
                 return Err("Windows needs VILauncher to run as administrator (or your account in the \"Performance Log Users\" group) to read a game's frame rate. Length and memory are tracked anyway.".to_owned());
             }
             if started != ERROR_SUCCESS {
-                return Err(format!("The frame trace could not start (error {started})."));
+                return Err(format!(
+                    "The frame trace could not start (error {started})."
+                ));
             }
             // SAFETY: the handle is the session just started; the provider id lives for the call.
             let enabled = unsafe {

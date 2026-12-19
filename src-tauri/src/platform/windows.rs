@@ -258,7 +258,9 @@ pub(super) struct ExitWatch {
 
 impl ExitWatch {
     pub(super) fn new(pid: u32) -> Self {
-        use windows_sys::Win32::System::Threading::{OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION};
+        use windows_sys::Win32::System::Threading::{
+            OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION,
+        };
         // SAFETY: a plain call; a null handle is checked before every use.
         let handle = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
         Self { handle }
@@ -1215,7 +1217,10 @@ pub(super) fn running_programs() -> Vec<super::RunningProgram> {
             let Some(path) = image_path_of(pid) else {
                 continue;
             };
-            if windows_dir.as_ref().is_some_and(|dir| path.starts_with(dir)) {
+            if windows_dir
+                .as_ref()
+                .is_some_and(|dir| path.starts_with(dir))
+            {
                 continue;
             }
             out.push(super::RunningProgram {
@@ -1258,7 +1263,11 @@ pub(super) fn program_running(pid: u32) -> bool {
     };
     // SAFETY: the handle is checked, waited on without blocking, and closed here.
     unsafe {
-        let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_SYNCHRONIZE, 0, pid);
+        let handle = OpenProcess(
+            PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_SYNCHRONIZE,
+            0,
+            pid,
+        );
         if handle.is_null() {
             return false;
         }
