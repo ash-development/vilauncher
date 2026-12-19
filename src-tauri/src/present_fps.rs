@@ -8,11 +8,15 @@
 //! length and memory only. A game that presents through Vulkan or OpenGL only (not DXGI) shows
 //! no frames. Other systems have no such events: the watch never starts there.
 
+#[cfg(windows)]
 use std::collections::HashSet;
+#[cfg(windows)]
 use std::sync::atomic::AtomicU64;
+#[cfg(windows)]
 use std::sync::Mutex;
 
 /// What the trace's callback and the launcher share.
+#[cfg(windows)]
 #[derive(Default)]
 struct Shared {
     /// The processes whose presents count: the game and what it started.
@@ -266,7 +270,9 @@ mod imp {
 
 #[cfg(test)]
 mod tests {
-    use super::{fps_over, PresentWatch};
+    use super::fps_over;
+    #[cfg(windows)]
+    use super::PresentWatch;
 
     /// Starting and stopping the trace works, or Windows says why it won't (no administrator
     /// rights); either way it neither hangs nor leaves a session behind.
