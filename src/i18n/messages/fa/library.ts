@@ -140,6 +140,8 @@ export default {
     needsFiles: "بازی به فایل‌های بازی خودتان نیاز دارد.",
     starting: "در حال اجرا…",
     autoplay: "اجرای {name} تا {seconds} ثانیهٔ دیگر",
+    adminForFps: "{name} بازی را از لانچر خودش اجرا می‌کند. نرخ فریم به دسترسی مدیر نیاز دارد.",
+    adminPlayAnyway: "بازی بدون نرخ فریم",
   },
   /** The line under the main button. */
   note: {

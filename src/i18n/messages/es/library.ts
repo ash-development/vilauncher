@@ -132,6 +132,8 @@ export default {
     needsFiles: "Jugar requiere tus propios archivos del juego.",
     starting: "Iniciando…",
     autoplay: "Iniciando {name} en {seconds} s",
+    adminForFps: "{name} inicia su juego desde su propio lanzador. La tasa de fotogramas necesita permisos de administrador.",
+    adminPlayAnyway: "Jugar sin tasa de fotogramas",
   },
   note: {
     viewLog: "Ver registro",

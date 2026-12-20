@@ -918,7 +918,7 @@ export interface PlayChoice {
   recommended: number | null
 }
 
-export type PlayNext = { next: "presets"; choice: PlayChoice } | { next: "saves" } | { next: "started" }
+export type PlayNext = { next: "presets"; choice: PlayChoice } | { next: "saves" } | { next: "started" } | { next: "admin" }
 
 export type SaveChoice = { kind: "continue" } | { kind: "fresh" } | { kind: "copy"; path: string }
 
@@ -1188,6 +1188,7 @@ export type Action =
   | { type: "warm"; repo: string }
   | { type: "running_programs"; repo: string }
   | { type: "track"; repo: string; pid: number }
+  | { type: "skip_admin_prompt"; repo: string }
   | { type: "restart_as_admin" }
   | { type: "delete_session"; repo: string; at: number }
   | { type: "open_own_launcher"; repo: string }

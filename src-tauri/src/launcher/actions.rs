@@ -91,6 +91,10 @@ pub(crate) enum Action {
     RunningPrograms {
         repo: String,
     },
+    /// Play a launcher-based project without administrator rights (no frame rate this time).
+    SkipAdminPrompt {
+        repo: String,
+    },
     /// Track a program that is already running, as a session of this project.
     Track {
         repo: String,
@@ -940,6 +944,9 @@ impl App {
                 if self.job_running().0 {
                     return Err(msg_str!("Wait for the current job to finish.").into());
                 }
+                if launcher_needs_admin(&p) && !self.play_without_admin.contains(&repo) {
+                    return Ok(Outcome::Value(json!({ "next": "admin" })));
+                }
                 let launch = self.saved.project_launch.get(&project_key(&p.repo));
                 match PlayPresetPicker::for_project(&p, &self.saved.launch_presets, launch) {
                     Some(picker) => json!({ "next": "presets", "choice": picker.describe() }),
@@ -1001,6 +1008,10 @@ impl App {
                     Ok(false) => Value::Bool(false),
                     Err(error) => return Err(error),
                 }
+            }
+            Action::SkipAdminPrompt { repo } => {
+                self.play_without_admin.insert(repo);
+                Value::Null
             }
             Action::Track { repo, pid } => {
                 let p = self.project(&repo)?;
@@ -2893,6 +2904,23 @@ pub(crate) fn running_programs_answer(p: &Project) -> serde_json::Value {
             "timed_out": true,
         }),
     }
+}
+
+/// Whether Play of `p` would count no frame rate for want of administrator rights: its program
+/// is a launcher (the game starts from a menu Play cannot see into, so the frames are counted
+/// from outside) and this process cannot read them.
+fn launcher_needs_admin(p: &Project) -> bool {
+    // The program Play starts: a standalone project's own (VODKA's launcher), else the build's.
+    let program = if p.runs_standalone() {
+        standalone_program(p)
+    } else {
+        project_exe(p)
+    };
+    frame_rate_access() == "needs_admin"
+        && program
+            .ok()
+            .and_then(|exe| exe.file_name().map(|n| n.to_string_lossy().into_owned()))
+            .is_some_and(|name| crate::own_launcher::is_launcher_name(&name))
 }
 
 /// One program in the list the player picks from.

@@ -132,6 +132,8 @@ export default {
     needsFiles: "游玩需要你自己的游戏文件。",
     starting: "启动中…",
     autoplay: "{seconds} 秒后启动 {name}",
+    adminForFps: "{name} 通过自己的启动器启动游戏。帧率需要管理员权限。",
+    adminPlayAnyway: "不记录帧率直接游玩",
   },
   note: {
     viewLog: "查看日志",

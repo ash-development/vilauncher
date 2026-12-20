@@ -1241,6 +1241,8 @@ pub(crate) struct App {
     repos: Arc<Mutex<std::collections::HashMap<String, RepoState>>>,
     /// When every installed project was last checked for updates.
     last_auto_check: Option<Instant>,
+    /// Projects the player chose to play without administrator rights, until the launcher closes.
+    pub(crate) play_without_admin: std::collections::HashSet<String>,
     started: Instant,
     /// Why the last drive search found no game.
     pub(crate) find_error: Option<String>,
@@ -3316,6 +3318,7 @@ impl App {
             finding: Arc::new(Mutex::new(None)),
             repos: Arc::new(Mutex::new(std::collections::HashMap::new())),
             last_auto_check: None,
+            play_without_admin: Default::default(),
             started: Instant::now(),
             find_error: None,
             ctx,
@@ -10650,6 +10653,7 @@ fn play(
         let quit = l.quit_hotkey;
         let result = run_with(job, ctx, &mut command, |pid| {
             record_play_spawn(job, p, pid);
+            follow_launcher_fps(job, &exe, pid);
             follow_with_bar(job, p, bar, pid, started);
             follow_quit_hotkey(job, quit, pid);
             if let Err(error) = build_activity::BuildActivity::record_run(&target_dir(&p.repo)) {
@@ -10869,6 +10873,7 @@ fn play(
         if fullscreen {
             fullscreen::keep_borderless(pid);
         }
+        follow_launcher_fps(job, &exe, pid);
         follow_with_bar(job, p, bar, pid, started);
         follow_quit_hotkey(job, quit, pid);
         // The game's own splash covers the start until its window is up.
@@ -11586,6 +11591,56 @@ fn finish_session(
             .log
             .push(crate::telemetry::Observer::summary(tel, diag));
     }
+}
+
+/// A project whose Play program is a launcher (VODKA's `vodka-launcher.exe`) starts its game
+/// from a menu the launcher cannot see into, and prints no frame rate for Play to read. While
+/// such a launcher runs, the frames presented by it and by the programs it starts are counted
+/// from outside (present_fps.rs, the way Track does) and go to the Play's session. Nothing is
+/// started or changed. Ends with the Play.
+fn follow_launcher_fps(job: &Arc<Mutex<Job>>, exe: &Path, pid: u32) {
+    let is_launcher = exe
+        .file_name()
+        .and_then(|name| name.to_str())
+        .is_some_and(crate::own_launcher::is_launcher_name);
+    if !is_launcher {
+        return;
+    }
+    let job = job.clone();
+    std::thread::spawn(move || {
+        use std::time::{Duration, Instant};
+        let watch = match crate::present_fps::PresentWatch::start() {
+            Ok(watch) => watch,
+            Err(why) => {
+                job.lock().unwrap().log.push(format!(
+                    "No frame rate from the programs the launcher starts: {why}"
+                ));
+                return;
+            }
+        };
+        job.lock()
+            .unwrap()
+            .log
+            .push("Counting the frame rate of the programs the launcher starts.".to_owned());
+        let (mut sampled, mut timed) = (Instant::now() - Duration::from_secs(2), Instant::now());
+        while job.lock().unwrap().pid == Some(pid) {
+            if sampled.elapsed() >= Duration::from_secs(2) {
+                sampled = Instant::now();
+                watch.set_pids(&crate::platform::process_family(pid));
+            }
+            if timed.elapsed() >= Duration::from_secs(1) {
+                let seconds = timed.elapsed().as_secs_f64();
+                timed = Instant::now();
+                if let Some(fps) = crate::present_fps::fps_over(watch.take_frames(), seconds) {
+                    if let Some(session) = job.lock().unwrap().session.as_ref() {
+                        session.observe_fps(fps);
+                    }
+                }
+            }
+            std::thread::sleep(Duration::from_millis(200));
+        }
+        watch.stop();
+    });
 }
 
 /// Tracks a program the player started: samples its memory about every 2 s until it ends or

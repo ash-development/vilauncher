@@ -132,6 +132,8 @@ export default {
     needsFiles: "A játékhoz a saját játékfájljaidra van szükség.",
     starting: "Indítás…",
     autoplay: "{name} indul {seconds} mp múlva",
+    adminForFps: "A(z) {name} a saját indítójából indítja a játékot. A képkockasebességhez rendszergazdai jogok kellenek.",
+    adminPlayAnyway: "Játék képkockasebesség nélkül",
   },
   note: {
     viewLog: "Napló megtekintése",
