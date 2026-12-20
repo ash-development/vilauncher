@@ -24,6 +24,7 @@ Hello, this is v2.5.5, the multiplayer update. The new Multiplayer tab puts GTA 
 
 ### Fixed
 - **A taken-down repository asked you to sign in (#532, #533):** GitHub answers a download of a blocked repository by asking for a GitHub sign-in, so Install opened Git Credential Manager's window and then failed with "credential helper 'manager' told us to quit". The launcher's git never asks to sign in now; when GitHub asks, the launcher checks the repository with GitHub and says it was taken down (or removed), and marks it so, unless GTA HUB has a copy to download instead.
+- **Removing an old session after Reset counted it twice:** after *Reset* on the personal average FPS, removing a session from before the reset took its readings out of the new average again, so the average jumped (40 FPS could show as 90). Sessions from before a reset now take nothing out of the new average, and a reset during play counts only the readings after it. Thanks to timorjay (#548).
 
 ## 2.5.1
 
