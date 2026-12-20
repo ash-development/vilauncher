@@ -7562,16 +7562,53 @@ fn victory_help(exe: &Path, subcommand: &str) -> Option<String> {
     answer
 }
 
+/// How long a program may take to answer `<subcommand> --help`. A program that opens its own
+/// window instead of printing help (a game's launcher) never answers: Play would wait for it,
+/// with the launcher locked, until the player closed that window.
+const HELP_PROBE_SECONDS: u64 = 8;
+
 fn victory_help_uncached(exe: &Path, subcommand: &str) -> Option<String> {
     let mut command = Command::new(exe);
     command.args([subcommand, "--help"]);
     crate::runner::adapt(&mut command);
     hide_window(&mut command);
-    let output = command.output().ok()?;
-    output
-        .status
-        .success()
-        .then(|| String::from_utf8_lossy(&output.stdout).into_owned())
+    output_within(command, std::time::Duration::from_secs(HELP_PROBE_SECONDS))
+}
+
+/// The standard output of a command that succeeded within `limit`. A command still running
+/// then is ended (it is the one this function started) and counts as no answer.
+fn output_within(mut command: Command, limit: std::time::Duration) -> Option<String> {
+    use std::io::Read;
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
+    let mut child = command.spawn().ok()?;
+    let mut stdout = child.stdout.take()?;
+    let reader = std::thread::spawn(move || {
+        let mut bytes = Vec::new();
+        let _ = stdout.read_to_end(&mut bytes);
+        bytes
+    });
+    let deadline = std::time::Instant::now() + limit;
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) => {
+                let bytes = reader.join().ok()?;
+                return status
+                    .success()
+                    .then(|| String::from_utf8_lossy(&bytes).into_owned());
+            }
+            Ok(None) if std::time::Instant::now() < deadline => {
+                std::thread::sleep(std::time::Duration::from_millis(50));
+            }
+            _ => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return None;
+            }
+        }
+    }
 }
 
 /// Whether a program is a VIctory fork under any name: it exports the Agility SDK symbols
@@ -11726,6 +11763,50 @@ fn a_program_is_from_an_install_only_when_it_is_inside_its_folder() {
         &me,
         &std::env::temp_dir().join("an-unrelated-install")
     ));
+}
+
+#[cfg(test)]
+fn shell(script_windows: &str, script_unix: &str) -> Command {
+    if cfg!(windows) {
+        let mut command = Command::new("cmd");
+        command.args(["/C", script_windows]);
+        command
+    } else {
+        let mut command = Command::new("sh");
+        command.args(["-c", script_unix]);
+        command
+    }
+}
+
+#[test]
+fn a_program_that_answers_in_time_gives_its_output() {
+    let answer = output_within(
+        shell("echo usage", "echo usage"),
+        std::time::Duration::from_secs(20),
+    );
+    assert_eq!(answer.as_deref().map(str::trim), Some("usage"));
+}
+
+#[test]
+fn a_program_that_never_answers_is_ended_instead_of_waited_for() {
+    let started = std::time::Instant::now();
+    let answer = output_within(
+        shell("ping -n 60 127.0.0.1 > nul", "sleep 60"),
+        std::time::Duration::from_millis(300),
+    );
+    assert_eq!(answer, None);
+    assert!(started.elapsed() < std::time::Duration::from_secs(20));
+}
+
+#[test]
+fn a_program_that_fails_gives_no_answer() {
+    assert_eq!(
+        output_within(
+            shell("exit 2", "exit 2"),
+            std::time::Duration::from_secs(20)
+        ),
+        None
+    );
 }
 
 fn record_play_spawn(job: &Arc<Mutex<Job>>, p: &Project, pid: u32) {
