@@ -1,4 +1,5 @@
-//! Read-only, lazy GitHub comparisons. No git fetch, build, or install writes.
+//! Read-only, lazy GitHub comparisons. No git fetch, build, or install writes. A fork GitHub
+//! took down is compared on GTA HUB's copy of it (gtahub.rs), whose API answers in GitHub's shape.
 use serde::{Deserialize, Serialize};
 use std::{
     collections::HashMap,
@@ -50,7 +51,17 @@ struct Message {
 #[derive(Deserialize)]
 struct File {
     filename: String,
+    #[serde(default)]
     previous_filename: Option<String>,
+}
+/// Forgejo's comparison (GTA HUB): the commits in head and not in base, newest first, and the
+/// files, without GitHub's status or merge base.
+#[derive(Deserialize)]
+struct CopyCompare {
+    total_commits: usize,
+    commits: Vec<ApiCommit>,
+    #[serde(default)]
+    files: Vec<File>,
 }
 type Cached = (Instant, Result<Notes, String>);
 static CACHE: OnceLock<Mutex<HashMap<Key, Cached>>> = OnceLock::new();
@@ -102,10 +113,13 @@ fn cached(
 
 fn fetch(key: &Key) -> Result<Notes, String> {
     let (repo, _, base, head) = key;
-    let repo = repository(repo).ok_or("unavailable")?;
     if !sha(base) || !sha(head) {
         return Err("missingBase".into());
     }
+    if let Some(slug) = crate::gtahub::slug_of(repo) {
+        return fetch_copy(&slug, base, head);
+    }
+    let repo = repository(repo).ok_or("unavailable")?;
     let endpoint =
         format!("https://api.github.com/repos/{repo}/compare/{base}...{head}?per_page=100");
     // Through `github`: it sends the last answer's ETag and waits out GitHub's rate limit
@@ -121,7 +135,45 @@ fn fetch(key: &Key) -> Result<Notes, String> {
         .to_string()
     })?;
     let data: Compare = serde_json::from_slice(&bytes).map_err(|_| "error")?;
-    summarize(repo, base, head, data)
+    let url = format!("https://github.com/{repo}/compare/{base}...{head}");
+    summarize(&url, base, head, data)
+}
+
+/// The comparison on GTA HUB's copy of GitHub's `slug`. Forgejo gives no status, so the
+/// update is a fast forward only when nothing in `base` is missing from `head`.
+fn fetch_copy(slug: &str, base: &str, head: &str) -> Result<Notes, String> {
+    let ask = |from: &str, to: &str| -> Result<CopyCompare, String> {
+        let body = crate::gtahub::api(slug, &format!("/compare/{from}...{to}"), 2_000_000)
+            .map_err(|_| "error".to_owned())?
+            .ok_or_else(|| "missingBase".to_owned())?;
+        serde_json::from_slice(&body).map_err(|_| "error".to_owned())
+    };
+    let behind = ask(head, base)?;
+    let ahead = ask(base, head)?;
+    let path = crate::gtahub::path_of(slug).ok_or("unavailable")?;
+    let url = format!("{}/{path}/compare/{base}...{head}", crate::gtahub::HOST);
+    summarize(&url, base, head, copy_comparison(base, ahead, &behind))
+}
+
+/// Forgejo's two comparisons as GitHub's one: `ahead` is base...head, `behind` head...base.
+fn copy_comparison(base: &str, ahead: CopyCompare, behind: &CopyCompare) -> Compare {
+    let status = match (ahead.total_commits, behind.total_commits) {
+        (0, 0) => "identical",
+        (_, 0) => "ahead",
+        (0, _) => "behind",
+        _ => "diverged",
+    };
+    let mut commits = ahead.commits;
+    // Oldest first, as GitHub lists them.
+    commits.reverse();
+    Compare {
+        status: status.into(),
+        total_commits: ahead.total_commits,
+        commits,
+        files: ahead.files,
+        base_commit: Sha { sha: base.into() },
+        merge_base_commit: Sha { sha: base.into() },
+    }
 }
 
 fn maintenance(path: &str) -> bool {
@@ -132,7 +184,7 @@ fn maintenance(path: &str) -> bool {
             "README.md" | "LICENSE" | "LICENSE.md" | ".gitignore" | "CONTRIBUTING.md" | "AGENTS.md"
         )
 }
-fn summarize(repo: &str, base: &str, head: &str, data: Compare) -> Result<Notes, String> {
+fn summarize(url: &str, base: &str, head: &str, data: Compare) -> Result<Notes, String> {
     // A three-dot comparison is only the installed-to-new delta for a fast forward.
     if data.status != "ahead" || data.base_commit.sha != base || data.merge_base_commit.sha != base
     {
@@ -151,7 +203,7 @@ fn summarize(repo: &str, base: &str, head: &str, data: Compare) -> Result<Notes,
     Ok(Notes {
         base: base.into(),
         head: head.into(),
-        url: format!("https://github.com/{repo}/compare/{base}...{head}"),
+        url: url.into(),
         total: data.total_commits,
         files: data.files.len(),
         partial,
@@ -205,7 +257,11 @@ mod tests {
     #[test]
     fn workflows_are_maintenance_without_runtime_claims() {
         let n = summarize(
-            "owner/repo",
+            &format!(
+                "https://github.com/owner/repo/compare/{}...{}",
+                "a".repeat(40),
+                "b".repeat(40)
+            ),
             &"a".repeat(40),
             &"b".repeat(40),
             comparison("ahead", &[(".github/workflows/game-requests.yml", None)]),
@@ -229,7 +285,7 @@ mod tests {
         c.commits[1].parents.push(Sha {
             sha: "c".repeat(40),
         });
-        let n = summarize("o/r", &"a".repeat(40), &"b".repeat(40), c).unwrap();
+        let n = summarize("u", &"a".repeat(40), &"b".repeat(40), c).unwrap();
         assert_eq!(n.total, 2);
         assert_eq!(n.commits[0].parent_count, 1);
         assert_eq!(n.commits[0].title, long_title);
@@ -255,7 +311,7 @@ mod tests {
         ] {
             assert_eq!(
                 summarize(
-                    "o/r",
+                    "u",
                     &"a".repeat(40),
                     &"b".repeat(40),
                     comparison("ahead", &paths)
@@ -270,12 +326,12 @@ mod tests {
     fn incomplete_and_diverged_are_conservative() {
         let mut c = comparison("ahead", &[("docs/a.md", None)]);
         c.total_commits = 101;
-        let n = summarize("o/r", &"a".repeat(40), &"b".repeat(40), c).unwrap();
+        let n = summarize("u", &"a".repeat(40), &"b".repeat(40), c).unwrap();
         assert!(n.partial);
         assert_eq!(n.category, "other");
         for status in ["diverged", "behind", "identical"] {
             assert!(summarize(
-                "o/r",
+                "u",
                 &"a".repeat(40),
                 &"b".repeat(40),
                 comparison(status, &[])
@@ -283,6 +339,36 @@ mod tests {
             .is_err());
         }
     }
+    #[test]
+    fn a_copys_comparison_reads_as_githubs_only_for_a_fast_forward() {
+        // Shaped as git.gtahub.st's /compare/<base>...<head> answers (Forgejo): newest first.
+        let ahead = || -> CopyCompare {
+            serde_json::from_str(&format!(
+                r#"{{"total_commits":2,"commits":[
+                    {{"sha":"{c}","parents":[{{"sha":"{b}"}}],"commit":{{"message":"Second\nbody"}}}},
+                    {{"sha":"{b}","parents":[{{"sha":"{a}"}}],"commit":{{"message":"First"}}}}],
+                  "files":[{{"filename":"docs/ROADMAP.md","status":"modified"}}]}}"#,
+                a = "a".repeat(40),
+                b = "b".repeat(40),
+                c = "c".repeat(40)
+            ))
+            .unwrap()
+        };
+        let none: CopyCompare =
+            serde_json::from_str(r#"{"total_commits":0,"commits":[],"files":[]}"#).unwrap();
+        let (base, head) = ("a".repeat(40), "c".repeat(40));
+        let n = summarize("u", &base, &head, copy_comparison(&base, ahead(), &none)).unwrap();
+        assert!(n.url.starts_with("u"));
+        assert_eq!(n.total, 2);
+        assert_eq!(n.commits[0].title, "First");
+        assert_eq!(n.commits[1].title, "Second");
+        assert_eq!(n.category, "maintenance");
+        // Something in base that head lacks: not the update's own delta.
+        let one: CopyCompare =
+            serde_json::from_str(r#"{"total_commits":1,"commits":[],"files":[]}"#).unwrap();
+        assert!(summarize("u", &base, &head, copy_comparison(&base, ahead(), &one)).is_err());
+    }
+
     #[test]
     fn hosts_and_refs_are_restricted() {
         for bad in [

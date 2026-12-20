@@ -93,6 +93,26 @@ pub(crate) fn copy_of(slug: &str) -> Option<String> {
     answer
 }
 
+/// A GET to the API of GTA HUB's copy of GitHub's `slug`: `rest` is what follows the
+/// repository (`/commits?limit=20`). None when there is no such copy or path (404).
+pub(crate) fn api(slug: &str, rest: &str, max: u64) -> Result<Option<Vec<u8>>, String> {
+    let Some(path) = path_of(slug) else {
+        return Ok(None);
+    };
+    get(&format!("{HOST}/api/v1/repos/{path}{rest}"), max)
+}
+
+/// GitHub's `owner/name` of one of GTA HUB's copies (`{HOST}/github/<owner>--<name>`).
+pub(crate) fn slug_of(link: &str) -> Option<String> {
+    let rest = link
+        .strip_prefix(&format!("{HOST}/github/"))?
+        .trim_end_matches('/')
+        .trim_end_matches(".git");
+    let (owner, name) = rest.split_once("--")?;
+    let slug = format!("{owner}/{name}");
+    (path_of(&slug).as_deref() == Some(&format!("github/{rest}")[..])).then_some(slug)
+}
+
 /// The releases of GTA HUB's copy of `slug`, newest first, drafts left out; empty when there
 /// is no copy or it has none.
 pub(crate) fn releases(slug: &str) -> Result<Vec<Release>, String> {
@@ -109,7 +129,7 @@ pub(crate) fn releases(slug: &str) -> Result<Vec<Release>, String> {
 }
 
 /// Forgejo's release list: full releases first, then pre-releases, each newest first.
-fn parse_releases(body: &[u8]) -> Result<Vec<Release>, String> {
+pub(crate) fn parse_releases(body: &[u8]) -> Result<Vec<Release>, String> {
     let json: serde_json::Value =
         serde_json::from_slice(body).map_err(|error| format!("{NAME}'s answer: {error}"))?;
     let list = json
@@ -164,6 +184,22 @@ fn parse_releases(body: &[u8]) -> Result<Vec<Release>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_copy_link_names_its_github_repo() {
+        assert_eq!(
+            slug_of(&format!("{HOST}/github/o--r")).as_deref(),
+            Some("o/r")
+        );
+        assert_eq!(
+            slug_of(&format!("{HOST}/github/ByBogdy--victory-bogdy.git")).as_deref(),
+            Some("ByBogdy/victory-bogdy")
+        );
+        assert_eq!(slug_of(&format!("{HOST}/someone/o--r")), None);
+        assert_eq!(slug_of(&format!("{HOST}/github/no-separator")), None);
+        assert_eq!(slug_of(&format!("{HOST}/github/o--r/extra")), None);
+        assert_eq!(slug_of("https://github.com/o/r"), None);
+    }
 
     #[test]
     fn a_github_repo_has_its_place_on_gtahub() {

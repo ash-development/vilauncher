@@ -3542,7 +3542,9 @@ impl App {
             .ok()?
             .trim()
             .to_owned();
-        Some((p.repo, p.branch, base, head))
+        // A fork read from GTA HUB's copy is compared there (update_notes.rs).
+        let from = gtahub_copy_of(&p).unwrap_or(p.repo);
+        Some((from, p.branch, base, head))
     }
 
     /// A newer version online than the one installed, and not put off.
@@ -4655,10 +4657,20 @@ fn release_for(
         } else {
             Vec::new()
         };
-        if let Some(found) = copies
-            .into_iter()
-            .find(|r| release::choose(&r.assets, &pc).is_some())
-        {
+        // The release picked in the Changes tab, else the newest with a download for this PC.
+        let picked = crate::versions::pinned_release(&p.repo);
+        if let Some(tag) = &picked {
+            if !copies.iter().any(|r| &r.tag == tag) {
+                return Err(format!(
+                    "The release {tag} is not in the copy {} keeps.",
+                    crate::gtahub::NAME
+                ));
+            }
+        }
+        if let Some(found) = copies.into_iter().find(|r| {
+            picked.as_ref().is_none_or(|tag| &r.tag == tag)
+                && release::choose(&r.assets, &pc).is_some()
+        }) {
             let (asset, kind) = release::choose(&found.assets, &pc).unwrap();
             let asset = asset.clone();
             say(format!(

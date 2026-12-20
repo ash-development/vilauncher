@@ -24,6 +24,8 @@ impl App {
                 .is_none()
                 .then(|| release::github_repo(&p.repo))
                 .flatten(),
+            // A fork read from GTA HUB's copy: its API gives what GitHub's no longer does.
+            gtahub: p.listing.mirror.as_deref().and_then(crate::gtahub::slug_of),
             branch: p.branch.clone(),
             clone_url: p.clone_url(),
             releases: from_release.then(|| release::Pc::this(self.hardware().os_build)),
