@@ -42,6 +42,8 @@ export default {
   /** Варианты сортировки списка проектов (SORTS в src/lib/compat.ts). */
   sort: {
     personalFps: "Личный FPS",
+    playtime: "Больше всего играл",
+    lastPlayed: "Последняя игра",
     listing: "Порядок actiVIty",
     name: "Название",
     fps: "Частота кадров",

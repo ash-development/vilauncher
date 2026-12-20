@@ -187,6 +187,15 @@ pub(crate) struct ProjectView {
     fps: Option<f64>,
     personal_fps: Option<f64>,
     playtime: Option<String>,
+    /// The playtime in seconds, to sort by.
+    playtime_secs: u64,
+    /// The playtime of the last 14 days, written like `playtime`.
+    recent_playtime: Option<String>,
+    /// When it was last played, in seconds since 1970.
+    last_played: Option<u64>,
+    /// Seconds played in each hour of the last 12 weeks: (UTC hour since 1970, seconds). The
+    /// window groups them into the player's own days.
+    play_hours: Vec<(u64, u32)>,
     /// The last measured sessions, newest last (session_record.rs).
     sessions: Vec<crate::session_record::SessionRecord>,
     build_job: Option<JobView>,
@@ -390,6 +399,7 @@ struct SettingsView {
     show_nuked: bool,
     list_sort: usize,
     include_exact_60_fps: bool,
+    keep_idle_time: bool,
     list_tier: usize,
     spec_ram_gb: Option<f64>,
     spec_vram_gb: Option<f64>,
@@ -782,8 +792,9 @@ impl App {
                 graphics: self.saved.default_graphics(),
                 gpu_filter: self.saved.gpu_filter.min(2),
                 show_nuked: self.saved.show_nuked,
-                list_sort: self.saved.list_sort.min(5),
+                list_sort: self.saved.list_sort.min(7),
                 include_exact_60_fps: self.saved.include_exact_60_fps,
+                keep_idle_time: self.saved.keep_idle_time,
                 list_tier: self.saved.list_tier.min(2),
                 spec_ram_gb: self.saved.spec_ram_gb,
                 spec_vram_gb: self.saved.spec_vram_gb,
@@ -1046,6 +1057,13 @@ impl App {
             gpu: p.gpu.clone(),
             fps: p.fps,
             personal_fps: stats.as_ref().and_then(|stats| stats.average_fps),
+            playtime_secs: stats.as_ref().map_or(0, |stats| stats.playtime_secs),
+            recent_playtime: stats.as_ref().map(|stats| stats.recent.clone()),
+            last_played: stats.as_ref().and_then(|stats| stats.last_played),
+            play_hours: stats
+                .as_ref()
+                .map(|stats| stats.hours.clone())
+                .unwrap_or_default(),
             playtime: stats.map(|stats| stats.playtime),
             sessions,
             build_job: self

@@ -181,6 +181,8 @@ export default {
     "warmHint": "Wird bei jedem Klick auf „Spielen“ ausgeführt. Beim ersten Mal dauert es mehrere Minuten und benötigt etwa 1,3 GB.",
     "playOnOpen": "Beim Öffnen des Launchers spielen",
     "playOnOpenHint": "Startet das zuletzt gespielte Spiel (oder das einzige installierte) ein paar Sekunden nach dem Öffnen des Launchers, mit einem Moment zum Abbrechen. Nicht nach einem Update des Launchers.",
+    "idle": "Spielzeit pausieren, wenn ich weg bin",
+    "idleHint": "Zählt nach 15 Minuten ohne Eingabe von Tastatur, Maus oder Xbox-Controller nicht weiter, damit ein offen gelassenes Spiel keine Stunden hinzufügt. PlayStation-Controller zählen auch, wenn die Controller-Bridge des Launchers aktiv ist.",
     "pipelines": "GPU-Pipelines ebenfalls vorbereiten",
     "pipelinesHint": "Dauert mit 16 Threads etwa 20 Minuten, nach einem Update des Shader-Konverters mehrere Stunden.",
     "args": "Standard-Startargumente",

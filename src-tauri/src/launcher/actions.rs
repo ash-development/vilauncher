@@ -22,6 +22,9 @@ pub(crate) enum Action {
     SetIncludeExact60Fps {
         include: bool,
     },
+    SetKeepIdleTime {
+        keep: bool,
+    },
     SetGpuFilter {
         value: usize,
     },
@@ -793,6 +796,12 @@ impl App {
                 self.saved.include_exact_60_fps = include;
                 Value::Null
             }
+            Action::SetKeepIdleTime { keep } => {
+                self.saved.keep_idle_time = keep;
+                // A Play already running follows the change at the watcher's next look.
+                self.saved.play_stats.set_idle_cutoff(idle_cutoff(keep));
+                Value::Null
+            }
             Action::SetGpuFilter { value } => {
                 self.saved.gpu_filter = value.min(2);
                 Value::Null
@@ -853,7 +862,7 @@ impl App {
                 tier,
             } => {
                 self.saved.show_nuked = show_nuked;
-                self.saved.list_sort = sort.min(5);
+                self.saved.list_sort = sort.min(7);
                 self.saved.list_tier = tier.min(2);
                 Value::Null
             }

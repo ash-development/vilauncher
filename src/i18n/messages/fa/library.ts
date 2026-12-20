@@ -84,6 +84,15 @@ export default {
     evidenceLocal: "نرخ فریم روی همین رایانه اندازه‌گیری شده است. پیش از مقایسه نسخه و تنظیمات را بررسی کنید.",
     evidenceRepeat: "اندازه‌گیری تکرارشده در همین رایانه با نسخه، تنظیمات و درایور یکسان و بدون تولید فریم.",
   },
+  playtime: {
+    title: "مدت بازی",
+    days: "روزها",
+    weeks: "هفته‌ها",
+    summaryDays: "{time} در 14 روز گذشته",
+    summaryWeeks: "{time} در 12 هفتهٔ گذشته",
+    today: "امروز",
+    note: "مدت بازی روزانه از نسخه‌ای ثبت می‌شود که این نمودار را اضافه کرد؛ زمان‌های قبل فقط در مجموع حساب می‌شوند.",
+  },
   hero: {
     details: "جزئیات",
     community: "پیوستن به انجمن",
@@ -91,6 +100,7 @@ export default {
     communityHint: "در Fluxer به انجمن ما بپیوندید",
     verifiedBy: "تأییدشده توسط actiVIty",
     playtime: "مدت بازی",
+    recentPlaytime: "2 هفتهٔ اخیر",
     personalFps: "نرخ فریم شخصی",
     resetPersonalFps: "بازنشانی نرخ فریم شخصی",
     exclude60Fps: "نادیده گرفتن دقیقاً 60 FPS",

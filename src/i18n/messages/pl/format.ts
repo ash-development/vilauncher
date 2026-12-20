@@ -42,6 +42,8 @@ export default {
   /** Kolejność listy projektów (SORTS w src/lib/compat.ts). */
   sort: {
     personalFps: "Twój FPS",
+    playtime: "Najczęściej grane",
+    lastPlayed: "Ostatnio grane",
     listing: "Kolejność actiVIty",
     name: "Nazwa",
     fps: "Liczba klatek",

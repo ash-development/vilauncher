@@ -38,6 +38,8 @@ export default {
   },
   "sort": {
     "personalFps": "فریم شخصی",
+    "playtime": "بیشترین بازی",
+    "lastPlayed": "آخرین بازی",
     "listing": "ترتیب actiVIty",
     "name": "نام",
     "fps": "نرخ فریم",

@@ -29,6 +29,10 @@ function project(over: Partial<Project> = {}): Project {
     fps: null,
     personal_fps: null,
     playtime: null,
+    playtime_secs: 0,
+    recent_playtime: null,
+    last_played: null,
+    play_hours: [],
     build_job: null,
     render: null,
     verified: false,
@@ -174,6 +178,24 @@ describe("sortProjects", () => {
 
   it("sorts by frame rate, highest first, with unknown values last", () => {
     expect(sortProjects(list, 2).map((p) => p.name)).toEqual(["gamma", "beta", "Alpha"])
+  })
+
+  it("sorts by playtime, most first, with never played last", () => {
+    const played = [
+      project({ name: "never", playtime_secs: 0 }),
+      project({ name: "short", playtime_secs: 600 }),
+      project({ name: "long", playtime_secs: 90_000 }),
+    ]
+    expect(sortProjects(played, 6).map((p) => p.name)).toEqual(["long", "short", "never"])
+  })
+
+  it("sorts by when it was last played, newest first, with never played last", () => {
+    const played = [
+      project({ name: "never", last_played: null }),
+      project({ name: "old", last_played: 1_700_000_000 }),
+      project({ name: "new", last_played: 1_790_000_000 }),
+    ]
+    expect(sortProjects(played, 7).map((p) => p.name)).toEqual(["new", "old", "never"])
   })
 
   it("does not change the list it was given", () => {

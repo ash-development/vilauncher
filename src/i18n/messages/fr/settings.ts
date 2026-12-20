@@ -139,6 +139,8 @@ export default {
     warmHint: "S’exécute à chaque appui sur Jouer. Le premier prend quelques minutes et environ 1,3 GB.",
     playOnOpen: "Jouer à l’ouverture du launcher",
     playOnOpenHint: "Lance le dernier jeu joué, ou le seul installé, quelques secondes après l’ouverture du launcher, avec un moment pour annuler. Pas après une mise à jour du launcher.",
+    idle: "Mettre le temps de jeu en pause quand je suis absent",
+    idleHint: "Arrête de compter après 15 minutes sans action au clavier, à la souris ou à la manette Xbox, pour qu’un jeu resté ouvert n’ajoute pas d’heures. Les manettes PlayStation comptent aussi quand le pont de manettes du lanceur est activé.",
     pipelines: "Construire aussi les pipelines GPU",
     pipelinesHint: "Lent : environ 20 minutes sur 16 threads, des heures après une mise à jour du traducteur.",
     args: "Arguments de lancement par défaut",

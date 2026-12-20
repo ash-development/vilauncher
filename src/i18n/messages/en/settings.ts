@@ -180,6 +180,8 @@ export default {
     warmHint: "Runs each time you press Play. The first one takes minutes and about 1.3 GB.",
     playOnOpen: "Play when the launcher opens",
     playOnOpenHint: "Starts the game you played last, or the only one installed, a few seconds after the launcher opens, with a moment to cancel. Not after the launcher updates itself.",
+    idle: "Pause playtime when I'm away",
+    idleHint: "Stops counting after 15 minutes without keyboard, mouse or Xbox controller input, so a game left open doesn't add hours. PlayStation controllers count too when the launcher's controller bridge is on.",
     pipelines: "Also build the GPU pipelines",
     pipelinesHint: "Slow: about 20 minutes on 16 threads, hours after a translator update.",
     args: "Default launch arguments",

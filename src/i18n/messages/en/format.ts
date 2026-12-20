@@ -42,6 +42,8 @@ export default {
   /** The project list's orders (SORTS in src/lib/compat.ts). */
   sort: {
     personalFps: "Personal FPS",
+    playtime: "Most played",
+    lastPlayed: "Last played",
     listing: "actiVIty order",
     name: "Name",
     fps: "Frame rate",

@@ -182,6 +182,8 @@ export default {
     warmHint: "A Játék indítása gomb minden megnyomásakor lefut. Első alkalommal több percet és körülbelül 1,3 GB tárhelyet igényel.",
     playOnOpen: "Játék indítása a launcher megnyitásakor",
     playOnOpenHint: "A launcher megnyitása után néhány másodperccel elindítja a legutóbb játszott (vagy az egyetlen telepített) játékot, előtte még megszakíthatod. A launcher frissítése után nem.",
+    idle: "Játékidő szüneteltetése, ha távol vagyok",
+    idleHint: "15 perc billentyűzet-, egér- vagy Xbox-kontroller-használat nélkül leáll a számlálás, hogy egy nyitva hagyott játék ne gyűjtsön órákat. A PlayStation-kontrollerek is számítanak, ha az indító kontrollerhídja be van kapcsolva.",
     pipelines: "A GPU-folyamatláncok összeállítása is",
     pipelinesHint: "Időigényes művelet: 16 szálon körülbelül 20 perc, a shaderfordító frissítése után akár több óra.",
     args: "Alapértelmezett indítási argumentumok",

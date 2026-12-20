@@ -180,6 +180,8 @@ export default {
     warmHint: "Działa za każdym naciśnięciem Graj. Pierwsze przygotowanie trwa kilka minut i zajmuje około 1,3 GB.",
     playOnOpen: "Graj po otwarciu launchera",
     playOnOpenHint: "Uruchamia ostatnio graną grę (lub jedyną zainstalowaną) kilka sekund po otwarciu launchera, z chwilą na anulowanie. Nie po aktualizacji launchera.",
+    idle: "Wstrzymuj czas gry, gdy mnie nie ma",
+    idleHint: "Przestaje liczyć po 15 minutach bez użycia klawiatury, myszy lub kontrolera Xbox, aby otwarta gra nie nabijała godzin. Kontrolery PlayStation też się liczą, gdy włączony jest mostek kontrolerów launchera.",
     pipelines: "Kompiluj też potoki GPU",
     pipelinesHint: "Wolne: około 20 minut na 16 wątkach, godziny po aktualizacji translatora.",
     args: "Domyślne argumenty uruchamiania",
