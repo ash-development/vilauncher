@@ -157,6 +157,14 @@ fn act_now(
         }
         _ => {}
     }
+    // Listing the running programs asks Windows about every process: done after the launcher's
+    // lock is let go, so it neither waits for other work nor holds it up.
+    if let launcher::Action::RunningPrograms { repo } = &action {
+        let project = state.app.lock().unwrap().project(repo);
+        return project
+            .map(|p| launcher::running_programs_answer(&p))
+            .map_err(|error| i18n::localize(&error));
+    }
     let mut app = state.app.lock().unwrap();
     let outcome = app.act(action);
     state.persist(&app);
@@ -347,6 +355,26 @@ fn main() {
                 let mut app = state.app.lock().unwrap();
                 let ctx = app.ctx.clone();
                 app.auto_check(&ctx);
+            });
+            // An installed game running without the launcher is offered for tracking (detect.rs).
+            // The scan runs without the lock, which is held only to read what to look for and to
+            // hand back what was found.
+            let handle = tauri_app.handle().clone();
+            std::thread::spawn(move || loop {
+                std::thread::sleep(std::time::Duration::from_secs(
+                    launcher::DETECT_SCAN_SECONDS,
+                ));
+                let (targets, declined) = handle
+                    .state::<Shared>()
+                    .app
+                    .lock()
+                    .unwrap()
+                    .detection_targets();
+                let (found, running) = launcher::detect_scan(&targets, &declined);
+                let state = handle.state::<Shared>();
+                let mut app = state.app.lock().unwrap();
+                let ctx = app.ctx.clone();
+                app.apply_detection(&ctx, found, running);
             });
             Ok(())
         })

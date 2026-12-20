@@ -82,6 +82,15 @@ export default {
     evidenceLocal: "FPS measured on this PC. Check the run’s build and settings before comparing.",
     evidenceRepeat: "Repeated measurements on this PC with the same build, settings and driver, with frame generation off.",
   },
+  playtime: {
+    title: "Playtime",
+    days: "Days",
+    weeks: "Weeks",
+    summaryDays: "{time} in the last 14 days",
+    summaryWeeks: "{time} in the last 12 weeks",
+    today: "Today",
+    note: "Daily playtime is logged from the version that added this chart; earlier time counts only in the total.",
+  },
   hero: {
     details: "Details",
     community: "Join the community",
@@ -89,6 +98,7 @@ export default {
     communityHint: "Join our community on Fluxer",
     verifiedBy: "Verified by actiVIty",
     playtime: "Playtime",
+    recentPlaytime: "Past 2 weeks",
     personalFps: "Personal FPS",
     resetPersonalFps: "Reset personal FPS",
     exclude60Fps: "Exclude exactly 60 FPS",
@@ -138,6 +148,11 @@ export default {
     needsFiles: "Playing needs your own game files.",
     starting: "Starting…",
     autoplay: "Starting {name} in {seconds} s",
+    adminForFps: "{name} starts its game from its own launcher. Frame rate needs administrator rights.",
+    adminPlayAnyway: "Play without frame rate",
+    detectedRun: "{name} is running. Track it for frame rate and stats?",
+    detectedTrack: "Track",
+    detectedLater: "Not now",
   },
   /** The line under the main button. */
   note: {

@@ -78,6 +78,8 @@ export default {
     start: "跟踪",
     adminNote: "读取帧率需要管理员权限。没有的话，只会记录时间和内存。",
     restartAdmin: "以管理员身份重新启动",
+    timedOut: "系统未能及时列出程序。",
+    retry: "重试",
   },
   uninstall: {
     title: "要卸载 {name} 吗？",

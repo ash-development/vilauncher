@@ -47,6 +47,8 @@ export default {
   },
   "sort": {
     "personalFps": "Eigene FPS",
+    "playtime": "Meistgespielt",
+    "lastPlayed": "Zuletzt gespielt",
     "listing": "actiVIty-Reihenfolge",
     "name": "Name",
     "fps": "Bildrate",

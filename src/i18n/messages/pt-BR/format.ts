@@ -38,6 +38,8 @@ export default {
   },
   sort: {
     personalFps: "FPS pessoal",
+    playtime: "Mais jogados",
+    lastPlayed: "Jogado por último",
     listing: "Ordem do actiVIty",
     name: "Nome",
     fps: "Taxa de quadros",

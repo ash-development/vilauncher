@@ -86,6 +86,58 @@ pub(crate) fn is_reparse_point(_: &std::fs::Metadata) -> bool {
     false
 }
 
+/// How long ago the player last touched the keyboard or the mouse (play_stats.rs pauses the
+/// playtime clock while they are away). `None` where the system cannot say: there the player
+/// counts as present.
+pub(crate) fn input_idle() -> Option<std::time::Duration> {
+    #[cfg(windows)]
+    {
+        windows::input_idle()
+    }
+    #[cfg(not(windows))]
+    {
+        None
+    }
+}
+
+/// Whether a pad was used since the last look (Windows). Xbox pads are seen through the system's
+/// XInput. A PS pad plays through the launcher's bridge (pad_bridge.rs), inside the game, which
+/// leaves the time it last saw the pad used in a named slot that this reads too.
+pub(crate) struct PadActivity {
+    #[cfg(windows)]
+    packets: [Option<u32>; 4],
+    #[cfg(windows)]
+    bridge: Option<u64>,
+}
+
+impl PadActivity {
+    pub(crate) fn new() -> Self {
+        Self {
+            #[cfg(windows)]
+            packets: windows::pad_packets(),
+            #[cfg(windows)]
+            bridge: windows::pad_stamp(),
+        }
+    }
+
+    /// True when a pad's state changed since the last call (or since `new`).
+    pub(crate) fn moved(&mut self) -> bool {
+        #[cfg(windows)]
+        {
+            let now = windows::pad_packets();
+            let stamp = windows::pad_stamp();
+            let moved = now != self.packets || (stamp.is_some() && stamp != self.bridge);
+            self.packets = now;
+            self.bridge = stamp;
+            moved
+        }
+        #[cfg(not(windows))]
+        {
+            false
+        }
+    }
+}
+
 /// A two-way connection to the Discord app on this PC (discord.rs).
 pub(crate) trait IpcStream: std::io::Read + std::io::Write + Send {}
 
@@ -807,6 +859,19 @@ pub(crate) struct RunningProgram {
     pub name: String,
     /// Its full path, when the system lets this process read it.
     pub path: Option<PathBuf>,
+}
+
+/// The processes with a window the player can see, where the system can tell (Windows); `None`
+/// elsewhere, where every running program is offered.
+pub(crate) fn windowed_pids() -> Option<std::collections::HashSet<u32>> {
+    #[cfg(windows)]
+    {
+        Some(windows::windowed_pids())
+    }
+    #[cfg(not(windows))]
+    {
+        None
+    }
 }
 
 /// The programs the player runs, not the system's own, without the launcher itself.

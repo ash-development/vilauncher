@@ -1,14 +1,60 @@
 use crate::session_record::{self, FpsStats, SessionRecord};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, VecDeque};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::Instant;
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 type Records = BTreeMap<String, Record>;
 
+/// The play records of every project, and how long without input counts as away (seconds, 0 =
+/// never: the time is kept apart from the records because it is a setting, not a record).
 #[derive(Clone, Default, Serialize, Deserialize)]
 #[serde(from = "Records", into = "Records")]
-pub struct History(Arc<Mutex<Records>>);
+pub struct History(Arc<Mutex<Records>>, Arc<AtomicU64>);
+
+const HOUR_MS: u64 = 3_600_000;
+/// How long the hour-by-hour playtime is kept: a little over a year.
+const KEPT_HOURS: u64 = 400 * 24;
+/// How often the watcher looks at the keyboard, the mouse and the pads.
+const IDLE_TICK: Duration = Duration::from_secs(5);
+
+fn unix_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as u64)
+}
+
+/// Adds `ms` of play that ended at `end_ms` (milliseconds since 1970) to the hour-by-hour log,
+/// split over the hours it covers. The hours are UTC: the window groups them into the player's
+/// own days, so no time zone is needed here.
+fn add_hours(hours: &mut BTreeMap<u64, u32>, end_ms: u64, ms: u64) {
+    add_hours_at(hours, end_ms, ms, unix_ms() / HOUR_MS);
+}
+
+/// [`add_hours`] with the clock's hour now as `now`.
+fn add_hours_at(hours: &mut BTreeMap<u64, u32>, end_ms: u64, ms: u64, now: u64) {
+    let mut end = end_ms;
+    let mut left = ms.min(end_ms);
+    while left > 0 {
+        let hour = (end - 1) / HOUR_MS;
+        let part = left.min(end - hour * HOUR_MS);
+        let slot = hours.entry(hour).or_default();
+        *slot = slot
+            .saturating_add(u32::try_from(part).unwrap_or(u32::MAX))
+            .min(HOUR_MS as u32);
+        end -= part;
+        left -= part;
+    }
+    // Hours past now were written while the PC's clock was ahead: they go, so that they do not
+    // push every real hour out of the window kept.
+    if hours.keys().next_back().is_some_and(|&newest| newest > now) {
+        hours.retain(|&hour, _| hour <= now);
+    }
+    if let Some(&newest) = hours.keys().next_back() {
+        *hours = hours.split_off(&newest.saturating_sub(KEPT_HOURS));
+    }
+}
 
 #[derive(Clone, Default, Serialize, Deserialize)]
 struct Record {
@@ -39,6 +85,13 @@ struct Record {
     session_all: FpsAverage,
     #[serde(skip)]
     session_without_exact_60: FpsAverage,
+    /// Milliseconds played in each hour (UTC hours since 1970), for "the last two weeks" and the
+    /// playtime chart. It outlives the sessions above, which are only the last few.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    hours: BTreeMap<u64, u32>,
+    /// The player went away and the clock is stopped until they are back (`History::apply_idle`).
+    #[serde(skip)]
+    paused: bool,
 }
 
 /// One finished session's share of a project's two running frame-rate averages.
@@ -58,13 +111,19 @@ impl Record {
         })
     }
 
+    /// Adds `ms` of play that ended at `end_ms` to the total, the session and the hours.
+    fn add_play(&mut self, ms: u64, end_ms: u64) {
+        self.total_ms = self.total_ms.saturating_add(ms);
+        // One Play is one session across the F1 menu's restarts: its starts add up.
+        self.session_ms = self.session_ms.saturating_add(ms);
+        add_hours(&mut self.hours, end_ms, ms);
+    }
+
     fn snapshot(&self, now: Instant) -> Self {
         let mut record = self.clone();
         if let Some(started) = record.started.take() {
             let ms = now.saturating_duration_since(started).as_millis() as u64;
-            record.total_ms = record.total_ms.saturating_add(ms);
-            // One Play is one session across the F1 menu's restarts: its starts add up.
-            record.session_ms = record.session_ms.saturating_add(ms);
+            record.add_play(ms, unix_ms());
         }
         record
     }
@@ -108,6 +167,14 @@ impl FpsAverage {
 
 pub struct ProfileStats {
     pub playtime: String,
+    /// The same playtime in seconds, to sort by.
+    pub playtime_secs: u64,
+    /// The playtime of the last 14 days, written like `playtime`.
+    pub recent: String,
+    /// When the game was last played, in seconds since 1970 (to the hour for older records).
+    pub last_played: Option<u64>,
+    /// Seconds played in each hour of the last [`CHART_DAYS`] days: (UTC hour since 1970, seconds).
+    pub hours: Vec<(u64, u32)>,
     pub average_fps: Option<f64>,
     #[cfg(test)]
     pub latest_fps: Option<f64>,
@@ -115,9 +182,13 @@ pub struct ProfileStats {
     pub playing: bool,
 }
 
+/// How many days the playtime chart reaches back, and what "recently" means for the playtime.
+pub const CHART_DAYS: u64 = 84;
+const RECENT_DAYS: u64 = 14;
+
 impl From<Records> for History {
     fn from(records: Records) -> Self {
-        Self(Arc::new(Mutex::new(records)))
+        Self(Arc::new(Mutex::new(records)), Arc::default())
     }
 }
 
@@ -143,8 +214,12 @@ impl History {
             started: Some(Instant::now()),
             sessions: std::mem::take(&mut record.sessions),
             parts: std::mem::take(&mut record.parts),
+            hours: std::mem::take(&mut record.hours),
             ..Record::default()
         };
+        drop(records);
+        let over = Arc::new(AtomicBool::new(false));
+        watch_idle(self.clone(), key.clone(), over.clone());
         Session {
             history: self.clone(),
             key,
@@ -157,6 +232,38 @@ impl History {
             peak: crate::platform::ProcessPeak::default(),
             tel: None,
             diag: None,
+            over,
+        }
+    }
+
+    /// How long without input counts as away, in seconds; 0 counts every second of the game's
+    /// running. Takes effect at the watcher's next look, in a Play already running too.
+    pub fn set_idle_cutoff(&self, seconds: u64) {
+        self.1.store(seconds, Ordering::Relaxed);
+    }
+
+    /// Stops or restarts the clock of a project's live Play: `idle` is how long the player has
+    /// done nothing (`None`: not known, so they are there), `cutoff` how long counts as away.
+    /// The time since their last input is not played time, so it is taken off when they leave.
+    fn apply_idle(&self, key: &str, cutoff: Duration, idle: Option<Duration>) {
+        let mut records = self.0.lock().unwrap();
+        let Some(record) = records.get_mut(key) else {
+            return;
+        };
+        let away = idle.filter(|idle| !cutoff.is_zero() && *idle >= cutoff);
+        if let Some(idle) = away {
+            if let Some(started) = record.started.take() {
+                let ms = started.elapsed().saturating_sub(idle).as_millis() as u64;
+                record.add_play(ms, unix_ms().saturating_sub(idle.as_millis() as u64));
+                record.paused = true;
+                // Readings taken while the player was already away are timed past the played
+                // time: they would make the session's readings outrun its length.
+                let played = record.session_ms as f64 / 1000.0;
+                record.readings.retain(|(at, _)| *at <= played);
+            }
+        } else if record.paused {
+            record.paused = false;
+            record.started.get_or_insert_with(Instant::now);
         }
     }
 
@@ -251,8 +358,25 @@ impl History {
     pub fn profile(&self, key: &str, include_exact_60: bool) -> Option<ProfileStats> {
         let records = self.0.lock().unwrap();
         let record = records.get(key)?;
+        let live = record.snapshot(Instant::now());
+        let this_hour = unix_ms() / HOUR_MS;
+        let recent_ms: u64 = live
+            .hours
+            .range(this_hour.saturating_sub(RECENT_DAYS * 24 - 1)..)
+            .map(|(_, ms)| u64::from(*ms))
+            .sum();
+        let last_session = live.sessions.back().map(|s| s.at + s.len);
+        let last_hour = live.hours.keys().next_back().map(|hour| hour * 3600 + 3599);
         Some(ProfileStats {
-            playtime: duration(record.snapshot(Instant::now()).total_ms),
+            playtime: duration(live.total_ms),
+            playtime_secs: live.total_ms / 1000,
+            recent: duration(recent_ms),
+            last_played: last_session.max(last_hour),
+            hours: live
+                .hours
+                .range(this_hour.saturating_sub(CHART_DAYS * 24)..)
+                .map(|(hour, ms)| (*hour, (*ms / 1000).max(1)))
+                .collect(),
             average_fps: record.selected_average(include_exact_60),
             #[cfg(test)]
             latest_fps: record.latest_fps,
@@ -289,6 +413,31 @@ pub struct Session {
     /// (telemetry.rs); `None` until something is known. `tel.dips` is set at the end.
     pub tel: Option<session_record::Telemetry>,
     pub diag: Option<session_record::Diag>,
+    /// Set when the Play is over, so its idle watcher ends.
+    over: Arc<AtomicBool>,
+}
+
+/// Looks every few seconds whether the player is still there, for as long as the Play runs: with
+/// no keyboard, mouse or Xbox pad input for the cutoff, the clock stops (and the time since their
+/// last input comes off), and it starts again when they are back. A pad that plays through the
+/// launcher's bridge is not seen, so the cutoff is a setting, and it is long.
+fn watch_idle(history: History, key: String, over: Arc<AtomicBool>) {
+    std::thread::spawn(move || {
+        let mut pads = crate::platform::PadActivity::new();
+        let mut pad_used = Instant::now();
+        loop {
+            std::thread::sleep(IDLE_TICK);
+            if over.load(Ordering::Relaxed) {
+                break;
+            }
+            if pads.moved() {
+                pad_used = Instant::now();
+            }
+            let cutoff = Duration::from_secs(history.1.load(Ordering::Relaxed));
+            let idle = crate::platform::input_idle().map(|keys| keys.min(pad_used.elapsed()));
+            history.apply_idle(&key, cutoff, idle);
+        }
+    });
 }
 
 /// What the Play's end adds to its record: everything not measured from the game's output.
@@ -305,6 +454,7 @@ impl Session {
         self.starts += 1;
         let mut records = self.history.0.lock().unwrap();
         if let Some(record) = records.get_mut(&self.key) {
+            record.paused = false;
             record.started.get_or_insert_with(Instant::now);
         }
     }
@@ -393,6 +543,10 @@ impl Session {
         {
             let mut records = self.history.0.lock().unwrap();
             let record = records.get_mut(&self.key).unwrap();
+            // The player is away (the clock is stopped): a pause menu's frame rate is not play.
+            if record.paused {
+                return;
+            }
             let mut avg = record.average();
             avg.observe(value);
             record.all_sessions = Some(avg);
@@ -416,6 +570,8 @@ impl Session {
         let mut records = self.history.0.lock().unwrap();
         let record = records.get_mut(&self.key).unwrap();
         *record = record.snapshot(Instant::now());
+        // The game is not running: nothing to start the clock again for when the player returns.
+        record.paused = false;
     }
 
     pub fn summary(&self) -> String {
@@ -608,6 +764,7 @@ fn session_report(readings: &[(f64, f64)]) -> Option<String> {
 
 impl Drop for Session {
     fn drop(&mut self) {
+        self.over.store(true, Ordering::Relaxed);
         self.stop_clock();
     }
 }
@@ -661,6 +818,157 @@ mod tests {
             restored.profile("scarlett", true).unwrap().average_fps,
             Some(12.4)
         );
+    }
+
+    #[test]
+    fn an_hour_from_a_clock_set_ahead_does_not_push_the_real_ones_out() {
+        let now = 1_000_000;
+        let mut hours = BTreeMap::new();
+        // Played while the clock was two years ahead.
+        add_hours_at(
+            &mut hours,
+            (now + 2 * 365 * 24) * HOUR_MS,
+            60_000,
+            now + 2 * 365 * 24,
+        );
+        // The clock is right again: the next play is kept, the future hour goes.
+        add_hours_at(&mut hours, now * HOUR_MS + 30 * 60_000, 30 * 60_000, now);
+        assert_eq!(hours.keys().copied().collect::<Vec<_>>(), [now]);
+        add_hours_at(&mut hours, (now + 1) * HOUR_MS + 60_000, 60_000, now + 1);
+        assert_eq!(hours.len(), 2);
+    }
+
+    #[test]
+    fn play_is_split_over_the_hours_it_covers_and_old_hours_are_dropped() {
+        let mut hours = BTreeMap::new();
+        // 90 minutes ending 30 minutes into hour 100: 30 min there, 60 in hour 99, none before.
+        add_hours(&mut hours, 100 * HOUR_MS + 30 * 60_000, 90 * 60_000);
+        assert_eq!(hours[&100], 30 * 60_000);
+        assert_eq!(hours[&99], HOUR_MS as u32);
+        assert_eq!(hours.len(), 2);
+        // Play ending exactly on the hour belongs to the hour that just ended.
+        let mut exact = BTreeMap::new();
+        add_hours(&mut exact, 50 * HOUR_MS, 10 * 60_000);
+        assert_eq!(exact.keys().copied().collect::<Vec<_>>(), [49]);
+        // An hour can never hold more than an hour.
+        add_hours(&mut hours, 100 * HOUR_MS + 30 * 60_000, 30 * 60_000);
+        add_hours(&mut hours, 100 * HOUR_MS + 30 * 60_000, 30 * 60_000);
+        assert_eq!(hours[&100], HOUR_MS as u32);
+        // Only a little over a year is kept, counted back from the newest hour.
+        add_hours(&mut hours, (100 + KEPT_HOURS + 5) * HOUR_MS, 60_000);
+        assert!(!hours.contains_key(&99));
+        assert!(hours.contains_key(&(100 + KEPT_HOURS + 4)));
+        // Nothing to add, nothing stored.
+        let mut none = BTreeMap::new();
+        add_hours(&mut none, 0, 5_000);
+        add_hours(&mut none, 5_000, 0);
+        assert!(none.is_empty());
+    }
+
+    #[test]
+    fn live_play_shows_in_recent_playtime_hours_and_last_played_and_survives_a_relaunch() {
+        let history = History::default();
+        let session = history.start("scarlett".into());
+        history
+            .0
+            .lock()
+            .unwrap()
+            .get_mut("scarlett")
+            .unwrap()
+            .started = Some(Instant::now() - Duration::from_secs(600));
+        let live = history.profile("scarlett", true).unwrap();
+        assert_eq!(live.playtime, "10m");
+        assert_eq!(live.recent, "10m");
+        assert_eq!(live.playtime_secs, 600);
+        // Each hour's share rounds down to whole seconds, so a Play over a boundary can lose one.
+        let seconds: u64 = live.hours.iter().map(|(_, s)| u64::from(*s)).sum();
+        assert!((598..=601).contains(&seconds), "{seconds}");
+        let now = unix_ms() / 1000;
+        assert!(live
+            .last_played
+            .is_some_and(|at| at + 3600 >= now && at <= now + 3600));
+        drop(session);
+        let restored: History =
+            serde_json::from_str(&serde_json::to_string(&history).unwrap()).unwrap();
+        let again = restored.profile("scarlett", true).unwrap();
+        assert_eq!(again.recent, "10m");
+        // Records saved before the hours were kept have a total and no hours.
+        let old: History =
+            serde_json::from_str(r#"{"a":{"total_ms":7200000,"session_ms":0,"samples":0,"mean_fps":0.0,"latest_fps":null}}"#)
+                .unwrap();
+        let old = old.profile("a", true).unwrap();
+        assert_eq!(old.playtime, "2h 0m");
+        assert_eq!(old.recent, "<1s");
+        assert!(old.hours.is_empty() && old.last_played.is_none());
+    }
+
+    #[test]
+    fn the_clock_stops_when_the_player_is_away_and_takes_the_idle_time_off() {
+        let history = History::default();
+        let session = history.start("scarlett".into());
+        let minute = Duration::from_secs(60);
+        history
+            .0
+            .lock()
+            .unwrap()
+            .get_mut("scarlett")
+            .unwrap()
+            .started = Some(Instant::now() - 40 * minute);
+        // 40 minutes in, the last input was 25 minutes ago and 15 minutes count as away.
+        history.apply_idle("scarlett", 15 * minute, Some(25 * minute));
+        let paused = history.profile("scarlett", true).unwrap();
+        assert!(!paused.playing);
+        assert_eq!(paused.playtime, "15m");
+        // Still away: the clock stays stopped and nothing more is added.
+        history.apply_idle("scarlett", 15 * minute, Some(30 * minute));
+        assert_eq!(history.profile("scarlett", true).unwrap().playtime, "15m");
+        // Back: the clock runs again.
+        history.apply_idle("scarlett", 15 * minute, Some(Duration::from_secs(2)));
+        assert!(history.profile("scarlett", true).unwrap().playing);
+        // The game ends while they are away: coming back must not start the clock.
+        history.apply_idle("scarlett", 15 * minute, Some(20 * minute));
+        session.stop_clock();
+        history.apply_idle("scarlett", 15 * minute, Some(Duration::from_secs(1)));
+        assert!(!history.profile("scarlett", true).unwrap().playing);
+    }
+
+    #[test]
+    fn readings_while_away_are_not_play() {
+        let history = History::default();
+        let session = history.start("scarlett".into());
+        let minute = Duration::from_secs(60);
+        let record = |f: &dyn Fn(&mut Record)| {
+            f(history.0.lock().unwrap().get_mut("scarlett").unwrap());
+        };
+        record(&|r| r.started = Some(Instant::now() - 40 * minute));
+        // Readings at 10 min of play and, already away, at 30 min.
+        record(&|r| r.readings = vec![(600.0, 50.0), (1800.0, 20.0)]);
+        history.apply_idle("scarlett", 15 * minute, Some(25 * minute));
+        // 15 minutes were played: the reading timed past them goes.
+        record(&|r| assert_eq!(r.readings, vec![(600.0, 50.0)]));
+        // Away: a pause menu's frame rate is not recorded.
+        session.observe_fps(144.0);
+        record(&|r| {
+            assert_eq!(r.readings.len(), 1);
+            assert_eq!(r.session_all.samples, 0);
+        });
+        // Back: readings count again.
+        history.apply_idle("scarlett", 15 * minute, Some(Duration::from_secs(1)));
+        session.observe_fps(60.0);
+        record(&|r| assert_eq!(r.readings.len(), 2));
+    }
+
+    #[test]
+    fn a_cutoff_of_zero_or_an_unknown_idle_time_never_stops_the_clock() {
+        let history = History::default();
+        let _session = history.start("scarlett".into());
+        let hour = Duration::from_secs(3600);
+        history.apply_idle("scarlett", Duration::ZERO, Some(hour));
+        assert!(history.profile("scarlett", true).unwrap().playing);
+        history.apply_idle("scarlett", hour / 4, None);
+        assert!(history.profile("scarlett", true).unwrap().playing);
+        history.set_idle_cutoff(900);
+        assert_eq!(history.1.load(Ordering::Relaxed), 900);
     }
 
     #[test]

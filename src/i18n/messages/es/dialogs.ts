@@ -78,6 +78,8 @@ export default {
     start: "Seguir",
     adminNote: "La tasa de fotogramas necesita permisos de administrador. Sin ellos solo se registran el tiempo y la memoria.",
     restartAdmin: "Reiniciar como administrador",
+    timedOut: "El sistema no listó los programas a tiempo.",
+    retry: "Reintentar",
   },
   uninstall: {
     title: "¿Desinstalar {name}?",

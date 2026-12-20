@@ -107,7 +107,7 @@ export function withSpec(
  * The list's orders, by their index (`list_sort`). 0 keeps the order the launcher was given
  * (actiVIty's ranking), the rest sort by it. Their names: `sortLabel`.
  */
-export const SORTS = ["listing", "name", "fps", "stars", "commits", "personalFps"] as const
+export const SORTS = ["listing", "name", "fps", "stars", "commits", "personalFps", "playtime", "lastPlayed"] as const
 
 export type SortId = (typeof SORTS)[number]
 
@@ -124,6 +124,9 @@ export function sortProjects(list: Project[], sort: number): Project[] {
     // actiVIty's repository events (commits, releases, tags, forks), else the list's commit count.
     4: (p) => p.listing.activity?.events_7d ?? p.listing.commits7d,
     5: (p) => p.personal_fps,
+    // Never played sorts last, like a project with no frame rate.
+    6: (p) => p.playtime_secs || null,
+    7: (p) => p.last_played,
   }
   const k = key[sort]
   return [...list].sort((a, b) => {

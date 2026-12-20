@@ -55,10 +55,30 @@ function busy(job: Snapshot["job"]): ActionState {
   return { kind: "busy", label: progressLabel(job.progress) ?? shortStage(job.stage_kind, job.stage), share: progressShare(job.progress) }
 }
 
+/**
+ * Play of a project that starts its game from its own launcher: the frame rate is counted from
+ * outside, which needs administrator rights. Asks once; Play without goes on with no frame rate.
+ */
+function askForAdmin(repo: string) {
+  const snap = useStore.getState().snap
+  const project = snap ? allProjects(snap).find((p) => p.repo === repo) : undefined
+  const name = project ? project.name : repo
+  toast(t("library.action.adminForFps", { name }), {
+    id: `admin:${repo}`,
+    duration: Infinity,
+    action: { label: t("dialogs.track.restartAdmin"), onClick: () => void run({ type: "restart_as_admin" }) },
+    cancel: {
+      label: t("library.action.adminPlayAnyway"),
+      onClick: () => void run({ type: "skip_admin_prompt", repo }).then(() => startPlay(repo)),
+    },
+  })
+}
+
 export async function startPlay(repo: string) {
   const next = await run<PlayNext>({ type: "play", repo })
   if (!next) return
   const open = useStore.getState().open
+  if (next.next === "admin") return askForAdmin(repo)
   if (next.next === "presets") open({ kind: "presets", repo, choice: next.choice })
   else if (next.next === "saves") open({ kind: "saves", repo })
   else toast(t("library.action.starting"))

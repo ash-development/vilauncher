@@ -10,6 +10,7 @@ import { assess, type Check as CompatCheck, type Level, mainGpu, matchesCard, wi
 import { shortCommit } from "@/lib/format"
 import { ActivityFeedSection, ActivityGroup } from "./activity-feed"
 import { leadSentence } from "./hero"
+import { PlaytimeChart } from "./playtime-chart"
 import { ProjectUpdateCard } from "./update-notes"
 import { run, useAlias, useStore } from "@/lib/store"
 import type { Project } from "@/lib/types"
@@ -40,6 +41,7 @@ export function OverviewTab({ project: p }: { project: Project }) {
                 (p.kind === "zip" ? t("library.overview.aboutZip") : p.kind === "local" ? t("library.overview.aboutLocal") : t("library.overview.aboutNone"))}
           </p>
         </section>
+        <PlaytimeChart project={p} />
         {!screenshot && p.highlights.length > 0 && (
           <List title={t("library.overview.works")} items={p.highlights} mark={<Check className="size-4 text-fg-3" strokeWidth={2.25} />} />
         )}

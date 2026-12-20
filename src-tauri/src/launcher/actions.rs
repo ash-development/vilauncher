@@ -22,6 +22,9 @@ pub(crate) enum Action {
     SetIncludeExact60Fps {
         include: bool,
     },
+    SetKeepIdleTime {
+        keep: bool,
+    },
     SetGpuFilter {
         value: usize,
     },
@@ -91,10 +94,22 @@ pub(crate) enum Action {
     RunningPrograms {
         repo: String,
     },
+    /// Play a launcher-based project without administrator rights (no frame rate this time).
+    SkipAdminPrompt {
+        repo: String,
+    },
     /// Track a program that is already running, as a session of this project.
     Track {
         repo: String,
         pid: u32,
+    },
+    /// Not now to the offer to track a game that was seen running (detect.rs).
+    DeclineDetectedRun {
+        pid: u32,
+    },
+    /// Turns the offer to track games seen running on or off.
+    SetDetectRunningGames {
+        enabled: bool,
     },
     /// Starts the launcher again as administrator (Windows asks first) so Track can read frame
     /// rates, and quits this one. Answers false when the player said no.
@@ -789,8 +804,25 @@ impl App {
                     .delete_session(&project_key(&repo), at);
                 Value::Null
             }
+            Action::DeclineDetectedRun { pid } => {
+                self.decline_detected(pid);
+                Value::Null
+            }
+            Action::SetDetectRunningGames { enabled } => {
+                self.saved.skip_run_detection = !enabled;
+                if !enabled {
+                    self.detected_run = None;
+                }
+                Value::Null
+            }
             Action::SetIncludeExact60Fps { include } => {
                 self.saved.include_exact_60_fps = include;
+                Value::Null
+            }
+            Action::SetKeepIdleTime { keep } => {
+                self.saved.keep_idle_time = keep;
+                // A Play already running follows the change at the watcher's next look.
+                self.saved.play_stats.set_idle_cutoff(idle_cutoff(keep));
                 Value::Null
             }
             Action::SetGpuFilter { value } => {
@@ -853,7 +885,7 @@ impl App {
                 tier,
             } => {
                 self.saved.show_nuked = show_nuked;
-                self.saved.list_sort = sort.min(5);
+                self.saved.list_sort = sort.min(7);
                 self.saved.list_tier = tier.min(2);
                 Value::Null
             }
@@ -940,6 +972,9 @@ impl App {
                 if self.job_running().0 {
                     return Err(msg_str!("Wait for the current job to finish.").into());
                 }
+                if launcher_needs_admin(&p) && !self.play_without_admin.contains(&repo) {
+                    return Ok(Outcome::Value(json!({ "next": "admin" })));
+                }
                 let launch = self.saved.project_launch.get(&project_key(&p.repo));
                 match PlayPresetPicker::for_project(&p, &self.saved.launch_presets, launch) {
                     Some(picker) => json!({ "next": "presets", "choice": picker.describe() }),
@@ -985,6 +1020,8 @@ impl App {
                 self.start(&ctx, p, Kind::Play(choice));
                 Value::Null
             }
+            // The window's command answers this one without the launcher's lock (see
+            // `running_programs_answer`); this is the same answer for any other caller.
             Action::RunningPrograms { repo } => {
                 let p = self.project(&repo)?;
                 json!({ "programs": running_choices(&p), "frame_rate": frame_rate_access() })
@@ -999,6 +1036,10 @@ impl App {
                     Ok(false) => Value::Bool(false),
                     Err(error) => return Err(error),
                 }
+            }
+            Action::SkipAdminPrompt { repo } => {
+                self.play_without_admin.insert(repo);
+                Value::Null
             }
             Action::Track { repo, pid } => {
                 let p = self.project(&repo)?;
@@ -2298,7 +2339,7 @@ impl App {
         crate::report::private_text(&workspace(), self.saved.chosen_dirs())
     }
 
-    pub(super) fn project(&self, repo: &str) -> Result<Project, String> {
+    pub(crate) fn project(&self, repo: &str) -> Result<Project, String> {
         self.all_projects()
             .into_iter()
             .find(|p| p.repo == repo)
@@ -2874,6 +2915,42 @@ fn frame_rate_access() -> &'static str {
     }
 }
 
+/// The answer to `running_programs`, read on a worker so that the launcher's lock is not held
+/// while Windows is asked about every process, and given up on after a few seconds: one process
+/// that does not answer must not leave the Track window waiting for good.
+pub(crate) fn running_programs_answer(p: &Project) -> serde_json::Value {
+    let p = p.clone();
+    let (sender, receiver) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = sender.send(running_choices(&p));
+    });
+    match receiver.recv_timeout(std::time::Duration::from_secs(8)) {
+        Ok(programs) => json!({ "programs": programs, "frame_rate": frame_rate_access() }),
+        Err(_) => json!({
+            "programs": [],
+            "frame_rate": frame_rate_access(),
+            "timed_out": true,
+        }),
+    }
+}
+
+/// Whether Play of `p` would count no frame rate for want of administrator rights: its program
+/// is a launcher (the game starts from a menu Play cannot see into, so the frames are counted
+/// from outside) and this process cannot read them.
+fn launcher_needs_admin(p: &Project) -> bool {
+    // The program Play starts: a standalone project's own (VODKA's launcher), else the build's.
+    let program = if p.runs_standalone() {
+        standalone_program(p)
+    } else {
+        project_exe(p)
+    };
+    frame_rate_access() == "needs_admin"
+        && program
+            .ok()
+            .and_then(|exe| exe.file_name().map(|n| n.to_string_lossy().into_owned()))
+            .is_some_and(|name| crate::own_launcher::is_launcher_name(&name))
+}
+
 /// One program in the list the player picks from.
 #[derive(Serialize)]
 struct RunningChoice {
@@ -2891,6 +2968,9 @@ fn running_choices(p: &Project) -> Vec<RunningChoice> {
     let exe = project_exe(p).ok();
     let dir = exe.as_deref().and_then(Path::parent);
     let mut by_path: std::collections::BTreeMap<PathBuf, RunningChoice> = Default::default();
+    // Only programs with a window are offered (not every service and helper), except the
+    // project's own program, which may not have its window up yet.
+    let windowed = crate::platform::windowed_pids();
     for program in crate::platform::running_programs() {
         let Some(path) = program.path else {
             continue;
@@ -2902,6 +2982,13 @@ fn running_choices(p: &Project) -> Vec<RunningChoice> {
                         .is_some_and(|n| n.eq_ignore_ascii_case(name))
                 })
             });
+        if !suggested
+            && windowed
+                .as_ref()
+                .is_some_and(|set| !set.contains(&program.pid))
+        {
+            continue;
+        }
         by_path
             .entry(path)
             .and_modify(|choice| {

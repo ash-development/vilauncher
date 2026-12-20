@@ -542,19 +542,42 @@ function TrackDialog({ repo, onClose }: { repo: string; onClose(): void }) {
   const [needsAdmin, setNeedsAdmin] = useState(false)
   const [picked, setPicked] = useState<number | null>(null)
   const [query, setQuery] = useState("")
+  const [timedOut, setTimedOut] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     let live = true
-    void run<RunningPrograms>({ type: "running_programs", repo }).then((found) => {
-      if (!live) return
-      const list = found?.programs ?? []
-      setPrograms(list)
-      setNeedsAdmin(found?.frame_rate === "needs_admin")
-      setPicked(list.find((p) => p.suggested)?.pid ?? null)
-    })
+    let timer: ReturnType<typeof setTimeout> | undefined
+    // Looked at again while the window is open, so a game started after it opened shows up.
+    const load = (first: boolean) =>
+      void run<RunningPrograms>({ type: "running_programs", repo }).then((found) => {
+        if (!live) return
+        if (!found) {
+          if (first) setPrograms([])
+          return
+        }
+        setTimedOut(found.timed_out === true)
+        // Windows did not answer: no list to show, and no more asking until the player retries.
+        if (found.timed_out) {
+          setPrograms([])
+          return
+        }
+        setPrograms(found.programs)
+        setNeedsAdmin(found.frame_rate === "needs_admin")
+        setPicked((current) =>
+          current !== null && found.programs.some((p) => p.pid === current)
+            ? current
+            : (found.programs.find((p) => p.suggested)?.pid ?? null),
+        )
+        timer = setTimeout(() => load(false), 3000)
+      })
+    setTimedOut(false)
+    setPrograms(null)
+    load(true)
     return () => {
       live = false
+      if (timer) clearTimeout(timer)
     }
-  }, [repo])
+  }, [repo, attempt])
   const shown = (programs ?? []).filter((p) => p.name.toLowerCase().includes(query.trim().toLowerCase()))
   return (
     <Dialog
@@ -584,7 +607,13 @@ function TrackDialog({ repo, onClose }: { repo: string; onClose(): void }) {
         {programs === null && (
           <p className="flex items-center gap-2 text-secondary text-fg-3"><Spinner /> {t("dialogs.track.loading")}</p>
         )}
-        {programs !== null && shown.length === 0 && <p className="text-secondary text-fg-3">{t("dialogs.track.empty")}</p>}
+        {timedOut && (
+          <div className="flex items-center gap-3">
+            <p className="min-w-0 flex-1 text-secondary text-fg-3">{t("dialogs.track.timedOut")}</p>
+            <Button variant="ghost" onClick={() => setAttempt((n) => n + 1)}>{t("dialogs.track.retry")}</Button>
+          </div>
+        )}
+        {programs !== null && !timedOut && shown.length === 0 && <p className="text-secondary text-fg-3">{t("dialogs.track.empty")}</p>}
         {shown.map((p) => (
           <Choice
             key={p.pid}

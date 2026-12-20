@@ -374,6 +374,7 @@
   "In the launcher": "A launcherben",
   "Playing {name}": "Játékban: {name}",
   "Playing a custom build": "Egyéni buildet játszik",
+  "Build {version}": "Verzió: {version}",
   "The download from reshade.me is not ReShade: nothing was kept.": "A reshade.me-ről letöltött fájl nem ReShade: semmi sem maradt meg.",
   "Could not change ReShade's files: {error}": "Nem sikerült módosítani a ReShade fájljait: {error}",
   "This build's folder already has a dxgi.dll that is not the launcher's ReShade. It is left alone, so ReShade cannot go beside it.": "Ennek a buildnek a mappájában már van egy dxgi.dll, amely nem a launcher ReShade-je. Érintetlenül marad, így a ReShade nem kerülhet mellé.",

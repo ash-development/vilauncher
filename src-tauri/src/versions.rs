@@ -29,6 +29,9 @@ const KEPT: Duration = Duration::from_secs(15 * 60);
 pub(crate) struct Source {
     /// `owner/name` on GitHub; None for other hosts and mirrors (asked with `git ls-remote`).
     pub github: Option<String>,
+    /// GitHub's `owner/name` of a project read from GTA HUB's copy (gtahub.rs), which answers
+    /// in GitHub's shape: its releases, commits and tags are asked there.
+    pub gtahub: Option<String>,
     pub branch: Option<String>,
     pub clone_url: String,
     /// Installed from its release: its releases are listed, for this PC.
@@ -38,8 +41,8 @@ pub(crate) struct Source {
 impl Source {
     fn key(&self) -> String {
         format!(
-            "{:?}|{:?}|{}|{:?}",
-            self.github, self.branch, self.clone_url, self.releases
+            "{:?}|{:?}|{:?}|{}|{:?}",
+            self.github, self.gtahub, self.branch, self.clone_url, self.releases
         )
     }
 }
@@ -141,6 +144,9 @@ pub(crate) fn listed(source: &Source, id: &str) -> bool {
 }
 
 fn fetch(source: &Source) -> Result<Versions, String> {
+    if let Some(slug) = &source.gtahub {
+        return fetch_copy(slug, source);
+    }
     match (&source.github, source.releases) {
         (Some(repo), Some(pc)) => {
             let url = format!("https://api.github.com/repos/{repo}/releases?per_page={RELEASES}");
@@ -175,6 +181,69 @@ fn fetch(source: &Source) -> Result<Versions, String> {
             versions: parse_ls_remote(&ls_remote(source)?, source.branch.as_deref()),
         }),
     }
+}
+
+/// The versions of GTA HUB's copy of GitHub's `slug`, read through its API (Forgejo, in
+/// GitHub's shape): its releases for this PC, or its branch's commits with their tags.
+fn fetch_copy(slug: &str, source: &Source) -> Result<Versions, String> {
+    let ask = |rest: &str| {
+        crate::gtahub::api(slug, rest, 8 * 1024 * 1024)
+            .map_err(|_| "error".to_owned())?
+            .ok_or_else(|| "unavailable".to_owned())
+    };
+    if let Some(pc) = source.releases {
+        let body = ask(&format!("/releases?limit={RELEASES}"))?;
+        return Ok(Versions {
+            kind: "releases",
+            versions: parse_copy_releases(&body, &pc)?,
+        });
+    }
+    let branch = source
+        .branch
+        .as_deref()
+        .filter(|b| crate::launcher::valid_branch(b))
+        .map(|b| format!("&sha={b}"))
+        .unwrap_or_default();
+    let commits = ask(&format!(
+        "/commits?limit={COMMITS}&stat=false&verification=false&files=false{branch}"
+    ))?;
+    let tags = ask(&format!("/tags?limit={TAGS}")).unwrap_or_else(|_| b"[]".to_vec());
+    Ok(Versions {
+        kind: "commits",
+        versions: parse_commits(&commits, &tags)?,
+    })
+}
+
+/// GTA HUB's releases of a copy (newest first, drafts left out) that have a download of the
+/// copy's own for `pc`.
+fn parse_copy_releases(body: &[u8], pc: &crate::release::Pc) -> Result<Vec<Version>, String> {
+    let json: serde_json::Value = serde_json::from_slice(body).map_err(|_| "error")?;
+    Ok(json
+        .as_array()
+        .ok_or("error")?
+        .iter()
+        .filter_map(|r| {
+            let one = serde_json::to_vec(&[r]).ok()?;
+            let release = crate::gtahub::parse_releases(&one).ok()?.pop()?;
+            crate::release::choose(&release.assets, pc)?;
+            if !crate::launcher::valid_branch(&release.tag) {
+                return None;
+            }
+            let name = r["name"].as_str().unwrap_or("").trim();
+            Some(Version {
+                id: format!("release:{}", release.tag),
+                commit: None,
+                title: if name == release.tag {
+                    String::new()
+                } else {
+                    name.to_owned()
+                },
+                tag: Some(release.tag),
+                date: r["published_at"].as_str().map(str::to_owned),
+                prerelease: r["prerelease"] == true,
+            })
+        })
+        .collect())
 }
 
 fn api(url: &str) -> Result<Vec<u8>, String> {
@@ -409,6 +478,14 @@ fn pinned(repo: &str) -> Option<Wanted> {
     pins().lock().unwrap().get(repo).cloned()
 }
 
+/// The release picked for the next install of `repo`, if one was.
+pub(crate) fn pinned_release(repo: &str) -> Option<String> {
+    match pinned(repo)? {
+        Wanted::Release(tag) => Some(tag),
+        _ => None,
+    }
+}
+
 /// Held by an install for its whole run: the pin ends with it, whatever way it ends.
 pub(crate) struct Held(String);
 
@@ -534,6 +611,50 @@ mod tests {
     }
 
     #[test]
+    fn a_copys_releases_keep_only_its_own_downloads_for_this_pc() {
+        // Shaped as git.gtahub.st/api/v1/repos/github/o--r/releases answers.
+        let body = r#"[
+            {"tag_name":"v1.2","name":"Winter","draft":false,"prerelease":false,"published_at":"2026-12-01T00:00:00Z",
+             "assets":[{"name":"App_1.2_x64-setup.exe","browser_download_url":"https://git.gtahub.st/github/o--r/releases/download/v1.2/App_1.2_x64-setup.exe","size":1}]},
+            {"tag_name":"v1.1","name":"v1.1","draft":false,"prerelease":true,
+             "assets":[{"name":"App_1.1_x64-setup.exe","browser_download_url":"https://example.org/App_1.1_x64-setup.exe","size":1}]},
+            {"tag_name":"v1.0","draft":true,
+             "assets":[{"name":"App_1.0_x64-setup.exe","browser_download_url":"https://git.gtahub.st/github/o--r/releases/download/v1.0/App_1.0_x64-setup.exe","size":1}]}
+        ]"#;
+        let pc = crate::release::Pc {
+            os: crate::release::Os::Windows,
+            arm: false,
+            windows10: false,
+        };
+        let list = parse_copy_releases(body.as_bytes(), &pc).unwrap();
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0].id, "release:v1.2");
+        assert_eq!(list[0].title, "Winter");
+        assert_eq!(list[0].date.as_deref(), Some("2026-12-01T00:00:00Z"));
+        assert!(!list[0].prerelease);
+    }
+
+    #[test]
+    fn a_copys_commits_read_as_githubs() {
+        // Shaped as git.gtahub.st's /commits and /tags answer (Forgejo).
+        let commits = format!(
+            r#"[{{"sha":"{b}","created":"2026-12-15T21:39:59+01:00","commit":{{"message":"docs: roadmap\n\nmore","author":{{"date":"2026-12-15T21:39:59+01:00"}},"committer":{{"date":"2026-12-15T21:40:00+01:00"}}}},"parents":[{{"sha":"{c}"}}]}}]"#,
+            b = sha('b'),
+            c = sha('c')
+        );
+        let tags = format!(
+            r#"[{{"name":"v2.4.0","id":"{b}","commit":{{"sha":"{b}"}}}},{{"name":"v2.3.0","commit":{{"sha":"{c}"}}}}]"#,
+            b = sha('b'),
+            c = sha('c')
+        );
+        let list = parse_commits(commits.as_bytes(), tags.as_bytes()).unwrap();
+        assert_eq!(list[0].title, "docs: roadmap");
+        assert_eq!(list[0].tag.as_deref(), Some("v2.4.0"));
+        assert_eq!(list[0].date.as_deref(), Some("2026-12-15T21:40:00+01:00"));
+        assert_eq!(list[1].id, "tag:v2.3.0");
+    }
+
+    #[test]
     fn ls_remote_lists_the_head_then_tags_newest_first() {
         let text = format!(
             "{b}\trefs/heads/main\n{c}\trefs/tags/v1.2\n{d}\trefs/tags/v1.10\n{e}\trefs/tags/v1.10^{{}}\n{f}\trefs/tags/nightly\n{b}\trefs/tags/v1.11\n",
@@ -580,6 +701,7 @@ mod tests {
     fn only_listed_ids_are_installed() {
         let source = Source {
             github: Some("o/r".into()),
+            gtahub: None,
             branch: None,
             clone_url: "https://github.com/o/r.git".into(),
             releases: None,

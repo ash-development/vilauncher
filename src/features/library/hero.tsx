@@ -82,6 +82,7 @@ function Stats({ project: p }: { project: Project }) {
   const f = fps(p)
   const stats: { value: string; label: string; tip?: string }[] = []
   if (p.playtime) stats.push({ value: p.playtime, label: t("library.hero.playtime") })
+  if (p.recent_playtime && p.recent_playtime !== "<1s") stats.push({ value: p.recent_playtime, label: t("library.hero.recentPlaytime") })
   if (p.personal_fps != null)
     stats.push({ value: `${p.personal_fps.toFixed(1)} fps`, label: t("library.hero.personalFps") })
   if (f != null) stats.push({ value: `${f} fps`, label: t("library.hero.average") })

@@ -78,6 +78,8 @@ export default {
     "start": "İzle",
     "adminNote": "Kare hızını okumak için yönetici hakları gerekir. Olmadan yalnızca süre ve bellek kaydedilir.",
     "restartAdmin": "Yönetici olarak yeniden başlat",
+    "timedOut": "Sistem programları zamanında listeleyemedi.",
+    "retry": "Tekrar dene",
   },
   "uninstall": {
     "title": "{name} kaldırılsın mı?",

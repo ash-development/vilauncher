@@ -113,6 +113,10 @@ const state = {
   showNuked: false,
   listSort: 0,
   includeExact60Fps: false,
+  /** ?detected=1: the launcher saw the first installed game running without it. */
+  detectedRun: !!params.get("detected"),
+  detectRunningGames: true,
+  keepIdleTime: false,
   resetPersonalFps: new Set<string>(),
   /** Sessions removed from a project's history, by their start. */
   deletedSessions: new Set<number>(),
@@ -253,6 +257,19 @@ function reshadeView(repo: string): ReshadeView | null {
   }
 }
 
+/** A few weeks of play for the playtime chart: an evening or two a week, longer at weekends. */
+function mockPlayHours(index: number): [number, number][] {
+  const hours: [number, number][] = []
+  const now = Math.floor(Date.now() / 3_600_000)
+  for (let day = 0; day < 60; day++) {
+    if ((day + index) % 3 === 1) continue
+    const evening = now - day * 24 - (day % 7 < 2 ? 5 : 3)
+    hours.push([evening, 1500 + ((day * 7919) % 2100)])
+    if (day % 7 < 2) hours.push([evening - 1, 3000])
+  }
+  return hours.sort((a, b) => a[0] - b[0])
+}
+
 function project(s: (typeof SAMPLE)[number], index: number): Project {
   const installed = state.installed.has(s.repo)
   // ?release=1 shows the second project as installed from its GitHub release.
@@ -263,6 +280,10 @@ function project(s: (typeof SAMPLE)[number], index: number): Project {
     watched: state.watched.has(s.repo),
     personal_fps: installed && !state.resetPersonalFps.has(s.repo) ? (state.includeExact60Fps ? 38.7 : 37.2) : null,
     playtime: installed ? "1h 18m" : null,
+    playtime_secs: installed ? 4680 : 0,
+    recent_playtime: installed ? "1h 18m" : null,
+    last_played: installed ? Math.floor(Date.now() / 1000) - 7200 : null,
+    play_hours: installed ? mockPlayHours(index) : [],
     build_job: null,
     highlights: index === 1 ? ["Open world renders lit, with textures, people and vehicles", "Plays through story missions without crashing"] : [],
     blockers: index === 1 ? ["About 3 fps in busy streets", "Needs 30 GB of system memory"] : [],
@@ -375,6 +396,8 @@ function snapshot(): Snapshot {
       show_nuked: state.showNuked ?? false,
       list_sort: state.listSort ?? 0,
       include_exact_60_fps: state.includeExact60Fps,
+      detect_running_games: state.detectRunningGames,
+      keep_idle_time: state.keepIdleTime,
       list_tier: state.listTier ?? 0,
       spec_ram_gb: state.specRam ?? null,
       spec_vram_gb: state.specVram ?? null,
@@ -486,6 +509,10 @@ function snapshot(): Snapshot {
     backgrounds: [],
     system,
     autoplay: state.autoplay,
+    detected_run:
+      state.detectedRun && state.detectRunningGames
+        ? { repo: SAMPLE[1]?.repo ?? SAMPLE[0]!.repo, name: "game.exe", pid: 4242 }
+        : null,
   }
 }
 
@@ -665,6 +692,9 @@ async function act(a: Action): Promise<unknown> {
       break
     case "set_include_exact60_fps":
       state.includeExact60Fps = a.include
+      break
+    case "set_keep_idle_time":
+      state.keepIdleTime = a.keep
       break
     case "set_gpu_filter":
       state.gpu = a.value
@@ -957,6 +987,14 @@ async function act(a: Action): Promise<unknown> {
       if (a.patch.ingame_bar != null) state.ingameBar = a.patch.ingame_bar
       if (a.patch.quit_hotkey != null) state.quitHotkey = a.patch.quit_hotkey
       if (a.patch.proxy_url != null) state.proxyUrl = a.patch.proxy_url
+      break
+    case "decline_detected_run":
+      state.detectedRun = false
+      break
+    case "set_detect_running_games":
+      state.detectRunningGames = a.enabled
+      break
+    case "skip_admin_prompt":
       break
     case "cancel_autoplay":
       state.autoplay = null

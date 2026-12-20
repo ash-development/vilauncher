@@ -539,6 +539,14 @@ export interface Project {
   fps: number | null
   personal_fps: number | null
   playtime: string | null
+  /** The playtime in seconds, to sort by. */
+  playtime_secs: number
+  /** The playtime of the last 14 days, written like `playtime`. */
+  recent_playtime: string | null
+  /** When it was last played, in seconds since 1970. */
+  last_played: number | null
+  /** Seconds played in each hour of the last 12 weeks: [UTC hour since 1970, seconds] (src/lib/playtime.ts groups them into the player's days). */
+  play_hours: [number, number][]
   /** The last measured sessions, newest last (at most 20; src-tauri/src/session_record.rs). */
   sessions: SessionRecord[]
   build_job: Snapshot["job"] | null
@@ -699,6 +707,10 @@ export interface Snapshot {
     /** 0 VIPortLive's order, 1 name, 2 frame rate, 3 stars, 4 recent commits. */
     list_sort: number
     include_exact_60_fps: boolean
+    /** Offer to track an installed game seen running that the launcher did not start. */
+    detect_running_games: boolean
+    /** Count the time the player is away as playtime (off: the clock stops after 15 minutes without input). */
+    keep_idle_time: boolean
     /** 0 all, 1 tracked, 2 watchlist. */
     list_tier: number
     spec_ram_gb: number | null
@@ -789,6 +801,15 @@ export interface Snapshot {
   system: SystemInfo | null
   /** Play on open (#313): the game to count down to, once, at the launcher's start; null otherwise. */
   autoplay: string | null
+  /** An installed game seen running that the launcher did not start (src-tauri/src/launcher/detect.rs): the window asks whether to track it. */
+  detected_run: DetectedRun | null
+}
+
+export interface DetectedRun {
+  repo: string
+  /** The program's file name. */
+  name: string
+  pid: number
 }
 
 export type BulkKind = "install" | "update" | "warm" | "uninstall"
@@ -918,7 +939,7 @@ export interface PlayChoice {
   recommended: number | null
 }
 
-export type PlayNext = { next: "presets"; choice: PlayChoice } | { next: "saves" } | { next: "started" }
+export type PlayNext = { next: "presets"; choice: PlayChoice } | { next: "saves" } | { next: "started" } | { next: "admin" }
 
 export type SaveChoice = { kind: "continue" } | { kind: "fresh" } | { kind: "copy"; path: string }
 
@@ -1157,6 +1178,8 @@ export interface RunningPrograms {
   programs: RunningProgram[]
   /** "needs_admin": on Windows, but not as administrator (`restart_as_admin` fixes that). */
   frame_rate: "ok" | "needs_admin" | "unsupported"
+  /** Windows did not list the programs in time: ask again. */
+  timed_out?: boolean
 }
 
 export type Action =
@@ -1164,6 +1187,7 @@ export type Action =
   | { type: "refresh_projects" }
   | { type: "reset_personal_fps"; repo: string }
   | { type: "set_include_exact60_fps"; include: boolean }
+  | { type: "set_keep_idle_time"; keep: boolean }
   | { type: "set_gpu_filter"; value: number }
   | { type: "set_list_options"; show_nuked: boolean; sort: number; tier: number }
   | { type: "report"; repo: string }
@@ -1186,6 +1210,9 @@ export type Action =
   | { type: "warm"; repo: string }
   | { type: "running_programs"; repo: string }
   | { type: "track"; repo: string; pid: number }
+  | { type: "skip_admin_prompt"; repo: string }
+  | { type: "decline_detected_run"; pid: number }
+  | { type: "set_detect_running_games"; enabled: boolean }
   | { type: "restart_as_admin" }
   | { type: "delete_session"; repo: string; at: number }
   | { type: "open_own_launcher"; repo: string }

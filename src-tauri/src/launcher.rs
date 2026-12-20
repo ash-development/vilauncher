@@ -23,6 +23,7 @@ pub(crate) use autoplay::plain_start;
 mod bulk;
 #[cfg(all(test, windows))]
 mod bulk_tests;
+mod detect;
 mod find_actions;
 mod keystone_actions;
 mod multiplayer_actions;
@@ -36,7 +37,7 @@ mod start_fixes;
 mod version_pick;
 mod view;
 
-pub(crate) use actions::{Action, Outcome, SaveChoice};
+pub(crate) use actions::{running_programs_answer, Action, Outcome, SaveChoice};
 pub(crate) use view::{LogView, Snapshot};
 
 pub(crate) const EXE_NAME: &str = "game_scarlett_master.exe";
@@ -172,6 +173,18 @@ fn repo_link_parts(repo: &str) -> (&str, Option<&str>) {
     }
 }
 
+/// How long without the keyboard, the mouse or an Xbox pad stops the playtime clock (play_stats.rs).
+const IDLE_CUTOFF_SECONDS: u64 = 15 * 60;
+
+/// The cutoff to give the play statistics: none when the player counts the time they are away.
+fn idle_cutoff(keep_idle_time: bool) -> u64 {
+    if keep_idle_time {
+        0
+    } else {
+        IDLE_CUTOFF_SECONDS
+    }
+}
+
 /// What is kept between runs.
 #[derive(Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -250,6 +263,12 @@ pub(crate) struct Saved {
     launch_presets: Vec<LaunchPreset>,
     play_stats: crate::play_stats::History,
     include_exact_60_fps: bool,
+    /// Off: the launcher does not look for installed games running without it (detect.rs).
+    /// Stored the other way round so a settings file from before has it on.
+    skip_run_detection: bool,
+    /// Count the time the player is away from the keyboard, the mouse and the pad as playtime.
+    /// Off by default: after `IDLE_CUTOFF_SECONDS` without input the playtime clock stops.
+    keep_idle_time: bool,
     /// The version of the legal notice the player agreed to (0: not yet).
     notice_accepted: u32,
     /// Skip the warning shown before an update replaces a build (off: it is shown).
@@ -1241,6 +1260,17 @@ pub(crate) struct App {
     repos: Arc<Mutex<std::collections::HashMap<String, RepoState>>>,
     /// When every installed project was last checked for updates.
     last_auto_check: Option<Instant>,
+    /// Projects the player chose to play without administrator rights, until the launcher closes.
+    pub(crate) play_without_admin: std::collections::HashSet<String>,
+    /// An installed game seen running that the launcher did not start, once seen twice in a row
+    /// (detect.rs): the window offers to track it.
+    pub(crate) detected_run: Option<detect::Found>,
+    /// The process the last scan saw, waiting for a second sighting.
+    run_candidate: Option<u32>,
+    /// Processes the player said "Not now" to.
+    declined_runs: std::collections::HashSet<u32>,
+    /// What the scan looks for, and when it was made (detect.rs).
+    detect_targets: Option<(Instant, Vec<detect::Target>)>,
     started: Instant,
     /// Why the last drive search found no game.
     pub(crate) find_error: Option<String>,
@@ -3316,6 +3346,11 @@ impl App {
             finding: Arc::new(Mutex::new(None)),
             repos: Arc::new(Mutex::new(std::collections::HashMap::new())),
             last_auto_check: None,
+            play_without_admin: Default::default(),
+            detected_run: None,
+            run_candidate: None,
+            declined_runs: Default::default(),
+            detect_targets: None,
             started: Instant::now(),
             find_error: None,
             ctx,
@@ -3542,7 +3577,9 @@ impl App {
             .ok()?
             .trim()
             .to_owned();
-        Some((p.repo, p.branch, base, head))
+        // A fork read from GTA HUB's copy is compared there (update_notes.rs).
+        let from = gtahub_copy_of(&p).unwrap_or(p.repo);
+        Some((from, p.branch, base, head))
     }
 
     /// A newer version online than the one installed, and not put off.
@@ -3687,6 +3724,9 @@ impl App {
                     let log = diagnose::without_thread_stacks(&j.log);
                     log[log.len().saturating_sub(800)..].to_vec()
                 };
+            self.saved
+                .play_stats
+                .set_idle_cutoff(idle_cutoff(self.saved.keep_idle_time));
             *j = Job {
                 running: true,
                 generation: self.next_generation,
@@ -4655,10 +4695,20 @@ fn release_for(
         } else {
             Vec::new()
         };
-        if let Some(found) = copies
-            .into_iter()
-            .find(|r| release::choose(&r.assets, &pc).is_some())
-        {
+        // The release picked in the Changes tab, else the newest with a download for this PC.
+        let picked = crate::versions::pinned_release(&p.repo);
+        if let Some(tag) = &picked {
+            if !copies.iter().any(|r| &r.tag == tag) {
+                return Err(format!(
+                    "The release {tag} is not in the copy {} keeps.",
+                    crate::gtahub::NAME
+                ));
+            }
+        }
+        if let Some(found) = copies.into_iter().find(|r| {
+            picked.as_ref().is_none_or(|tag| &r.tag == tag)
+                && release::choose(&r.assets, &pc).is_some()
+        }) {
             let (asset, kind) = release::choose(&found.assets, &pc).unwrap();
             let asset = asset.clone();
             say(format!(
@@ -7550,16 +7600,59 @@ fn victory_help(exe: &Path, subcommand: &str) -> Option<String> {
     answer
 }
 
+/// How long a program may take to answer `<subcommand> --help`. A program that opens its own
+/// window instead of printing help (a game's launcher) never answers: Play would wait for it,
+/// with the launcher locked, until the player closed that window.
+const HELP_PROBE_SECONDS: u64 = 8;
+
 fn victory_help_uncached(exe: &Path, subcommand: &str) -> Option<String> {
     let mut command = Command::new(exe);
     command.args([subcommand, "--help"]);
     crate::runner::adapt(&mut command);
     hide_window(&mut command);
-    let output = command.output().ok()?;
-    output
-        .status
-        .success()
-        .then(|| String::from_utf8_lossy(&output.stdout).into_owned())
+    output_within(command, std::time::Duration::from_secs(HELP_PROBE_SECONDS))
+}
+
+/// The standard output of a command that succeeded within `limit`. A command still running
+/// then is ended (it is the one this function started) and counts as no answer.
+fn output_within(mut command: Command, limit: std::time::Duration) -> Option<String> {
+    use std::io::Read;
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
+    let mut child = command.spawn().ok()?;
+    let mut stdout = child.stdout.take()?;
+    let (sender, reader) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let mut bytes = Vec::new();
+        let _ = stdout.read_to_end(&mut bytes);
+        let _ = sender.send(bytes);
+    });
+    let deadline = std::time::Instant::now() + limit;
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) => {
+                // A program it started can hold the output open after it ended: waited for
+                // only until the limit, like the program itself.
+                let left = deadline.saturating_duration_since(std::time::Instant::now());
+                let bytes = reader
+                    .recv_timeout(left.max(std::time::Duration::from_millis(500)))
+                    .ok()?;
+                return status
+                    .success()
+                    .then(|| String::from_utf8_lossy(&bytes).into_owned());
+            }
+            Ok(None) if std::time::Instant::now() < deadline => {
+                std::thread::sleep(std::time::Duration::from_millis(50));
+            }
+            _ => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return None;
+            }
+        }
+    }
 }
 
 /// Whether a program is a VIctory fork under any name: it exports the Agility SDK symbols
@@ -10601,6 +10694,7 @@ fn play(
         let quit = l.quit_hotkey;
         let result = run_with(job, ctx, &mut command, |pid| {
             record_play_spawn(job, p, pid);
+            follow_launcher_fps(job, &exe, pid);
             follow_with_bar(job, p, bar, pid, started);
             follow_quit_hotkey(job, quit, pid);
             if let Err(error) = build_activity::BuildActivity::record_run(&target_dir(&p.repo)) {
@@ -10820,6 +10914,7 @@ fn play(
         if fullscreen {
             fullscreen::keep_borderless(pid);
         }
+        follow_launcher_fps(job, &exe, pid);
         follow_with_bar(job, p, bar, pid, started);
         follow_quit_hotkey(job, quit, pid);
         // The game's own splash covers the start until its window is up.
@@ -11539,6 +11634,56 @@ fn finish_session(
     }
 }
 
+/// A project whose Play program is a launcher (VODKA's `vodka-launcher.exe`) starts its game
+/// from a menu the launcher cannot see into, and prints no frame rate for Play to read. While
+/// such a launcher runs, the frames presented by it and by the programs it starts are counted
+/// from outside (present_fps.rs, the way Track does) and go to the Play's session. Nothing is
+/// started or changed. Ends with the Play.
+fn follow_launcher_fps(job: &Arc<Mutex<Job>>, exe: &Path, pid: u32) {
+    let is_launcher = exe
+        .file_name()
+        .and_then(|name| name.to_str())
+        .is_some_and(crate::own_launcher::is_launcher_name);
+    if !is_launcher {
+        return;
+    }
+    let job = job.clone();
+    std::thread::spawn(move || {
+        use std::time::{Duration, Instant};
+        let watch = match crate::present_fps::PresentWatch::start() {
+            Ok(watch) => watch,
+            Err(why) => {
+                job.lock().unwrap().log.push(format!(
+                    "No frame rate from the programs the launcher starts: {why}"
+                ));
+                return;
+            }
+        };
+        job.lock()
+            .unwrap()
+            .log
+            .push("Counting the frame rate of the programs the launcher starts.".to_owned());
+        let (mut sampled, mut timed) = (Instant::now() - Duration::from_secs(2), Instant::now());
+        while job.lock().unwrap().pid == Some(pid) {
+            if sampled.elapsed() >= Duration::from_secs(2) {
+                sampled = Instant::now();
+                watch.set_pids(&crate::platform::process_family(pid));
+            }
+            if timed.elapsed() >= Duration::from_secs(1) {
+                let seconds = timed.elapsed().as_secs_f64();
+                timed = Instant::now();
+                if let Some(fps) = crate::present_fps::fps_over(watch.take_frames(), seconds) {
+                    if let Some(session) = job.lock().unwrap().session.as_ref() {
+                        session.observe_fps(fps);
+                    }
+                }
+            }
+            std::thread::sleep(Duration::from_millis(200));
+        }
+        watch.stop();
+    });
+}
+
 /// Tracks a program the player started: samples its memory about every 2 s until it ends or
 /// the player presses Stop (which ends the tracking, never the program). Nothing here starts,
 /// signals or changes the program. Its frame rate is measured from outside (present_fps.rs),
@@ -11691,6 +11836,20 @@ fn attach(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project, pid: u32) -> Result<boo
     Ok(from_install)
 }
 
+/// How often the running programs are looked at for an installed game (detect.rs).
+pub const DETECT_SCAN_SECONDS: u64 = detect::SCAN_SECONDS;
+
+/// One look at the running programs for an installed game (detect.rs), for the scan thread.
+pub(crate) fn detect_scan(
+    targets: &[detect::Target],
+    declined: &std::collections::HashSet<u32>,
+) -> (
+    Option<detect::Found>,
+    Option<std::collections::HashSet<u32>>,
+) {
+    detect::scan(targets, declined)
+}
+
 /// Whether `program` is in `dir` (or below it), compared as the disk spells both.
 fn runs_from(program: &Path, dir: &Path) -> bool {
     let real = |path: &Path| std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
@@ -11716,6 +11875,50 @@ fn a_program_is_from_an_install_only_when_it_is_inside_its_folder() {
     ));
 }
 
+#[cfg(test)]
+fn shell(script_windows: &str, script_unix: &str) -> Command {
+    if cfg!(windows) {
+        let mut command = Command::new("cmd");
+        command.args(["/C", script_windows]);
+        command
+    } else {
+        let mut command = Command::new("sh");
+        command.args(["-c", script_unix]);
+        command
+    }
+}
+
+#[test]
+fn a_program_that_answers_in_time_gives_its_output() {
+    let answer = output_within(
+        shell("echo usage", "echo usage"),
+        std::time::Duration::from_secs(20),
+    );
+    assert_eq!(answer.as_deref().map(str::trim), Some("usage"));
+}
+
+#[test]
+fn a_program_that_never_answers_is_ended_instead_of_waited_for() {
+    let started = std::time::Instant::now();
+    let answer = output_within(
+        shell("ping -n 60 127.0.0.1 > nul", "sleep 60"),
+        std::time::Duration::from_millis(300),
+    );
+    assert_eq!(answer, None);
+    assert!(started.elapsed() < std::time::Duration::from_secs(20));
+}
+
+#[test]
+fn a_program_that_fails_gives_no_answer() {
+    assert_eq!(
+        output_within(
+            shell("exit 2", "exit 2"),
+            std::time::Duration::from_secs(20)
+        ),
+        None
+    );
+}
+
 fn record_play_spawn(job: &Arc<Mutex<Job>>, p: &Project, pid: u32) {
     let mut job = job.lock().unwrap();
     job.pid = Some(pid);
@@ -11735,7 +11938,11 @@ fn record_play_spawn(job: &Arc<Mutex<Job>>, p: &Project, pid: u32) {
         let since = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |d| d.as_secs());
-        crate::discord::playing((!p.custom).then_some(p.name.as_str()), since);
+        crate::discord::playing(
+            (!p.custom).then_some(p.name.as_str()),
+            installed_version(&p.repo),
+            since,
+        );
     }
 }
 

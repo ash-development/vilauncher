@@ -38,6 +38,8 @@ export default {
   },
   sort: {
     personalFps: "Saját FPS",
+    playtime: "Legtöbbet játszott",
+    lastPlayed: "Utoljára játszott",
     listing: "Az actiVIty sorrendje",
     name: "Név",
     fps: "Képkockasebesség",

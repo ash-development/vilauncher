@@ -78,6 +78,8 @@ export default {
     start: "Követés",
     adminNote: "A képkockasebesség olvasásához rendszergazdai jog kell. Nélküle csak az idő és a memória kerül rögzítésre.",
     restartAdmin: "Újraindítás rendszergazdaként",
+    timedOut: "A rendszer nem listázta időben a programokat.",
+    retry: "Újra",
   },
   uninstall: {
     title: "Eltávolítod ezt a projektet: {name}?",

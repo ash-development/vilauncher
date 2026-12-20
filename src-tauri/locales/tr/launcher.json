@@ -374,6 +374,7 @@
   "In the launcher": "Başlatıcıda",
   "Playing {name}": "{name} oynuyor",
   "Playing a custom build": "Özel bir sürüm oynuyor",
+  "Build {version}": "Sürüm {version}",
   "The download from reshade.me is not ReShade: nothing was kept.": "reshade.me'den indirilen dosya ReShade değil: hiçbir şey saklanmadı.",
   "Could not change ReShade's files: {error}": "ReShade dosyaları değiştirilemedi: {error}",
   "This build's folder already has a dxgi.dll that is not the launcher's ReShade. It is left alone, so ReShade cannot go beside it.": "Bu derlemenin klasöründe zaten başlatıcının ReShade'i olmayan bir dxgi.dll var. Ona dokunulmuyor, bu yüzden ReShade yanına konamıyor.",

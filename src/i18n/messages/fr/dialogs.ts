@@ -78,6 +78,8 @@ export default {
     start: "Suivre",
     adminNote: "La fréquence d’images demande les droits d’administrateur. Sans eux, seuls la durée et la mémoire sont enregistrées.",
     restartAdmin: "Redémarrer en administrateur",
+    timedOut: "Le système n’a pas listé les programmes à temps.",
+    retry: "Réessayer",
   },
   uninstall: {
     title: "Désinstaller {name} ?",
