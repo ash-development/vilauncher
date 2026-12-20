@@ -80,7 +80,7 @@ Debugging:
 
 ## Everywhere
 
-- `RUST_BACKTRACE=full` (Verbose builds sets it), `RUST_LOG=debug`.
+- `RUST_BACKTRACE=full` (Verbose builds set it), `RUST_LOG=debug`.
 - `RUSTC_WRAPPER=sccache` for faster rebuilds of large forks.
 - Reverse engineering of code without source: REA (MCP server, npm `rea-agents`) with Ghidra.
   Only for programs the player may analyse.
