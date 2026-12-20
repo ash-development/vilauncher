@@ -131,7 +131,9 @@ export default {
     "needsTools": "Yüklemek için gerekenler: {tools}.",
     "needsFiles": "Oynamak için kendi oyun dosyaların gerekir.",
     "starting": "Başlatılıyor…",
-    "autoplay": "{name} {seconds} sn içinde başlıyor"
+    "autoplay": "{name} {seconds} sn içinde başlıyor",
+    "adminForFps": "{name} oyununu kendi başlatıcısından açar. Kare hızı için yönetici hakları gerekir.",
+    "adminPlayAnyway": "Kare hızı olmadan oyna",
   },
   "note": {
     "viewLog": "Günlüğü gör",

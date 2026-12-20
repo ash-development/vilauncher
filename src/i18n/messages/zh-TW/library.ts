@@ -132,6 +132,8 @@ export default {
     needsFiles: "遊玩需要你自己的遊戲檔案。",
     starting: "啟動中…",
     autoplay: "{seconds} 秒後啟動 {name}",
+    adminForFps: "{name} 會透過自己的啟動器開啟遊戲。幀率需要系統管理員權限。",
+    adminPlayAnyway: "不記錄幀率直接遊玩",
   },
   note: {
     viewLog: "查看記錄",

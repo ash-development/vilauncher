@@ -131,7 +131,9 @@ export default {
     "needsTools": "Für die Installation wird {tools} benötigt.",
     "needsFiles": "Zum Spielen brauchst du deine eigenen Spieldateien.",
     "starting": "Wird gestartet…",
-    "autoplay": "{name} startet in {seconds} s"
+    "autoplay": "{name} startet in {seconds} s",
+    "adminForFps": "{name} startet sein Spiel über den eigenen Launcher. Die Bildrate braucht Administratorrechte.",
+    "adminPlayAnyway": "Ohne Bildrate spielen",
   },
   "note": {
     "viewLog": "Log ansehen",

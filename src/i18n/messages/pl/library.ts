@@ -133,6 +133,8 @@ export default {
     needsFiles: "Do gry potrzebujesz własnych plików gry.",
     starting: "Uruchamianie…",
     autoplay: "Uruchamianie {name} za {seconds} s",
+    adminForFps: "{name} uruchamia grę z własnego launchera. Liczba klatek wymaga uprawnień administratora.",
+    adminPlayAnyway: "Graj bez liczby klatek",
   },
   /** Wiersz pod głównym przyciskiem. */
   note: {

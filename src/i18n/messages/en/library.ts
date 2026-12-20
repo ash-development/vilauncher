@@ -138,6 +138,8 @@ export default {
     needsFiles: "Playing needs your own game files.",
     starting: "Starting…",
     autoplay: "Starting {name} in {seconds} s",
+    adminForFps: "{name} starts its game from its own launcher. Frame rate needs administrator rights.",
+    adminPlayAnyway: "Play without frame rate",
   },
   /** The line under the main button. */
   note: {

@@ -132,6 +132,8 @@ export default {
     needsFiles: "Jouer nécessite vos propres fichiers de jeu.",
     starting: "Démarrage…",
     autoplay: "Lancement de {name} dans {seconds} s",
+    adminForFps: "{name} lance son jeu depuis son propre lanceur. La fréquence d'images demande les droits administrateur.",
+    adminPlayAnyway: "Jouer sans fréquence d'images",
   },
   note: {
     viewLog: "Voir le journal",

@@ -132,6 +132,8 @@ export default {
     needsFiles: "Para jogar, você precisa dos arquivos do seu próprio jogo.",
     starting: "Iniciando…",
     autoplay: "Iniciando {name} em {seconds} s",
+    adminForFps: "{name} inicia o jogo pelo próprio launcher. A taxa de quadros precisa de permissão de administrador.",
+    adminPlayAnyway: "Jogar sem taxa de quadros",
   },
   note: {
     viewLog: "Ver log",

@@ -958,6 +958,8 @@ async function act(a: Action): Promise<unknown> {
       if (a.patch.quit_hotkey != null) state.quitHotkey = a.patch.quit_hotkey
       if (a.patch.proxy_url != null) state.proxyUrl = a.patch.proxy_url
       break
+    case "skip_admin_prompt":
+      break
     case "cancel_autoplay":
       state.autoplay = null
       break
