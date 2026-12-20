@@ -374,6 +374,7 @@
   "In the launcher": "在启动器中",
   "Playing {name}": "正在玩 {name}",
   "Playing a custom build": "正在玩自定义版本",
+  "Build {version}": "版本 {version}",
   "The download from reshade.me is not ReShade: nothing was kept.": "从 reshade.me 下载的不是 ReShade：未保留任何文件。",
   "Could not change ReShade's files: {error}": "无法更改 ReShade 的文件：{error}",
   "This build's folder already has a dxgi.dll that is not the launcher's ReShade. It is left alone, so ReShade cannot go beside it.": "此构建的文件夹中已有一个不属于启动器 ReShade 的 dxgi.dll。启动器不会动它，因此无法在旁边安装 ReShade。",

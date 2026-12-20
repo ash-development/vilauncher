@@ -46,6 +46,8 @@ enum Doing {
     /// seconds).
     Playing {
         name: Option<String>,
+        /// The build's release tag or commit, for a listed project.
+        version: Option<String>,
         since: u64,
     },
 }
@@ -87,9 +89,10 @@ pub(crate) fn configure(on: bool) {
 }
 
 /// A game started. `listed_name` is the project's name from the list, none for a custom build.
-pub(crate) fn playing(listed_name: Option<&str>, since: u64) {
+pub(crate) fn playing(listed_name: Option<&str>, version: Option<String>, since: u64) {
     set(Doing::Playing {
         name: listed_name.map(str::to_owned),
+        version: listed_name.and(version),
         since,
     });
 }
@@ -149,17 +152,59 @@ fn worker() {
 fn activity(doing: &Doing) -> Value {
     use crate::i18n::localize;
     match doing {
-        Doing::Launcher => json!({ "details": cut(&localize(msg_str!("In the launcher"))) }),
-        Doing::Playing { name, since } => {
+        Doing::Launcher => {
+            let details = cut(&localize(msg_str!("In the launcher")));
+            json!({
+                "details": details,
+                "assets": assets(SMALL_LAUNCHER, &details),
+            })
+        }
+        Doing::Playing {
+            name,
+            version,
+            since,
+        } => {
             let details = match name {
                 Some(name) => localize(&msg!("Playing {name}")),
                 None => localize(msg_str!("Playing a custom build")),
             };
-            json!({
-                "details": cut(&details),
+            let details = cut(&details);
+            let mut shown = json!({
+                "assets": assets(SMALL_PLAYING, &details),
+                "details": details,
                 "timestamps": { "start": since },
-            })
+            });
+            if let Some(version) = version.as_deref().map(short_version) {
+                shown["state"] = json!(cut(&localize(&msg!("Build {version}"))));
+            }
+            shown
         }
+    }
+}
+
+/// The art keys uploaded under Rich Presence > Art Assets in the Discord application: the
+/// launcher's logo, and a small badge for what the player is doing.
+const LARGE_IMAGE: &str = "vilauncher";
+const SMALL_PLAYING: &str = "playing";
+const SMALL_LAUNCHER: &str = "launcher";
+
+/// The images of an activity: the logo, and the small badge with `hover` as its tooltip.
+fn assets(small: &str, hover: &str) -> Value {
+    json!({
+        "large_image": LARGE_IMAGE,
+        "large_text": "VILauncher",
+        "small_image": small,
+        "small_text": hover,
+    })
+}
+
+/// A version for a profile line: a release tag as it is, a full commit hash cut to 7 characters.
+fn short_version(version: &str) -> &str {
+    let version = version.trim();
+    if version.len() >= 20 && version.chars().all(|c| c.is_ascii_hexdigit()) {
+        &version[..7]
+    } else {
+        version
     }
 }
 
@@ -383,24 +428,52 @@ mod tests {
     fn the_activity_names_only_listed_projects_and_times_the_game() {
         assert_eq!(
             activity(&Doing::Launcher),
-            json!({ "details": "In the launcher" })
+            json!({
+                "details": "In the launcher",
+                "assets": {
+                    "large_image": "vilauncher",
+                    "large_text": "VILauncher",
+                    "small_image": "launcher",
+                    "small_text": "In the launcher",
+                },
+            })
         );
         let listed = activity(&Doing::Playing {
             name: Some("VIctory".into()),
+            version: Some("v1.4".into()),
             since: 1_800_000_000,
         });
         assert_eq!(
             listed,
-            json!({ "details": "Playing VIctory", "timestamps": { "start": 1_800_000_000u64 } })
+            json!({
+                "details": "Playing VIctory",
+                "state": "Build v1.4",
+                "timestamps": { "start": 1_800_000_000u64 },
+                "assets": {
+                    "large_image": "vilauncher",
+                    "large_text": "VILauncher",
+                    "small_image": "playing",
+                    "small_text": "Playing VIctory",
+                },
+            })
         );
+        let commit = activity(&Doing::Playing {
+            name: Some("VIctory".into()),
+            version: Some("0123456789abcdef0123456789abcdef01234567".into()),
+            since: 5,
+        });
+        assert_eq!(commit["state"], "Build 0123456");
         let custom = activity(&Doing::Playing {
             name: None,
+            version: None,
             since: 5,
         });
         assert_eq!(custom["details"], "Playing a custom build");
         assert_eq!(custom["timestamps"]["start"], 5);
+        assert!(custom.get("state").is_none());
         let long = activity(&Doing::Playing {
             name: Some("x".repeat(500)),
+            version: None,
             since: 5,
         });
         assert_eq!(long["details"].as_str().unwrap().chars().count(), LINE_MAX);

@@ -11735,7 +11735,11 @@ fn record_play_spawn(job: &Arc<Mutex<Job>>, p: &Project, pid: u32) {
         let since = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |d| d.as_secs());
-        crate::discord::playing((!p.custom).then_some(p.name.as_str()), since);
+        crate::discord::playing(
+            (!p.custom).then_some(p.name.as_str()),
+            installed_version(&p.repo),
+            since,
+        );
     }
 }
 
