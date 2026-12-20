@@ -2952,9 +2952,11 @@ fn use_gtahub_copies(list: &mut [Project]) {
 fn fetch_projects_listed() -> Result<Vec<Project>, String> {
     let key = brand::activity_key();
     let (activity, overlay) = std::thread::scope(|scope| {
-        let activity = key
-            .as_deref()
-            .map(|key| scope.spawn(move || fetch_activity(key)));
+        // With a key, the full `/builds` list; without one, the public overview.
+        let activity = Some(scope.spawn(|| match key.as_deref() {
+            Some(key) => fetch_activity(key),
+            None => fetch_activity_overview(),
+        }));
         let mut errors = Vec::new();
         let mut overlay = None;
         for (name, url) in brand::PROJECT_SOURCES {
@@ -3006,6 +3008,55 @@ fn fetch_activity(key: &str) -> Result<Vec<Project>, String> {
         .into_json()
         .map_err(|error| msg!("{name} sent something unreadable: {error}."))?;
     parse_activity(&body)
+}
+
+/// actiVIty's public overview (no key): its builds, read through [`parse_activity`] once the
+/// fields the overview names differently are put where that reads them.
+fn fetch_activity_overview() -> Result<Vec<Project>, String> {
+    let name = brand::ACTIVITY_NAME;
+    let body: serde_json::Value = ureq::get(brand::ACTIVITY_OVERVIEW)
+        .set("User-Agent", brand::USER_AGENT)
+        .timeout(std::time::Duration::from_secs(20))
+        .call()
+        .map_err(|error| {
+            let error = match error {
+                ureq::Error::Status(code, _) => format!("HTTP {code}"),
+                other => other.kind().to_string(),
+            };
+            msg!("{name} could not be reached: {error}.")
+        })?
+        .into_json()
+        .map_err(|error| msg!("{name} sent something unreadable: {error}."))?;
+    parse_activity(&overview_as_builds(&body))
+}
+
+/// The overview's builds in the shape of the `/builds` answer: the repository's link is
+/// `repo.webUrl` (or `repoUrl`), a retired build has `removedAt`, and the score, its
+/// confidence and its coverage are inside `score`.
+fn overview_as_builds(body: &serde_json::Value) -> serde_json::Value {
+    let builds = body["builds"].as_array().map(Vec::as_slice).unwrap_or(&[]);
+    let builds: Vec<serde_json::Value> = builds
+        .iter()
+        .cloned()
+        .map(|mut b| {
+            let link = b["repo"]["webUrl"]
+                .as_str()
+                .or_else(|| b["repoUrl"].as_str())
+                .map(str::to_owned);
+            if let (Some(link), Some(repo)) = (link, b["repo"].as_object_mut()) {
+                repo.entry("url").or_insert(serde_json::Value::String(link));
+            }
+            let score = b["score"].clone();
+            if score.is_object() {
+                b["confidence"] = score["confidence"].clone();
+                b["coverage"] = score["coverage"].clone();
+                b["score"] = score["exact"].clone();
+            }
+            b["retiredAt"] = b["removedAt"].clone();
+            b
+        })
+        .collect();
+    serde_json::json!({ "builds": builds })
 }
 
 /// The builds in actiVIty's `/builds` answer: a list, or an object holding it under `builds`.
@@ -6602,6 +6653,38 @@ fn an_installed_project_stays_when_the_list_drops_or_takes_it_down() {
     // Uninstalled: nothing is kept any more.
     let gone = keep_installed(&dropped, &[], |_| false);
     assert!(gone.is_empty());
+}
+
+#[cfg(test)]
+#[test]
+fn the_overview_without_a_key_lists_the_same_builds() {
+    // Trimmed from https://activity.wtf/api/overview.
+    let body = serde_json::json!({ "builds": [
+        { "id": "tequila", "name": "tequila", "rank": 1, "verified": true,
+          "vendors": ["nvidia"], "os": "windows", "status": "Playable",
+          "summary": "52.4 FPS on Series S.", "updatedAt": "2026-12-19T06:54:42Z",
+          "benchmark": { "avgFps": 31.0, "gpu": "NVIDIA RTX 5050 Laptop 8 GB", "referenceRig": true },
+          "repoUrl": "https://github.com/recompdev/tequila", "removedAt": null,
+          "repo": { "key": "github.com/recompdev/tequila", "stars": 287, "eventsLast7d": 242,
+                    "webUrl": "https://github.com/recompdev/tequila" },
+          "score": { "exact": 89.32, "confidence": "high", "coverage": 1.0 } },
+        { "id": "gone", "name": "gone", "rank": 2,
+          "repo": { "webUrl": "https://github.com/owner/gone" },
+          "removedAt": "2026-12-01T00:00:00Z" },
+        { "id": "norepo", "name": "norepo", "rank": 3, "repo": null, "removedAt": null }
+    ] });
+    let list = parse_activity(&overview_as_builds(&body)).unwrap();
+    assert_eq!(list.len(), 1);
+    assert_eq!(list[0].repo, "recompdev/tequila");
+    assert!(list[0].verified);
+    assert_eq!(list[0].fps, Some(31.0));
+    assert_eq!(list[0].listing.stars, Some(287));
+    let info = list[0].listing.activity.as_ref().unwrap();
+    assert_eq!(info.rank, Some(1));
+    assert_eq!(info.score, Some(89.32));
+    assert_eq!(info.confidence.as_deref(), Some("high"));
+    assert_eq!(info.coverage, Some(1.0));
+    assert_eq!(info.events_7d, Some(242));
 }
 
 #[cfg(test)]
