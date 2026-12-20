@@ -1157,6 +1157,8 @@ export interface RunningPrograms {
   programs: RunningProgram[]
   /** "needs_admin": on Windows, but not as administrator (`restart_as_admin` fixes that). */
   frame_rate: "ok" | "needs_admin" | "unsupported"
+  /** Windows did not list the programs in time: ask again. */
+  timed_out?: boolean
 }
 
 export type Action =

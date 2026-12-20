@@ -36,7 +36,7 @@ mod start_fixes;
 mod version_pick;
 mod view;
 
-pub(crate) use actions::{Action, Outcome, SaveChoice};
+pub(crate) use actions::{running_programs_answer, Action, Outcome, SaveChoice};
 pub(crate) use view::{LogView, Snapshot};
 
 pub(crate) const EXE_NAME: &str = "game_scarlett_master.exe";

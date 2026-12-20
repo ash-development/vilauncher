@@ -985,6 +985,8 @@ impl App {
                 self.start(&ctx, p, Kind::Play(choice));
                 Value::Null
             }
+            // The window's command answers this one without the launcher's lock (see
+            // `running_programs_answer`); this is the same answer for any other caller.
             Action::RunningPrograms { repo } => {
                 let p = self.project(&repo)?;
                 json!({ "programs": running_choices(&p), "frame_rate": frame_rate_access() })
@@ -2298,7 +2300,7 @@ impl App {
         crate::report::private_text(&workspace(), self.saved.chosen_dirs())
     }
 
-    pub(super) fn project(&self, repo: &str) -> Result<Project, String> {
+    pub(crate) fn project(&self, repo: &str) -> Result<Project, String> {
         self.all_projects()
             .into_iter()
             .find(|p| p.repo == repo)
@@ -2871,6 +2873,25 @@ fn frame_rate_access() -> &'static str {
         "ok"
     } else {
         "needs_admin"
+    }
+}
+
+/// The answer to `running_programs`, read on a worker so that the launcher's lock is not held
+/// while Windows is asked about every process, and given up on after a few seconds: one process
+/// that does not answer must not leave the Track window waiting for good.
+pub(crate) fn running_programs_answer(p: &Project) -> serde_json::Value {
+    let p = p.clone();
+    let (sender, receiver) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = sender.send(running_choices(&p));
+    });
+    match receiver.recv_timeout(std::time::Duration::from_secs(8)) {
+        Ok(programs) => json!({ "programs": programs, "frame_rate": frame_rate_access() }),
+        Err(_) => json!({
+            "programs": [],
+            "frame_rate": frame_rate_access(),
+            "timed_out": true,
+        }),
     }
 }
 

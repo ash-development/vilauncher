@@ -79,6 +79,8 @@ export default {
     start: "Track",
     adminNote: "Frame rate needs administrator rights. Without them only the time and memory are recorded.",
     restartAdmin: "Restart as administrator",
+    timedOut: "Windows did not list the programs in time.",
+    retry: "Try again",
   },
   uninstall: {
     title: "Uninstall {name}?",
