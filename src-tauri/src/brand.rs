@@ -54,7 +54,7 @@ pub const PROJECT_SOURCES: &[(&str, &str)] = &[
 /// turn on Settings > General > "Show what I'm playing on Discord" (discord.rs). Paste the
 /// application ID from discord.com/developers/applications here. While it is empty the
 /// feature does nothing and its setting is hidden.
-pub const DISCORD_APP_ID: &str = "";
+pub const DISCORD_APP_ID: &str = "1584282022485033082";
 
 /// The folder under the system's data folder: projects, pictures and
 /// settings. Windows: `%LOCALAPPDATA%` / `%APPDATA%`. macOS: both are
