@@ -181,7 +181,7 @@ export default {
     playOnOpen: "Graj po otwarciu launchera",
     playOnOpenHint: "Uruchamia ostatnio graną grę (lub jedyną zainstalowaną) kilka sekund po otwarciu launchera, z chwilą na anulowanie. Nie po aktualizacji launchera.",
     detectRunning: "Proponuj śledzenie gier uruchomionych poza launcherem",
-    detectRunningHint: "Gdy działa zainstalowana gra, której launcher nie uruchomił (na przykład z jej własnego launchera), pyta, czy ją śledzić, aby zapisać liczbę klatek i czas działania. Bez Twojej odpowiedzi nigdy nie śledzi.",
+    detectRunningHint: "Gdy działa zainstalowana gra, której launcher nie uruchomił (z jej własnego launchera), pyta, czy ją śledzić, aby zapisać liczbę klatek i czas działania. Bez Twojej odpowiedzi nigdy nie śledzi.",
     idle: "Wstrzymuj czas gry, gdy mnie nie ma",
     idleHint: "Przestaje liczyć po 15 minutach bez użycia klawiatury, myszy lub kontrolera Xbox, aby otwarta gra nie nabijała godzin. Kontrolery PlayStation też się liczą, gdy włączony jest mostek kontrolerów launchera.",
     pipelines: "Kompiluj też potoki GPU",

@@ -78,7 +78,7 @@ export default {
     start: "追蹤",
     adminNote: "讀取影格率需要系統管理員權限。沒有的話，只會記錄時間與記憶體。",
     restartAdmin: "以系統管理員身分重新啟動",
-    timedOut: "Windows 未能及時列出程式。",
+    timedOut: "系統未能及時列出程式。",
     retry: "再試一次",
   },
   uninstall: {

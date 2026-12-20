@@ -183,7 +183,7 @@ export default {
     playOnOpen: "Játék indítása a launcher megnyitásakor",
     playOnOpenHint: "A launcher megnyitása után néhány másodperccel elindítja a legutóbb játszott (vagy az egyetlen telepített) játékot, előtte még megszakíthatod. A launcher frissítése után nem.",
     detectRunning: "Felajánlás a indítón kívül elindított játékok követésére",
-    detectRunningHint: "Ha olyan telepített játék fut, amelyet nem az indító indított el (például a saját indítójából), megkérdezi, követi-e, hogy a képkockasebessége és az időtartama rögzítésre kerüljön. A válaszod nélkül soha nem követ.",
+    detectRunningHint: "Ha olyan telepített játék fut, amelyet nem az indító indított el (a saját indítójából), megkérdezi, követi-e, hogy a képkockasebessége és az időtartama rögzítésre kerüljön. A válaszod nélkül soha nem követ.",
     idle: "Játékidő szüneteltetése, ha távol vagyok",
     idleHint: "15 perc billentyűzet-, egér- vagy Xbox-kontroller-használat nélkül leáll a számlálás, hogy egy nyitva hagyott játék ne gyűjtsön órákat. A PlayStation-kontrollerek is számítanak, ha az indító kontrollerhídja be van kapcsolva.",
     pipelines: "A GPU-folyamatláncok összeállítása is",

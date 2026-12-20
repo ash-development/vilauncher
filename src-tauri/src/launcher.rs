@@ -1269,6 +1269,8 @@ pub(crate) struct App {
     run_candidate: Option<u32>,
     /// Processes the player said "Not now" to.
     declined_runs: std::collections::HashSet<u32>,
+    /// What the scan looks for, and when it was made (detect.rs).
+    detect_targets: Option<(Instant, Vec<detect::Target>)>,
     started: Instant,
     /// Why the last drive search found no game.
     pub(crate) find_error: Option<String>,
@@ -3348,6 +3350,7 @@ impl App {
             detected_run: None,
             run_candidate: None,
             declined_runs: Default::default(),
+            detect_targets: None,
             started: Instant::now(),
             find_error: None,
             ctx,
@@ -7620,16 +7623,22 @@ fn output_within(mut command: Command, limit: std::time::Duration) -> Option<Str
         .stderr(Stdio::null());
     let mut child = command.spawn().ok()?;
     let mut stdout = child.stdout.take()?;
-    let reader = std::thread::spawn(move || {
+    let (sender, reader) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
         let mut bytes = Vec::new();
         let _ = stdout.read_to_end(&mut bytes);
-        bytes
+        let _ = sender.send(bytes);
     });
     let deadline = std::time::Instant::now() + limit;
     loop {
         match child.try_wait() {
             Ok(Some(status)) => {
-                let bytes = reader.join().ok()?;
+                // A program it started can hold the output open after it ended: waited for
+                // only until the limit, like the program itself.
+                let left = deadline.saturating_duration_since(std::time::Instant::now());
+                let bytes = reader
+                    .recv_timeout(left.max(std::time::Duration::from_millis(500)))
+                    .ok()?;
                 return status
                     .success()
                     .then(|| String::from_utf8_lossy(&bytes).into_owned());
@@ -11834,7 +11843,10 @@ pub const DETECT_SCAN_SECONDS: u64 = detect::SCAN_SECONDS;
 pub(crate) fn detect_scan(
     targets: &[detect::Target],
     declined: &std::collections::HashSet<u32>,
-) -> Option<detect::Found> {
+) -> (
+    Option<detect::Found>,
+    Option<std::collections::HashSet<u32>>,
+) {
     detect::scan(targets, declined)
 }
 

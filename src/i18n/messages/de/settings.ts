@@ -182,7 +182,7 @@ export default {
     "playOnOpen": "Beim Öffnen des Launchers spielen",
     "playOnOpenHint": "Startet das zuletzt gespielte Spiel (oder das einzige installierte) ein paar Sekunden nach dem Öffnen des Launchers, mit einem Moment zum Abbrechen. Nicht nach einem Update des Launchers.",
     "detectRunning": "Anbieten, außerhalb des Launchers gestartete Spiele aufzuzeichnen",
-    "detectRunningHint": "Läuft ein installiertes Spiel, das der Launcher nicht gestartet hat (zum Beispiel über dessen eigenen Launcher), fragt der Launcher, ob er es aufzeichnen soll, damit Bildrate und Dauer festgehalten werden. Ohne Ihre Antwort wird nie aufgezeichnet.",
+    "detectRunningHint": "Läuft ein installiertes Spiel, das der Launcher nicht gestartet hat (über dessen eigenen Launcher), fragt der Launcher, ob er es aufzeichnen soll, damit Bildrate und Dauer festgehalten werden. Ohne Ihre Antwort wird nie aufgezeichnet.",
     "idle": "Spielzeit pausieren, wenn ich weg bin",
     "idleHint": "Zählt nach 15 Minuten ohne Eingabe von Tastatur, Maus oder Xbox-Controller nicht weiter, damit ein offen gelassenes Spiel keine Stunden hinzufügt. PlayStation-Controller zählen auch, wenn die Controller-Bridge des Launchers aktiv ist.",
     "pipelines": "GPU-Pipelines ebenfalls vorbereiten",

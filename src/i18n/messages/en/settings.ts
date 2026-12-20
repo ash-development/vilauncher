@@ -181,7 +181,7 @@ export default {
     playOnOpen: "Play when the launcher opens",
     playOnOpenHint: "Starts the game you played last, or the only one installed, a few seconds after the launcher opens, with a moment to cancel. Not after the launcher updates itself.",
     detectRunning: "Offer to track games started outside the launcher",
-    detectRunningHint: "When an installed game is running that the launcher did not start (for example from its own launcher), asks whether to track it, so its frame rate and length are recorded. It never tracks without your answer.",
+    detectRunningHint: "When an installed game is running that the launcher did not start (from its own launcher), asks whether to track it, so its frame rate and length are recorded. It never tracks without your answer.",
     idle: "Pause playtime when I'm away",
     idleHint: "Stops counting after 15 minutes without keyboard, mouse or Xbox controller input, so a game left open doesn't add hours. PlayStation controllers count too when the launcher's controller bridge is on.",
     pipelines: "Also build the GPU pipelines",

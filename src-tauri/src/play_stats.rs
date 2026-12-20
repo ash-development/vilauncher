@@ -29,6 +29,11 @@ fn unix_ms() -> u64 {
 /// split over the hours it covers. The hours are UTC: the window groups them into the player's
 /// own days, so no time zone is needed here.
 fn add_hours(hours: &mut BTreeMap<u64, u32>, end_ms: u64, ms: u64) {
+    add_hours_at(hours, end_ms, ms, unix_ms() / HOUR_MS);
+}
+
+/// [`add_hours`] with the clock's hour now as `now`.
+fn add_hours_at(hours: &mut BTreeMap<u64, u32>, end_ms: u64, ms: u64, now: u64) {
     let mut end = end_ms;
     let mut left = ms.min(end_ms);
     while left > 0 {
@@ -40,6 +45,11 @@ fn add_hours(hours: &mut BTreeMap<u64, u32>, end_ms: u64, ms: u64) {
             .min(HOUR_MS as u32);
         end -= part;
         left -= part;
+    }
+    // Hours past now were written while the PC's clock was ahead: they go, so that they do not
+    // push every real hour out of the window kept.
+    if hours.keys().next_back().is_some_and(|&newest| newest > now) {
+        hours.retain(|&hour, _| hour <= now);
     }
     if let Some(&newest) = hours.keys().next_back() {
         *hours = hours.split_off(&newest.saturating_sub(KEPT_HOURS));
@@ -246,6 +256,10 @@ impl History {
                 let ms = started.elapsed().saturating_sub(idle).as_millis() as u64;
                 record.add_play(ms, unix_ms().saturating_sub(idle.as_millis() as u64));
                 record.paused = true;
+                // Readings taken while the player was already away are timed past the played
+                // time: they would make the session's readings outrun its length.
+                let played = record.session_ms as f64 / 1000.0;
+                record.readings.retain(|(at, _)| *at <= played);
             }
         } else if record.paused {
             record.paused = false;
@@ -529,6 +543,10 @@ impl Session {
         {
             let mut records = self.history.0.lock().unwrap();
             let record = records.get_mut(&self.key).unwrap();
+            // The player is away (the clock is stopped): a pause menu's frame rate is not play.
+            if record.paused {
+                return;
+            }
             let mut avg = record.average();
             avg.observe(value);
             record.all_sessions = Some(avg);
@@ -803,6 +821,24 @@ mod tests {
     }
 
     #[test]
+    fn an_hour_from_a_clock_set_ahead_does_not_push_the_real_ones_out() {
+        let now = 1_000_000;
+        let mut hours = BTreeMap::new();
+        // Played while the clock was two years ahead.
+        add_hours_at(
+            &mut hours,
+            (now + 2 * 365 * 24) * HOUR_MS,
+            60_000,
+            now + 2 * 365 * 24,
+        );
+        // The clock is right again: the next play is kept, the future hour goes.
+        add_hours_at(&mut hours, now * HOUR_MS + 30 * 60_000, 30 * 60_000, now);
+        assert_eq!(hours.keys().copied().collect::<Vec<_>>(), [now]);
+        add_hours_at(&mut hours, (now + 1) * HOUR_MS + 60_000, 60_000, now + 1);
+        assert_eq!(hours.len(), 2);
+    }
+
+    #[test]
     fn play_is_split_over_the_hours_it_covers_and_old_hours_are_dropped() {
         let mut hours = BTreeMap::new();
         // 90 minutes ending 30 minutes into hour 100: 30 min there, 60 in hour 99, none before.
@@ -894,6 +930,32 @@ mod tests {
         session.stop_clock();
         history.apply_idle("scarlett", 15 * minute, Some(Duration::from_secs(1)));
         assert!(!history.profile("scarlett", true).unwrap().playing);
+    }
+
+    #[test]
+    fn readings_while_away_are_not_play() {
+        let history = History::default();
+        let session = history.start("scarlett".into());
+        let minute = Duration::from_secs(60);
+        let record = |f: &dyn Fn(&mut Record)| {
+            f(history.0.lock().unwrap().get_mut("scarlett").unwrap());
+        };
+        record(&|r| r.started = Some(Instant::now() - 40 * minute));
+        // Readings at 10 min of play and, already away, at 30 min.
+        record(&|r| r.readings = vec![(600.0, 50.0), (1800.0, 20.0)]);
+        history.apply_idle("scarlett", 15 * minute, Some(25 * minute));
+        // 15 minutes were played: the reading timed past them goes.
+        record(&|r| assert_eq!(r.readings, vec![(600.0, 50.0)]));
+        // Away: a pause menu's frame rate is not recorded.
+        session.observe_fps(144.0);
+        record(&|r| {
+            assert_eq!(r.readings.len(), 1);
+            assert_eq!(r.session_all.samples, 0);
+        });
+        // Back: readings count again.
+        history.apply_idle("scarlett", 15 * minute, Some(Duration::from_secs(1)));
+        session.observe_fps(60.0);
+        record(&|r| assert_eq!(r.readings.len(), 2));
     }
 
     #[test]

@@ -370,11 +370,11 @@ fn main() {
                     .lock()
                     .unwrap()
                     .detection_targets();
-                let found = launcher::detect_scan(&targets, &declined);
+                let (found, running) = launcher::detect_scan(&targets, &declined);
                 let state = handle.state::<Shared>();
                 let mut app = state.app.lock().unwrap();
                 let ctx = app.ctx.clone();
-                app.apply_detection(&ctx, found);
+                app.apply_detection(&ctx, found, running);
             });
             Ok(())
         })

@@ -2215,17 +2215,22 @@ fn run_job(app: &mut App, kind: JobKind, repo: &str, json: bool, private: &[Stri
         JobKind::Install | JobKind::Update => app.act(Action::Install { repo: repo.clone() }),
         JobKind::Fix => app.act(Action::Fix { repo: repo.clone() }),
         JobKind::DevRun => app.act(Action::DevRun { repo: repo.clone() }),
-        JobKind::Play => match app.act(Action::Play { repo: repo.clone() }) {
-            Ok(Outcome::Value(answer)) => match play_next(&answer) {
-                PlayNext::Started => Ok(Outcome::Value(Value::Null)),
-                PlayNext::Saves => app.act(Action::StartWithSave {
-                    repo: repo.clone(),
-                    choice: SaveChoice::Continue,
-                }),
-                PlayNext::Refuse(reason) => return fail(REFUSED, &reason, json),
-            },
-            other => other,
-        },
+        JobKind::Play => {
+            // No window to ask about administrator rights for a launcher-based project's frame
+            // rate: the command line plays without it.
+            app.play_without_admin.insert(repo.clone());
+            match app.act(Action::Play { repo: repo.clone() }) {
+                Ok(Outcome::Value(answer)) => match play_next(&answer) {
+                    PlayNext::Started => Ok(Outcome::Value(Value::Null)),
+                    PlayNext::Saves => app.act(Action::StartWithSave {
+                        repo: repo.clone(),
+                        choice: SaveChoice::Continue,
+                    }),
+                    PlayNext::Refuse(reason) => return fail(REFUSED, &reason, json),
+                },
+                other => other,
+            }
+        }
     };
     if let Err(error) = started {
         return fail(REFUSED, &crate::report::scrub(&error, private), json);

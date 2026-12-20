@@ -78,7 +78,7 @@ export default {
     start: "Követés",
     adminNote: "A képkockasebesség olvasásához rendszergazdai jog kell. Nélküle csak az idő és a memória kerül rögzítésre.",
     restartAdmin: "Újraindítás rendszergazdaként",
-    timedOut: "A Windows nem listázta időben a programokat.",
+    timedOut: "A rendszer nem listázta időben a programokat.",
     retry: "Újra",
   },
   uninstall: {

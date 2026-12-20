@@ -78,7 +78,7 @@ export default {
     "start": "Verfolgen",
     "adminNote": "Für die Bildrate braucht VILauncher Administratorrechte. Ohne sie werden nur Zeit und Speicher erfasst.",
     "restartAdmin": "Als Administrator neu starten",
-    "timedOut": "Windows hat die Programme nicht rechtzeitig aufgelistet.",
+    "timedOut": "Das System hat die Programme nicht rechtzeitig aufgelistet.",
     "retry": "Erneut versuchen",
   },
   "uninstall": {

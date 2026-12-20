@@ -183,7 +183,7 @@ export default {
     playOnOpen: "Jogar ao abrir o launcher",
     playOnOpenHint: "Inicia o último jogo que você jogou, ou o único instalado, alguns segundos depois de abrir o launcher, com um momento para cancelar. Não depois que o launcher se atualiza.",
     detectRunning: "Oferecer o acompanhamento de jogos iniciados fora do launcher",
-    detectRunningHint: "Quando um jogo instalado está em execução sem ter sido iniciado pelo launcher (por exemplo, pelo launcher dele), pergunta se deve acompanhá-lo para registrar a taxa de quadros e a duração. Nunca acompanha sem a sua resposta.",
+    detectRunningHint: "Quando um jogo instalado está em execução sem ter sido iniciado pelo launcher (pelo launcher dele), pergunta se deve acompanhá-lo para registrar a taxa de quadros e a duração. Nunca acompanha sem a sua resposta.",
     idle: "Pausar o tempo de jogo quando eu estiver ausente",
     idleHint: "Para de contar após 15 minutos sem uso de teclado, mouse ou controle Xbox, para que um jogo deixado aberto não some horas. Controles PlayStation também contam quando a ponte de controles do launcher está ativada.",
     pipelines: "Compilar também os pipelines da GPU",

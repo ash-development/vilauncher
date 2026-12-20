@@ -78,7 +78,7 @@ export default {
     start: "Śledź",
     adminNote: "Odczyt liczby klatek wymaga uprawnień administratora. Bez nich zapisywany jest tylko czas i pamięć.",
     restartAdmin: "Uruchom ponownie jako administrator",
-    timedOut: "System Windows nie wyświetlił programów na czas.",
+    timedOut: "System nie wyświetlił programów na czas.",
     retry: "Spróbuj ponownie",
   },
   uninstall: {

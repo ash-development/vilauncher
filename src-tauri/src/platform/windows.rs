@@ -1287,9 +1287,6 @@ pub(super) fn process_parents() -> Vec<(u32, u32)> {
     out
 }
 
-/// The programs running now with their file names and, where Windows lets this process read
-/// them, their paths. Programs under the Windows folder and ones whose path cannot be read
-/// (the system's own) are left out.
 /// The processes that own a window the player can see: visible, with a title, not a tool
 /// window and not owned by another window (the way Alt+Tab lists programs).
 pub(super) fn windowed_pids() -> std::collections::HashSet<u32> {
@@ -1322,6 +1319,9 @@ pub(super) fn windowed_pids() -> std::collections::HashSet<u32> {
     found
 }
 
+/// The programs running now with their file names and, where Windows lets this process read
+/// them, their paths. Programs under the Windows folder and ones whose path cannot be read
+/// (the system's own) are left out.
 pub(super) fn running_programs() -> Vec<super::RunningProgram> {
     use windows_sys::Win32::Foundation::{CloseHandle, INVALID_HANDLE_VALUE};
     use windows_sys::Win32::System::Diagnostics::ToolHelp::{
