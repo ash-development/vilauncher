@@ -57,7 +57,7 @@ codesign --verify --deep --strict /Applications/VILauncher.app
 
 - The release download is `VILauncher-macos.app.tar.gz`, the universal app. A release without it is not offered. Its SHA-256 is checked against the digest GitHub records when it is downloaded, and again before the swap.
 - The archive is unpacked into a staging folder next to the running app and its program is checked. Only then is the old app moved aside and the new one put in its place; a failure puts the old app back.
-- In a folder you can write to, no prompt is needed. In a read-only place (a mounted `.dmg`, an `/Applications` owned by another user) macOS asks for an administrator. If that is refused, the new app stays where it was staged and the launcher names the folder.
+- In a folder you can write to, no prompt is needed. In a read-only place (a mounted `.dmg`, an `/Applications` folder owned by another user) macOS asks for an administrator. If that is refused, the new app stays where it was staged and the launcher names the folder.
 - Saves in `data` are never touched by an update.
 
 ## Folders
