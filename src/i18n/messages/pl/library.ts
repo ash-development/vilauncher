@@ -135,6 +135,9 @@ export default {
     autoplay: "Uruchamianie {name} za {seconds} s",
     adminForFps: "{name} uruchamia grę z własnego launchera. Liczba klatek wymaga uprawnień administratora.",
     adminPlayAnyway: "Graj bez liczby klatek",
+    detectedRun: "{name} jest uruchomiona. Śledzić liczbę klatek i statystyki?",
+    detectedTrack: "Śledź",
+    detectedLater: "Nie teraz",
   },
   /** Wiersz pod głównym przyciskiem. */
   note: {

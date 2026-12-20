@@ -356,6 +356,26 @@ fn main() {
                 let ctx = app.ctx.clone();
                 app.auto_check(&ctx);
             });
+            // An installed game running without the launcher is offered for tracking (detect.rs).
+            // The scan runs without the lock, which is held only to read what to look for and to
+            // hand back what was found.
+            let handle = tauri_app.handle().clone();
+            std::thread::spawn(move || loop {
+                std::thread::sleep(std::time::Duration::from_secs(
+                    launcher::DETECT_SCAN_SECONDS,
+                ));
+                let (targets, declined) = handle
+                    .state::<Shared>()
+                    .app
+                    .lock()
+                    .unwrap()
+                    .detection_targets();
+                let found = launcher::detect_scan(&targets, &declined);
+                let state = handle.state::<Shared>();
+                let mut app = state.app.lock().unwrap();
+                let ctx = app.ctx.clone();
+                app.apply_detection(&ctx, found);
+            });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

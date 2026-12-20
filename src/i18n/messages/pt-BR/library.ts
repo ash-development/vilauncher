@@ -134,6 +134,9 @@ export default {
     autoplay: "Iniciando {name} em {seconds} s",
     adminForFps: "{name} inicia o jogo pelo próprio launcher. A taxa de quadros precisa de permissão de administrador.",
     adminPlayAnyway: "Jogar sem taxa de quadros",
+    detectedRun: "{name} está em execução. Acompanhar a taxa de quadros e as estatísticas?",
+    detectedTrack: "Acompanhar",
+    detectedLater: "Agora não",
   },
   note: {
     viewLog: "Ver log",

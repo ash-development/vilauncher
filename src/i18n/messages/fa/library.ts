@@ -142,6 +142,9 @@ export default {
     autoplay: "اجرای {name} تا {seconds} ثانیهٔ دیگر",
     adminForFps: "{name} بازی را از لانچر خودش اجرا می‌کند. نرخ فریم به دسترسی مدیر نیاز دارد.",
     adminPlayAnyway: "بازی بدون نرخ فریم",
+    detectedRun: "{name} در حال اجراست. برای نرخ فریم و آمار ردیابی شود؟",
+    detectedTrack: "ردیابی",
+    detectedLater: "فعلاً نه",
   },
   /** The line under the main button. */
   note: {

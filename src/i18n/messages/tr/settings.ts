@@ -181,6 +181,8 @@ export default {
     "warmHint": "Oyna’ya her bastığında çalışır. İlki birkaç dakika sürer ve yaklaşık 1,3 GB yer kaplar.",
     "playOnOpen": "Başlatıcı açılınca oyna",
     "playOnOpenHint": "Başlatıcı açıldıktan birkaç saniye sonra en son oynadığın oyunu (ya da yüklü tek oyunu) başlatır; iptal etmek için kısa bir süre tanır. Başlatıcı kendini güncelledikten sonra başlatmaz.",
+    "detectRunning": "Başlatıcı dışında açılan oyunları izlemeyi öner",
+    "detectRunningHint": "Başlatıcının açmadığı yüklü bir oyun çalışıyorsa (örneğin kendi başlatıcısından), kare hızı ve süresi kaydedilsin diye izlenip izlenmeyeceğini sorar. Cevabınız olmadan hiçbir şey izlenmez.",
     "pipelines": "GPU pipeline’larını da derle",
     "pipelinesHint": "Yavaş: 16 iş parçacığıyla yaklaşık 20 dakika, çevirici güncellemesinden sonra saatler.",
     "args": "Varsayılan başlatma argümanları",

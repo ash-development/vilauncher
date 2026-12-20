@@ -182,6 +182,8 @@ export default {
     warmHint: "A Játék indítása gomb minden megnyomásakor lefut. Első alkalommal több percet és körülbelül 1,3 GB tárhelyet igényel.",
     playOnOpen: "Játék indítása a launcher megnyitásakor",
     playOnOpenHint: "A launcher megnyitása után néhány másodperccel elindítja a legutóbb játszott (vagy az egyetlen telepített) játékot, előtte még megszakíthatod. A launcher frissítése után nem.",
+    detectRunning: "Felajánlás a indítón kívül elindított játékok követésére",
+    detectRunningHint: "Ha olyan telepített játék fut, amelyet nem az indító indított el (például a saját indítójából), megkérdezi, követi-e, hogy a képkockasebessége és az időtartama rögzítésre kerüljön. A válaszod nélkül soha nem követ.",
     pipelines: "A GPU-folyamatláncok összeállítása is",
     pipelinesHint: "Időigényes művelet: 16 szálon körülbelül 20 perc, a shaderfordító frissítése után akár több óra.",
     args: "Alapértelmezett indítási argumentumok",

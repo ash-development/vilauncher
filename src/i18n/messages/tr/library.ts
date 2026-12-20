@@ -134,6 +134,9 @@ export default {
     "autoplay": "{name} {seconds} sn içinde başlıyor",
     "adminForFps": "{name} oyununu kendi başlatıcısından açar. Kare hızı için yönetici hakları gerekir.",
     "adminPlayAnyway": "Kare hızı olmadan oyna",
+    "detectedRun": "{name} çalışıyor. Kare hızı ve istatistikler için izlensin mi?",
+    "detectedTrack": "İzle",
+    "detectedLater": "Şimdi değil",
   },
   "note": {
     "viewLog": "Günlüğü gör",

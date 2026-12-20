@@ -182,6 +182,8 @@ export default {
     warmHint: "Se ejecuta cada vez que pulsas Jugar. La primera vez tarda varios minutos y ocupa unos 1,3 GB.",
     playOnOpen: "Jugar al abrir el launcher",
     playOnOpenHint: "Inicia el último juego que jugaste, o el único instalado, unos segundos después de abrir el launcher, con un momento para cancelar. No tras una actualización del launcher.",
+    detectRunning: "Ofrecer seguir los juegos iniciados fuera del lanzador",
+    detectRunningHint: "Cuando hay un juego instalado en ejecución que el lanzador no inició (por ejemplo desde su propio lanzador), pregunta si quieres seguirlo para registrar su tasa de fotogramas y su duración. Nunca lo sigue sin tu respuesta.",
     pipelines: "Compilar también los pipelines de GPU",
     pipelinesHint: "Lento: unos 20 minutos con 16 hilos, horas tras una actualización del traductor.",
     args: "Argumentos de inicio predeterminados",

@@ -134,6 +134,9 @@ export default {
     "autoplay": "{name} startet in {seconds} s",
     "adminForFps": "{name} startet sein Spiel über den eigenen Launcher. Die Bildrate braucht Administratorrechte.",
     "adminPlayAnyway": "Ohne Bildrate spielen",
+    "detectedRun": "{name} läuft. Für Bildrate und Statistiken aufzeichnen?",
+    "detectedTrack": "Aufzeichnen",
+    "detectedLater": "Nicht jetzt",
   },
   "note": {
     "viewLog": "Log ansehen",

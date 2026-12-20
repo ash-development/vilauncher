@@ -140,6 +140,9 @@ export default {
     autoplay: "Starting {name} in {seconds} s",
     adminForFps: "{name} starts its game from its own launcher. Frame rate needs administrator rights.",
     adminPlayAnyway: "Play without frame rate",
+    detectedRun: "{name} is running. Track it for frame rate and stats?",
+    detectedTrack: "Track",
+    detectedLater: "Not now",
   },
   /** The line under the main button. */
   note: {

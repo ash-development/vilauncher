@@ -134,6 +134,9 @@ export default {
     autoplay: "{name} indul {seconds} mp múlva",
     adminForFps: "A(z) {name} a saját indítójából indítja a játékot. A képkockasebességhez rendszergazdai jogok kellenek.",
     adminPlayAnyway: "Játék képkockasebesség nélkül",
+    detectedRun: "A(z) {name} fut. Követed a képkockasebességét és a statisztikáit?",
+    detectedTrack: "Követés",
+    detectedLater: "Most nem",
   },
   note: {
     viewLog: "Napló megtekintése",

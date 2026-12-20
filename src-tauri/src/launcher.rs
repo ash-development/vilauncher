@@ -23,6 +23,7 @@ pub(crate) use autoplay::plain_start;
 mod bulk;
 #[cfg(all(test, windows))]
 mod bulk_tests;
+mod detect;
 mod find_actions;
 mod keystone_actions;
 mod multiplayer_actions;
@@ -250,6 +251,9 @@ pub(crate) struct Saved {
     launch_presets: Vec<LaunchPreset>,
     play_stats: crate::play_stats::History,
     include_exact_60_fps: bool,
+    /// Off: the launcher does not look for installed games running without it (detect.rs).
+    /// Stored the other way round so a settings file from before has it on.
+    skip_run_detection: bool,
     /// The version of the legal notice the player agreed to (0: not yet).
     notice_accepted: u32,
     /// Skip the warning shown before an update replaces a build (off: it is shown).
@@ -1243,6 +1247,13 @@ pub(crate) struct App {
     last_auto_check: Option<Instant>,
     /// Projects the player chose to play without administrator rights, until the launcher closes.
     pub(crate) play_without_admin: std::collections::HashSet<String>,
+    /// An installed game seen running that the launcher did not start, once seen twice in a row
+    /// (detect.rs): the window offers to track it.
+    pub(crate) detected_run: Option<detect::Found>,
+    /// The process the last scan saw, waiting for a second sighting.
+    run_candidate: Option<u32>,
+    /// Processes the player said "Not now" to.
+    declined_runs: std::collections::HashSet<u32>,
     started: Instant,
     /// Why the last drive search found no game.
     pub(crate) find_error: Option<String>,
@@ -3319,6 +3330,9 @@ impl App {
             repos: Arc::new(Mutex::new(std::collections::HashMap::new())),
             last_auto_check: None,
             play_without_admin: Default::default(),
+            detected_run: None,
+            run_candidate: None,
+            declined_runs: Default::default(),
             started: Instant::now(),
             find_error: None,
             ctx,
@@ -11793,6 +11807,17 @@ fn attach(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project, pid: u32) -> Result<boo
         j.log.push(summary);
     }
     Ok(from_install)
+}
+
+/// How often the running programs are looked at for an installed game (detect.rs).
+pub const DETECT_SCAN_SECONDS: u64 = detect::SCAN_SECONDS;
+
+/// One look at the running programs for an installed game (detect.rs), for the scan thread.
+pub(crate) fn detect_scan(
+    targets: &[detect::Target],
+    declined: &std::collections::HashSet<u32>,
+) -> Option<detect::Found> {
+    detect::scan(targets, declined)
 }
 
 /// Whether `program` is in `dir` (or below it), compared as the disk spells both.

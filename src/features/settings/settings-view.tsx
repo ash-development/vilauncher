@@ -199,6 +199,9 @@ export function SettingsView() {
         <Row label={t("settings.shaders.playOnOpen")} hint={t("settings.shaders.playOnOpenHint")}>
           <Switch checked={s.play_on_open} onCheckedChange={(v) => void run({ type: "set_settings", patch: { play_on_open: v } })} aria-label={t("settings.shaders.playOnOpen")} />
         </Row>
+        <Row label={t("settings.shaders.detectRunning")} hint={t("settings.shaders.detectRunningHint")}>
+          <Switch checked={s.detect_running_games} onCheckedChange={(v) => void run({ type: "set_detect_running_games", enabled: v })} aria-label={t("settings.shaders.detectRunning")} />
+        </Row>
         <IngameBarRow />
         <QuitHotkeyRow />
         <Row label={t("settings.shaders.warm")} hint={t("settings.shaders.warmHint")}>

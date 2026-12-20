@@ -34,6 +34,8 @@ pub(crate) struct Snapshot {
     system: Option<crate::system::SystemInfo>,
     /// Play on open (#313): the game the window counts down to, once, at the launcher's start.
     autoplay: Option<String>,
+    /// An installed game seen running that the launcher did not start: the window asks whether to track it.
+    detected_run: Option<super::detect::Found>,
 }
 
 #[derive(Serialize)]
@@ -390,6 +392,8 @@ struct SettingsView {
     show_nuked: bool,
     list_sort: usize,
     include_exact_60_fps: bool,
+    /// Whether the launcher offers to track installed games it sees running.
+    detect_running_games: bool,
     list_tier: usize,
     spec_ram_gb: Option<f64>,
     spec_vram_gb: Option<f64>,
@@ -784,6 +788,7 @@ impl App {
                 show_nuked: self.saved.show_nuked,
                 list_sort: self.saved.list_sort.min(5),
                 include_exact_60_fps: self.saved.include_exact_60_fps,
+                detect_running_games: !self.saved.skip_run_detection,
                 list_tier: self.saved.list_tier.min(2),
                 spec_ram_gb: self.saved.spec_ram_gb,
                 spec_vram_gb: self.saved.spec_vram_gb,
@@ -832,6 +837,7 @@ impl App {
                 .map(|p| p.display().to_string())
                 .collect(),
             system: self.system.lock().unwrap().clone(),
+            detected_run: self.detected_run.clone(),
             autoplay: match &self.autoplay {
                 super::autoplay::Autoplay::Chosen(repo) => Some(repo.clone()),
                 _ => None,

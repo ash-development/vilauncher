@@ -134,6 +134,9 @@ export default {
     autoplay: "{seconds} 秒後啟動 {name}",
     adminForFps: "{name} 會透過自己的啟動器開啟遊戲。幀率需要系統管理員權限。",
     adminPlayAnyway: "不記錄幀率直接遊玩",
+    detectedRun: "{name} 正在執行。要追蹤它的影格率和統計資料嗎？",
+    detectedTrack: "追蹤",
+    detectedLater: "現在不要",
   },
   note: {
     viewLog: "查看記錄",

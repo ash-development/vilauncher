@@ -134,6 +134,9 @@ export default {
     autoplay: "Iniciando {name} en {seconds} s",
     adminForFps: "{name} inicia su juego desde su propio lanzador. La tasa de fotogramas necesita permisos de administrador.",
     adminPlayAnyway: "Jugar sin tasa de fotogramas",
+    detectedRun: "{name} se está ejecutando. ¿Seguirlo para ver la tasa de fotogramas y las estadísticas?",
+    detectedTrack: "Seguir",
+    detectedLater: "Ahora no",
   },
   note: {
     viewLog: "Ver registro",

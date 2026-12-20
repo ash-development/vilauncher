@@ -180,6 +180,8 @@ export default {
     warmHint: "Działa za każdym naciśnięciem Graj. Pierwsze przygotowanie trwa kilka minut i zajmuje około 1,3 GB.",
     playOnOpen: "Graj po otwarciu launchera",
     playOnOpenHint: "Uruchamia ostatnio graną grę (lub jedyną zainstalowaną) kilka sekund po otwarciu launchera, z chwilą na anulowanie. Nie po aktualizacji launchera.",
+    detectRunning: "Proponuj śledzenie gier uruchomionych poza launcherem",
+    detectRunningHint: "Gdy działa zainstalowana gra, której launcher nie uruchomił (na przykład z jej własnego launchera), pyta, czy ją śledzić, aby zapisać liczbę klatek i czas działania. Bez Twojej odpowiedzi nigdy nie śledzi.",
     pipelines: "Kompiluj też potoki GPU",
     pipelinesHint: "Wolne: około 20 minut na 16 wątkach, godziny po aktualizacji translatora.",
     args: "Domyślne argumenty uruchamiania",

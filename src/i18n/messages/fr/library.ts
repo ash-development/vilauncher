@@ -134,6 +134,9 @@ export default {
     autoplay: "Lancement de {name} dans {seconds} s",
     adminForFps: "{name} lance son jeu depuis son propre lanceur. La fréquence d'images demande les droits administrateur.",
     adminPlayAnyway: "Jouer sans fréquence d'images",
+    detectedRun: "{name} est en cours d’exécution. Le suivre pour la fréquence d’images et les statistiques ?",
+    detectedTrack: "Suivre",
+    detectedLater: "Pas maintenant",
   },
   note: {
     viewLog: "Voir le journal",

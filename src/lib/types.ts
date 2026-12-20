@@ -699,6 +699,8 @@ export interface Snapshot {
     /** 0 VIPortLive's order, 1 name, 2 frame rate, 3 stars, 4 recent commits. */
     list_sort: number
     include_exact_60_fps: boolean
+    /** Offer to track an installed game seen running that the launcher did not start. */
+    detect_running_games: boolean
     /** 0 all, 1 tracked, 2 watchlist. */
     list_tier: number
     spec_ram_gb: number | null
@@ -789,6 +791,15 @@ export interface Snapshot {
   system: SystemInfo | null
   /** Play on open (#313): the game to count down to, once, at the launcher's start; null otherwise. */
   autoplay: string | null
+  /** An installed game seen running that the launcher did not start (src-tauri/src/launcher/detect.rs): the window asks whether to track it. */
+  detected_run: DetectedRun | null
+}
+
+export interface DetectedRun {
+  repo: string
+  /** The program's file name. */
+  name: string
+  pid: number
 }
 
 export type BulkKind = "install" | "update" | "warm" | "uninstall"
@@ -1189,6 +1200,8 @@ export type Action =
   | { type: "running_programs"; repo: string }
   | { type: "track"; repo: string; pid: number }
   | { type: "skip_admin_prompt"; repo: string }
+  | { type: "decline_detected_run"; pid: number }
+  | { type: "set_detect_running_games"; enabled: boolean }
   | { type: "restart_as_admin" }
   | { type: "delete_session"; repo: string; at: number }
   | { type: "open_own_launcher"; repo: string }
