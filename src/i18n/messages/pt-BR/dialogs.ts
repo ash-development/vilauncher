@@ -78,6 +78,8 @@ export default {
     start: "Acompanhar",
     adminNote: "A taxa de quadros precisa de permissão de administrador. Sem ela, só o tempo e a memória são registrados.",
     restartAdmin: "Reiniciar como administrador",
+    timedOut: "O Windows não listou os programas a tempo.",
+    retry: "Tentar novamente",
   },
   uninstall: {
     title: "Desinstalar {name}?",

@@ -157,6 +157,14 @@ fn act_now(
         }
         _ => {}
     }
+    // Listing the running programs asks Windows about every process: done after the launcher's
+    // lock is let go, so it neither waits for other work nor holds it up.
+    if let launcher::Action::RunningPrograms { repo } = &action {
+        let project = state.app.lock().unwrap().project(repo);
+        return project
+            .map(|p| launcher::running_programs_answer(&p))
+            .map_err(|error| i18n::localize(&error));
+    }
     let mut app = state.app.lock().unwrap();
     let outcome = app.act(action);
     state.persist(&app);
