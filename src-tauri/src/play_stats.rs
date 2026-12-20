@@ -233,8 +233,18 @@ impl History {
         if let Some(record) = self.0.lock().unwrap().get_mut(key) {
             record.all_sessions = Some(FpsAverage::default());
             record.without_exact_60 = FpsAverage::default();
-            // The averages start again: no session's share is in them any more.
-            record.parts.clear();
+            // Missing shares mean legacy sessions still counted in the average. Keep an
+            // explicit zero share for each retained session so deletion can't subtract it again.
+            record.parts = record
+                .sessions
+                .iter()
+                .map(|session| SessionPart {
+                    at: session.at,
+                    ..Default::default()
+                })
+                .collect();
+            record.session_all = FpsAverage::default();
+            record.session_without_exact_60 = FpsAverage::default();
         }
     }
 
@@ -887,6 +897,54 @@ mod tests {
         assert!(saved.sessions("p").is_empty());
         // The original is untouched.
         assert_eq!(history.sessions("p").len(), 2);
+    }
+
+    #[test]
+    fn removing_a_pre_reset_session_leaves_the_new_readings_alone() {
+        let history = History::default();
+        let play = |at, readings: &[f64]| {
+            let mut session = history.start("p".into());
+            session.at = at;
+            for &fps in readings {
+                session.observe_fps(fps);
+            }
+            session.finish(Finish {
+                stopped_by_player: false,
+                through_runner: false,
+                record: SessionRecord::default(),
+            });
+        };
+        play(100, &[10.0, 20.0]);
+        history.reset_fps("p");
+        play(200, &[30.0, 60.0, 30.0]);
+        let saved: History =
+            serde_json::from_str(&serde_json::to_string(&history).unwrap()).unwrap();
+        assert!(saved.delete_session("p", 100));
+        assert_eq!(saved.averages(true)["p"], 40.0);
+        assert_eq!(saved.averages(false)["p"], 30.0);
+        assert!(saved.delete_session("p", 200));
+        assert!(saved.averages(true).is_empty() && saved.averages(false).is_empty());
+    }
+
+    #[test]
+    fn removing_a_session_reset_mid_play_only_subtracts_its_new_readings() {
+        let history = History::default();
+        let mut first = history.start("p".into());
+        first.at = 100;
+        first.observe_fps(10.0);
+        history.reset_fps("p");
+        first.observe_fps(20.0);
+        let record = first.finish(Finish {
+            stopped_by_player: false,
+            through_runner: false,
+            record: SessionRecord::default(),
+        });
+        assert_eq!(record.fps.unwrap().n, 2);
+        let next = history.start("p".into());
+        next.observe_fps(40.0);
+        assert!(history.delete_session("p", 100));
+        assert_eq!(history.averages(true)["p"], 40.0);
+        assert_eq!(history.averages(false)["p"], 40.0);
     }
 
     #[test]
