@@ -184,6 +184,8 @@ export default {
     playOnOpenHint: "启动器打开几秒后，启动你上次玩的游戏（或唯一已安装的游戏），期间可以取消。启动器自身更新后不会启动。",
     detectRunning: "为在启动器之外启动的游戏提供追踪",
     detectRunningHint: "当有已安装的游戏正在运行但不是由启动器启动的（例如通过它自己的启动器），会询问是否追踪，以记录帧率和运行时长。未经你回答绝不会追踪。",
+    idle: "离开时暂停计算游玩时间",
+    idleHint: "键盘、鼠标或 Xbox 手柄 15 分钟没有操作后就停止计时，避免游戏开着而累积时长。启用启动器的手柄桥接后，PlayStation 手柄也会计入。",
     pipelines: "同时构建 GPU 管线",
     pipelinesHint: "很慢：16 线程约需 20 分钟，转译器更新后则需要数小时。",
     args: "默认启动参数",
@@ -246,7 +248,8 @@ export default {
       connectHint: "复制将 VILauncher 的工具添加到代理的命令。请在终端中运行它。",
       copyClaude: "Claude Code",
       copyCodex: "Codex",
-      copyJson: "MCP JSON",
+      copyJson: "MCP JSON",
+
       copied: "已复制",
       skill: "Claude Code 技能",
       skillHint: "让 Claude Code 了解启动器的工具、安全规则以及如何调试构建。安装会把它复制到你主文件夹中的 .claude/skills/vilauncher 文件夹，只替换这个文件夹。",

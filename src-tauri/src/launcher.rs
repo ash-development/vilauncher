@@ -173,6 +173,18 @@ fn repo_link_parts(repo: &str) -> (&str, Option<&str>) {
     }
 }
 
+/// How long without the keyboard, the mouse or an Xbox pad stops the playtime clock (play_stats.rs).
+const IDLE_CUTOFF_SECONDS: u64 = 15 * 60;
+
+/// The cutoff to give the play statistics: none when the player counts the time they are away.
+fn idle_cutoff(keep_idle_time: bool) -> u64 {
+    if keep_idle_time {
+        0
+    } else {
+        IDLE_CUTOFF_SECONDS
+    }
+}
+
 /// What is kept between runs.
 #[derive(Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -254,6 +266,9 @@ pub(crate) struct Saved {
     /// Off: the launcher does not look for installed games running without it (detect.rs).
     /// Stored the other way round so a settings file from before has it on.
     skip_run_detection: bool,
+    /// Count the time the player is away from the keyboard, the mouse and the pad as playtime.
+    /// Off by default: after `IDLE_CUTOFF_SECONDS` without input the playtime clock stops.
+    keep_idle_time: bool,
     /// The version of the legal notice the player agreed to (0: not yet).
     notice_accepted: u32,
     /// Skip the warning shown before an update replaces a build (off: it is shown).
@@ -3706,6 +3721,9 @@ impl App {
                     let log = diagnose::without_thread_stacks(&j.log);
                     log[log.len().saturating_sub(800)..].to_vec()
                 };
+            self.saved
+                .play_stats
+                .set_idle_cutoff(idle_cutoff(self.saved.keep_idle_time));
             *j = Job {
                 running: true,
                 generation: self.next_generation,

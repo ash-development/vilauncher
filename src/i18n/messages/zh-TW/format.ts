@@ -39,6 +39,8 @@ export default {
   },
   sort: {
     personalFps: "個人平均幀率",
+    playtime: "最常遊玩",
+    lastPlayed: "最近遊玩",
     listing: "actiVIty 順序",
     name: "名稱",
     fps: "影格率",

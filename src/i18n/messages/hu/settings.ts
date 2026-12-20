@@ -184,6 +184,8 @@ export default {
     playOnOpenHint: "A launcher megnyitása után néhány másodperccel elindítja a legutóbb játszott (vagy az egyetlen telepített) játékot, előtte még megszakíthatod. A launcher frissítése után nem.",
     detectRunning: "Felajánlás a indítón kívül elindított játékok követésére",
     detectRunningHint: "Ha olyan telepített játék fut, amelyet nem az indító indított el (például a saját indítójából), megkérdezi, követi-e, hogy a képkockasebessége és az időtartama rögzítésre kerüljön. A válaszod nélkül soha nem követ.",
+    idle: "Játékidő szüneteltetése, ha távol vagyok",
+    idleHint: "15 perc billentyűzet-, egér- vagy Xbox-kontroller-használat nélkül leáll a számlálás, hogy egy nyitva hagyott játék ne gyűjtsön órákat. A PlayStation-kontrollerek is számítanak, ha az indító kontrollerhídja be van kapcsolva.",
     pipelines: "A GPU-folyamatláncok összeállítása is",
     pipelinesHint: "Időigényes művelet: 16 szálon körülbelül 20 perc, a shaderfordító frissítése után akár több óra.",
     args: "Alapértelmezett indítási argumentumok",
@@ -246,7 +248,8 @@ export default {
       connectHint: "Kimásolja a parancsot, amely hozzáadja a VILauncher eszközeit az ügynökhöz. Futtasd egy terminálban.",
       copyClaude: "Claude Code",
       copyCodex: "Codex",
-      copyJson: "MCP JSON",
+      copyJson: "MCP JSON",
+
       copied: "Másolva",
       skill: "Claude Code-képesség",
       skillHint: "Megtanítja a Claude Code-nak az indító eszközeit, a biztonsági szabályait és a fordítások hibakeresését. A telepítés a saját mappád .claude/skills/vilauncher mappájába másolja, és csak ezt a mappát cseréli le.",

@@ -121,6 +121,71 @@ pub(super) fn open_url(url: &str) -> Result<(), String> {
     .unwrap_or_else(|_| Err("ShellExecute stopped".to_string()))
 }
 
+/// How long ago the player last touched the keyboard or the mouse (GetLastInputInfo: the
+/// whole desktop session, not one window).
+pub(super) fn input_idle() -> Option<std::time::Duration> {
+    use windows_sys::Win32::System::SystemInformation::GetTickCount;
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
+    let mut info = LASTINPUTINFO {
+        cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32,
+        dwTime: 0,
+    };
+    // SAFETY: `info` is a LASTINPUTINFO with its size set, as the call requires.
+    if unsafe { GetLastInputInfo(&mut info) } == 0 {
+        return None;
+    }
+    // SAFETY: GetTickCount takes no arguments. Both ticks wrap together every 49 days.
+    let now = unsafe { GetTickCount() };
+    Some(std::time::Duration::from_millis(u64::from(
+        now.wrapping_sub(info.dwTime),
+    )))
+}
+
+/// The packet number of each of the four XInput pads, `None` for one that is not connected. It
+/// changes whenever the pad's state does.
+pub(super) fn pad_packets() -> [Option<u32>; 4] {
+    use windows_sys::Win32::UI::Input::XboxController::{XInputGetState, XINPUT_STATE};
+    let mut packets = [None; 4];
+    for (index, slot) in packets.iter_mut().enumerate() {
+        // SAFETY: XINPUT_STATE is plain data, and the call fills it for the pad it is given.
+        let mut state: XINPUT_STATE = unsafe { std::mem::zeroed() };
+        if unsafe { XInputGetState(index as u32, &mut state) } == 0 {
+            *slot = Some(state.dwPacketNumber);
+        }
+    }
+    packets
+}
+
+/// The time the launcher's pad bridge last saw a PS pad in use, in the system's ticks: the number
+/// in the bridge's named slot (pad-bridge/src/activity.rs, which has the name too). `None` when no
+/// game with the bridge is running.
+pub(super) fn pad_stamp() -> Option<u64> {
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::Memory::{
+        MapViewOfFile, OpenFileMappingW, UnmapViewOfFile, FILE_MAP_READ,
+    };
+    let name: Vec<u16> = "Local\\VILauncherPadActivity"
+        .encode_utf16()
+        .chain(Some(0))
+        .collect();
+    // SAFETY: the name is null-terminated; a missing slot gives a null handle.
+    let mapping = unsafe { OpenFileMappingW(FILE_MAP_READ, 0, name.as_ptr()) };
+    if mapping.is_null() {
+        return None;
+    }
+    // SAFETY: the slot is 8 bytes and the view is read once and unmapped.
+    let view = unsafe { MapViewOfFile(mapping, FILE_MAP_READ, 0, 0, 8) };
+    let stamp = if view.Value.is_null() {
+        None
+    } else {
+        let stamp = unsafe { std::ptr::read_volatile(view.Value as *const u64) };
+        unsafe { UnmapViewOfFile(view) };
+        Some(stamp)
+    };
+    unsafe { CloseHandle(mapping) };
+    stamp
+}
+
 /// The commit limit and the commit in use, from GetPerformanceInfo (psapi.dll).
 pub(super) fn commit_charge() -> Option<super::CommitCharge> {
     use windows_sys::Win32::System::ProcessStatus::{GetPerformanceInfo, PERFORMANCE_INFORMATION};

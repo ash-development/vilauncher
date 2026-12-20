@@ -202,6 +202,9 @@ export function SettingsView() {
         <Row label={t("settings.shaders.detectRunning")} hint={t("settings.shaders.detectRunningHint")}>
           <Switch checked={s.detect_running_games} onCheckedChange={(v) => void run({ type: "set_detect_running_games", enabled: v })} aria-label={t("settings.shaders.detectRunning")} />
         </Row>
+        <Row label={t("settings.shaders.idle")} hint={t("settings.shaders.idleHint")}>
+          <Switch checked={!s.keep_idle_time} onCheckedChange={(v) => void run({ type: "set_keep_idle_time", keep: !v })} aria-label={t("settings.shaders.idle")} />
+        </Row>
         <IngameBarRow />
         <QuitHotkeyRow />
         <Row label={t("settings.shaders.warm")} hint={t("settings.shaders.warmHint")}>

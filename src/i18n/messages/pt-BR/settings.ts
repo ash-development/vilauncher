@@ -184,6 +184,8 @@ export default {
     playOnOpenHint: "Inicia o último jogo que você jogou, ou o único instalado, alguns segundos depois de abrir o launcher, com um momento para cancelar. Não depois que o launcher se atualiza.",
     detectRunning: "Oferecer o acompanhamento de jogos iniciados fora do launcher",
     detectRunningHint: "Quando um jogo instalado está em execução sem ter sido iniciado pelo launcher (por exemplo, pelo launcher dele), pergunta se deve acompanhá-lo para registrar a taxa de quadros e a duração. Nunca acompanha sem a sua resposta.",
+    idle: "Pausar o tempo de jogo quando eu estiver ausente",
+    idleHint: "Para de contar após 15 minutos sem uso de teclado, mouse ou controle Xbox, para que um jogo deixado aberto não some horas. Controles PlayStation também contam quando a ponte de controles do launcher está ativada.",
     pipelines: "Compilar também os pipelines da GPU",
     pipelinesHint: "Lento: cerca de 20 minutos em 16 threads, horas depois de uma atualização do tradutor.",
     args: "Argumentos de inicialização padrão",
@@ -246,7 +248,8 @@ export default {
       connectHint: "Copia o comando que adiciona as ferramentas do VILauncher ao agente. Execute-o em um terminal.",
       copyClaude: "Claude Code",
       copyCodex: "Codex",
-      copyJson: "JSON do MCP",
+      copyJson: "JSON do MCP",
+
       copied: "Copiado",
       skill: "Skill do Claude Code",
       skillHint: "Ensina ao Claude Code as ferramentas do launcher, as regras de segurança dele e como depurar compilações. Instalar copia a skill para a pasta .claude/skills/vilauncher da sua pasta pessoal e substitui só essa pasta.",

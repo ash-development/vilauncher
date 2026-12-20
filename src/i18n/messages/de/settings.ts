@@ -183,6 +183,8 @@ export default {
     "playOnOpenHint": "Startet das zuletzt gespielte Spiel (oder das einzige installierte) ein paar Sekunden nach dem Öffnen des Launchers, mit einem Moment zum Abbrechen. Nicht nach einem Update des Launchers.",
     "detectRunning": "Anbieten, außerhalb des Launchers gestartete Spiele aufzuzeichnen",
     "detectRunningHint": "Läuft ein installiertes Spiel, das der Launcher nicht gestartet hat (zum Beispiel über dessen eigenen Launcher), fragt der Launcher, ob er es aufzeichnen soll, damit Bildrate und Dauer festgehalten werden. Ohne Ihre Antwort wird nie aufgezeichnet.",
+    "idle": "Spielzeit pausieren, wenn ich weg bin",
+    "idleHint": "Zählt nach 15 Minuten ohne Eingabe von Tastatur, Maus oder Xbox-Controller nicht weiter, damit ein offen gelassenes Spiel keine Stunden hinzufügt. PlayStation-Controller zählen auch, wenn die Controller-Bridge des Launchers aktiv ist.",
     "pipelines": "GPU-Pipelines ebenfalls vorbereiten",
     "pipelinesHint": "Dauert mit 16 Threads etwa 20 Minuten, nach einem Update des Shader-Konverters mehrere Stunden.",
     "args": "Standard-Startargumente",
@@ -245,7 +247,8 @@ export default {
       "connectHint": "Kopiert den Befehl, der die Werkzeuge von VILauncher zum Agenten hinzufügt. Führe ihn in einem Terminal aus.",
       "copyClaude": "Claude Code",
       "copyCodex": "Codex",
-      "copyJson": "MCP-JSON",
+      "copyJson": "MCP-JSON",
+
       "copied": "Kopiert",
       "skill": "Claude-Code-Skill",
       "skillHint": "Bringt Claude Code die Werkzeuge des Launchers, seine Sicherheitsregeln und das Debuggen von Builds bei. Installieren kopiert ihn in den Ordner .claude/skills/vilauncher in deinem Benutzerordner und ersetzt nur diesen Ordner.",

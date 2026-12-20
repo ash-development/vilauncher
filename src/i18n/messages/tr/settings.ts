@@ -183,6 +183,8 @@ export default {
     "playOnOpenHint": "Başlatıcı açıldıktan birkaç saniye sonra en son oynadığın oyunu (ya da yüklü tek oyunu) başlatır; iptal etmek için kısa bir süre tanır. Başlatıcı kendini güncelledikten sonra başlatmaz.",
     "detectRunning": "Başlatıcı dışında açılan oyunları izlemeyi öner",
     "detectRunningHint": "Başlatıcının açmadığı yüklü bir oyun çalışıyorsa (örneğin kendi başlatıcısından), kare hızı ve süresi kaydedilsin diye izlenip izlenmeyeceğini sorar. Cevabınız olmadan hiçbir şey izlenmez.",
+    "idle": "Yokken oynama süresini duraklat",
+    "idleHint": "Klavye, fare veya Xbox kumandasından 15 dakika giriş olmazsa saymayı durdurur; böylece açık bırakılan bir oyun saat eklemez. PlayStation kumandaları da, başlatıcının kumanda köprüsü açıksa sayılır.",
     "pipelines": "GPU pipeline’larını da derle",
     "pipelinesHint": "Yavaş: 16 iş parçacığıyla yaklaşık 20 dakika, çevirici güncellemesinden sonra saatler.",
     "args": "Varsayılan başlatma argümanları",

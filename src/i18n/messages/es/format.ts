@@ -39,6 +39,8 @@ export default {
   },
   sort: {
     personalFps: "FPS personales",
+    playtime: "Más jugados",
+    lastPlayed: "Última partida",
     listing: "Orden de actiVIty",
     name: "Nombre",
     fps: "Tasa de fotogramas",

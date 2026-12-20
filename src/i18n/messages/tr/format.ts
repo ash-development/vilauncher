@@ -47,6 +47,8 @@ export default {
   },
   "sort": {
     "personalFps": "Kişisel FPS",
+    "playtime": "En çok oynanan",
+    "lastPlayed": "Son oynanan",
     "listing": "actiVIty sırası",
     "name": "Ad",
     "fps": "Kare hızı",

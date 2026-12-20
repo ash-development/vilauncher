@@ -5,6 +5,7 @@
 //! No driver, no Steam Input or DS4Windows: it lives only beside the program the launcher
 //! starts, and the launcher puts it back there at every Play.
 
+pub mod activity;
 pub mod report;
 
 /// Found in the file by the launcher, which only replaces or removes a DLL that has it.
