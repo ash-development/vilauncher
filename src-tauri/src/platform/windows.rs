@@ -1225,6 +1225,38 @@ pub(super) fn process_parents() -> Vec<(u32, u32)> {
 /// The programs running now with their file names and, where Windows lets this process read
 /// them, their paths. Programs under the Windows folder and ones whose path cannot be read
 /// (the system's own) are left out.
+/// The processes that own a window the player can see: visible, with a title, not a tool
+/// window and not owned by another window (the way Alt+Tab lists programs).
+pub(super) fn windowed_pids() -> std::collections::HashSet<u32> {
+    use windows_sys::Win32::Foundation::{BOOL, HWND, LPARAM};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        EnumWindows, GetWindow, GetWindowLongW, GetWindowTextLengthW, GetWindowThreadProcessId,
+        IsWindowVisible, GWL_EXSTYLE, GW_OWNER, WS_EX_TOOLWINDOW,
+    };
+    unsafe extern "system" fn each(window: HWND, found: LPARAM) -> BOOL {
+        // SAFETY: `found` is the set passed to EnumWindows below, alive for the whole call.
+        let found = unsafe { &mut *(found as *mut std::collections::HashSet<u32>) };
+        // SAFETY: plain queries about a window handle Windows just gave us.
+        unsafe {
+            let styles = GetWindowLongW(window, GWL_EXSTYLE) as u32;
+            if IsWindowVisible(window) != 0
+                && GetWindowTextLengthW(window) > 0
+                && styles & WS_EX_TOOLWINDOW == 0
+                && GetWindow(window, GW_OWNER).is_null()
+            {
+                let mut pid = 0;
+                GetWindowThreadProcessId(window, &mut pid);
+                found.insert(pid);
+            }
+        }
+        1
+    }
+    let mut found = std::collections::HashSet::new();
+    // SAFETY: the callback only touches `found`, which outlives the call.
+    unsafe { EnumWindows(Some(each), &mut found as *mut _ as LPARAM) };
+    found
+}
+
 pub(super) fn running_programs() -> Vec<super::RunningProgram> {
     use windows_sys::Win32::Foundation::{CloseHandle, INVALID_HANDLE_VALUE};
     use windows_sys::Win32::System::Diagnostics::ToolHelp::{
