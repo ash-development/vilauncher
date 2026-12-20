@@ -140,6 +140,9 @@ export default {
     needsFiles: "بازی به فایل‌های بازی خودتان نیاز دارد.",
     starting: "در حال اجرا…",
     autoplay: "اجرای {name} تا {seconds} ثانیهٔ دیگر",
+    detectedRun: "{name} در حال اجراست. برای نرخ فریم و آمار ردیابی شود؟",
+    detectedTrack: "ردیابی",
+    detectedLater: "فعلاً نه",
   },
   /** The line under the main button. */
   note: {

@@ -138,6 +138,9 @@ export default {
     needsFiles: "Playing needs your own game files.",
     starting: "Starting…",
     autoplay: "Starting {name} in {seconds} s",
+    detectedRun: "{name} is running. Track it for frame rate and stats?",
+    detectedTrack: "Track",
+    detectedLater: "Not now",
   },
   /** The line under the main button. */
   note: {

@@ -139,6 +139,8 @@ export default {
     warmHint: "S’exécute à chaque appui sur Jouer. Le premier prend quelques minutes et environ 1,3 GB.",
     playOnOpen: "Jouer à l’ouverture du launcher",
     playOnOpenHint: "Lance le dernier jeu joué, ou le seul installé, quelques secondes après l’ouverture du launcher, avec un moment pour annuler. Pas après une mise à jour du launcher.",
+    detectRunning: "Proposer de suivre les jeux lancés hors du lanceur",
+    detectRunningHint: "Quand un jeu installé tourne sans avoir été lancé par le lanceur (par exemple depuis son propre lanceur), demande s’il faut le suivre pour enregistrer sa fréquence d’images et sa durée. Rien n’est suivi sans votre réponse.",
     pipelines: "Construire aussi les pipelines GPU",
     pipelinesHint: "Lent : environ 20 minutes sur 16 threads, des heures après une mise à jour du traducteur.",
     args: "Arguments de lancement par défaut",

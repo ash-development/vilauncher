@@ -180,6 +180,8 @@ export default {
     warmHint: "Runs each time you press Play. The first one takes minutes and about 1.3 GB.",
     playOnOpen: "Play when the launcher opens",
     playOnOpenHint: "Starts the game you played last, or the only one installed, a few seconds after the launcher opens, with a moment to cancel. Not after the launcher updates itself.",
+    detectRunning: "Offer to track games started outside the launcher",
+    detectRunningHint: "When an installed game is running that the launcher did not start (for example from its own launcher), asks whether to track it, so its frame rate and length are recorded. It never tracks without your answer.",
     pipelines: "Also build the GPU pipelines",
     pipelinesHint: "Slow: about 20 minutes on 16 threads, hours after a translator update.",
     args: "Default launch arguments",

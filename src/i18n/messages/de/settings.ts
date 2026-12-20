@@ -181,6 +181,8 @@ export default {
     "warmHint": "Wird bei jedem Klick auf „Spielen“ ausgeführt. Beim ersten Mal dauert es mehrere Minuten und benötigt etwa 1,3 GB.",
     "playOnOpen": "Beim Öffnen des Launchers spielen",
     "playOnOpenHint": "Startet das zuletzt gespielte Spiel (oder das einzige installierte) ein paar Sekunden nach dem Öffnen des Launchers, mit einem Moment zum Abbrechen. Nicht nach einem Update des Launchers.",
+    "detectRunning": "Anbieten, außerhalb des Launchers gestartete Spiele aufzuzeichnen",
+    "detectRunningHint": "Läuft ein installiertes Spiel, das der Launcher nicht gestartet hat (zum Beispiel über dessen eigenen Launcher), fragt der Launcher, ob er es aufzeichnen soll, damit Bildrate und Dauer festgehalten werden. Ohne Ihre Antwort wird nie aufgezeichnet.",
     "pipelines": "GPU-Pipelines ebenfalls vorbereiten",
     "pipelinesHint": "Dauert mit 16 Threads etwa 20 Minuten, nach einem Update des Shader-Konverters mehrere Stunden.",
     "args": "Standard-Startargumente",

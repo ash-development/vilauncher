@@ -113,6 +113,9 @@ const state = {
   showNuked: false,
   listSort: 0,
   includeExact60Fps: false,
+  /** ?detected=1: the launcher saw the first installed game running without it. */
+  detectedRun: !!params.get("detected"),
+  detectRunningGames: true,
   resetPersonalFps: new Set<string>(),
   /** Sessions removed from a project's history, by their start. */
   deletedSessions: new Set<number>(),
@@ -375,6 +378,7 @@ function snapshot(): Snapshot {
       show_nuked: state.showNuked ?? false,
       list_sort: state.listSort ?? 0,
       include_exact_60_fps: state.includeExact60Fps,
+      detect_running_games: state.detectRunningGames,
       list_tier: state.listTier ?? 0,
       spec_ram_gb: state.specRam ?? null,
       spec_vram_gb: state.specVram ?? null,
@@ -486,6 +490,10 @@ function snapshot(): Snapshot {
     backgrounds: [],
     system,
     autoplay: state.autoplay,
+    detected_run:
+      state.detectedRun && state.detectRunningGames
+        ? { repo: SAMPLE[1]?.repo ?? SAMPLE[0]!.repo, name: "game.exe", pid: 4242 }
+        : null,
   }
 }
 
@@ -957,6 +965,12 @@ async function act(a: Action): Promise<unknown> {
       if (a.patch.ingame_bar != null) state.ingameBar = a.patch.ingame_bar
       if (a.patch.quit_hotkey != null) state.quitHotkey = a.patch.quit_hotkey
       if (a.patch.proxy_url != null) state.proxyUrl = a.patch.proxy_url
+      break
+    case "decline_detected_run":
+      state.detectedRun = false
+      break
+    case "set_detect_running_games":
+      state.detectRunningGames = a.enabled
       break
     case "cancel_autoplay":
       state.autoplay = null

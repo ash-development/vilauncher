@@ -96,6 +96,14 @@ pub(crate) enum Action {
         repo: String,
         pid: u32,
     },
+    /// Not now to the offer to track a game that was seen running (detect.rs).
+    DeclineDetectedRun {
+        pid: u32,
+    },
+    /// Turns the offer to track games seen running on or off.
+    SetDetectRunningGames {
+        enabled: bool,
+    },
     /// Starts the launcher again as administrator (Windows asks first) so Track can read frame
     /// rates, and quits this one. Answers false when the player said no.
     RestartAsAdmin,
@@ -787,6 +795,17 @@ impl App {
                 self.saved
                     .play_stats
                     .delete_session(&project_key(&repo), at);
+                Value::Null
+            }
+            Action::DeclineDetectedRun { pid } => {
+                self.decline_detected(pid);
+                Value::Null
+            }
+            Action::SetDetectRunningGames { enabled } => {
+                self.saved.skip_run_detection = !enabled;
+                if !enabled {
+                    self.detected_run = None;
+                }
                 Value::Null
             }
             Action::SetIncludeExact60Fps { include } => {

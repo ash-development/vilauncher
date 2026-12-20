@@ -132,6 +132,9 @@ export default {
     needsFiles: "A játékhoz a saját játékfájljaidra van szükség.",
     starting: "Indítás…",
     autoplay: "{name} indul {seconds} mp múlva",
+    detectedRun: "A(z) {name} fut. Követed a képkockasebességét és a statisztikáit?",
+    detectedTrack: "Követés",
+    detectedLater: "Most nem",
   },
   note: {
     viewLog: "Napló megtekintése",

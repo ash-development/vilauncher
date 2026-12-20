@@ -131,7 +131,10 @@ export default {
     "needsTools": "Für die Installation wird {tools} benötigt.",
     "needsFiles": "Zum Spielen brauchst du deine eigenen Spieldateien.",
     "starting": "Wird gestartet…",
-    "autoplay": "{name} startet in {seconds} s"
+    "autoplay": "{name} startet in {seconds} s",
+    "detectedRun": "{name} läuft. Für Bildrate und Statistiken aufzeichnen?",
+    "detectedTrack": "Aufzeichnen",
+    "detectedLater": "Nicht jetzt",
   },
   "note": {
     "viewLog": "Log ansehen",

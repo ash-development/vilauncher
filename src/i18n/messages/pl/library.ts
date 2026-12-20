@@ -133,6 +133,9 @@ export default {
     needsFiles: "Do gry potrzebujesz własnych plików gry.",
     starting: "Uruchamianie…",
     autoplay: "Uruchamianie {name} za {seconds} s",
+    detectedRun: "{name} jest uruchomiona. Śledzić liczbę klatek i statystyki?",
+    detectedTrack: "Śledź",
+    detectedLater: "Nie teraz",
   },
   /** Wiersz pod głównym przyciskiem. */
   note: {

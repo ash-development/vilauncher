@@ -133,6 +133,9 @@ export default {
     needsFiles: "Для запуска нужны файлы вашей игры.",
     starting: "Запуск…",
     autoplay: "Запуск {name} через {seconds} с",
+    detectedRun: "{name} запущена. Отслеживать частоту кадров и статистику?",
+    detectedTrack: "Отслеживать",
+    detectedLater: "Не сейчас",
   },
   /** Строка под основной кнопкой. */
   note: {

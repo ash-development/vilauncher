@@ -132,6 +132,9 @@ export default {
     needsFiles: "遊玩需要你自己的遊戲檔案。",
     starting: "啟動中…",
     autoplay: "{seconds} 秒後啟動 {name}",
+    detectedRun: "{name} 正在執行。要追蹤它的影格率和統計資料嗎？",
+    detectedTrack: "追蹤",
+    detectedLater: "現在不要",
   },
   note: {
     viewLog: "查看記錄",

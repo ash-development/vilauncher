@@ -132,6 +132,9 @@ export default {
     needsFiles: "Para jogar, você precisa dos arquivos do seu próprio jogo.",
     starting: "Iniciando…",
     autoplay: "Iniciando {name} em {seconds} s",
+    detectedRun: "{name} está em execução. Acompanhar a taxa de quadros e as estatísticas?",
+    detectedTrack: "Acompanhar",
+    detectedLater: "Agora não",
   },
   note: {
     viewLog: "Ver log",

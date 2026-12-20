@@ -131,7 +131,10 @@ export default {
     "needsTools": "Yüklemek için gerekenler: {tools}.",
     "needsFiles": "Oynamak için kendi oyun dosyaların gerekir.",
     "starting": "Başlatılıyor…",
-    "autoplay": "{name} {seconds} sn içinde başlıyor"
+    "autoplay": "{name} {seconds} sn içinde başlıyor",
+    "detectedRun": "{name} çalışıyor. Kare hızı ve istatistikler için izlensin mi?",
+    "detectedTrack": "İzle",
+    "detectedLater": "Şimdi değil",
   },
   "note": {
     "viewLog": "Günlüğü gör",
