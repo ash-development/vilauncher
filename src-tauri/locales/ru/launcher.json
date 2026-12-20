@@ -374,6 +374,7 @@
   "In the launcher": "В лаунчере",
   "Playing {name}": "Играет в {name}",
   "Playing a custom build": "Играет в свою сборку",
+  "Build {version}": "Версия {version}",
   "The download from reshade.me is not ReShade: nothing was kept.": "Загруженный с reshade.me файл не является ReShade: ничего не сохранено.",
   "Could not change ReShade's files: {error}": "Не удалось изменить файлы ReShade: {error}",
   "This build's folder already has a dxgi.dll that is not the launcher's ReShade. It is left alone, so ReShade cannot go beside it.": "В папке этой сборки уже есть dxgi.dll, который не является ReShade лаунчера. Он остаётся нетронутым, поэтому ReShade нельзя поставить рядом.",

@@ -374,6 +374,7 @@
   "In the launcher": "No launcher",
   "Playing {name}": "Jogando {name}",
   "Playing a custom build": "Jogando uma build personalizada",
+  "Build {version}": "Versão {version}",
   "The download from reshade.me is not ReShade: nothing was kept.": "O download de reshade.me não é o ReShade: nada foi mantido.",
   "Could not change ReShade's files: {error}": "Não foi possível alterar os arquivos do ReShade: {error}",
   "This build's folder already has a dxgi.dll that is not the launcher's ReShade. It is left alone, so ReShade cannot go beside it.": "A pasta desta build já tem um dxgi.dll que não é o ReShade do launcher. Ele não é tocado, então o ReShade não pode ficar ao lado dele.",
