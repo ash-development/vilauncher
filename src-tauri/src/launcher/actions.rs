@@ -2891,6 +2891,9 @@ fn running_choices(p: &Project) -> Vec<RunningChoice> {
     let exe = project_exe(p).ok();
     let dir = exe.as_deref().and_then(Path::parent);
     let mut by_path: std::collections::BTreeMap<PathBuf, RunningChoice> = Default::default();
+    // Only programs with a window are offered (not every service and helper), except the
+    // project's own program, which may not have its window up yet.
+    let windowed = crate::platform::windowed_pids();
     for program in crate::platform::running_programs() {
         let Some(path) = program.path else {
             continue;
@@ -2902,6 +2905,13 @@ fn running_choices(p: &Project) -> Vec<RunningChoice> {
                         .is_some_and(|n| n.eq_ignore_ascii_case(name))
                 })
             });
+        if !suggested
+            && windowed
+                .as_ref()
+                .is_some_and(|set| !set.contains(&program.pid))
+        {
+            continue;
+        }
         by_path
             .entry(path)
             .and_modify(|choice| {

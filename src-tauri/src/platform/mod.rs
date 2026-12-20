@@ -809,6 +809,19 @@ pub(crate) struct RunningProgram {
     pub path: Option<PathBuf>,
 }
 
+/// The processes with a window the player can see, where the system can tell (Windows); `None`
+/// elsewhere, where every running program is offered.
+pub(crate) fn windowed_pids() -> Option<std::collections::HashSet<u32>> {
+    #[cfg(windows)]
+    {
+        Some(windows::windowed_pids())
+    }
+    #[cfg(not(windows))]
+    {
+        None
+    }
+}
+
 /// The programs the player runs, not the system's own, without the launcher itself.
 pub(crate) fn running_programs() -> Vec<RunningProgram> {
     let me = std::process::id();
