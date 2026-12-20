@@ -9,6 +9,7 @@
 #![allow(non_snake_case)]
 #![allow(clippy::missing_safety_doc)]
 
+use crate::activity;
 use crate::report::{self, Model, Pad, GUIDE};
 use hidapi::{BusType, HidApi, HidDevice};
 use std::collections::HashSet;
@@ -301,6 +302,7 @@ fn read(device: HidDevice, model: Model, usb: bool) {
     let mut silent = 0u32;
     let mut sent_rumble = 0u32;
     let mut seq = 0u8;
+    let mut used = activity::Use::default();
     loop {
         match device.read_timeout(&mut buf, READ_MS) {
             Ok(0) => {
@@ -312,6 +314,11 @@ fn read(device: HidDevice, model: Model, usb: bool) {
             Ok(n) => {
                 if let Some(pad) = report::parse(&buf[..n], model, usb) {
                     silent = 0;
+                    // The launcher stops the playtime clock when nothing is touched for a while.
+                    // A game that switched the pad off (XInputEnable) is not being played with.
+                    if used.seen(&pad) && ENABLED.load(Ordering::Relaxed) {
+                        activity::touch();
+                    }
                     let mut current = lock(&slot.pad);
                     if *current != pad {
                         *current = pad;
