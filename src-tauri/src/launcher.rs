@@ -3027,7 +3027,19 @@ fn fetch_activity_overview() -> Result<Vec<Project>, String> {
         })?
         .into_json()
         .map_err(|error| msg!("{name} sent something unreadable: {error}."))?;
-    parse_activity(&overview_as_builds(&body))
+    overview_builds(&body)
+}
+
+/// The builds of actiVIty's overview. The overview is the site's own and unversioned: an
+/// answer with no build in it (its shape changed) is an error, so the library comes from the
+/// other lists instead of being empty.
+fn overview_builds(body: &serde_json::Value) -> Result<Vec<Project>, String> {
+    let name = brand::ACTIVITY_NAME;
+    let builds = parse_activity(&overview_as_builds(body))?;
+    if builds.is_empty() {
+        return Err(msg!("{name}'s list has no projects."));
+    }
+    Ok(builds)
 }
 
 /// The overview's builds in the shape of the `/builds` answer: the repository's link is
@@ -3053,6 +3065,19 @@ fn overview_as_builds(body: &serde_json::Value) -> serde_json::Value {
                 b["score"] = score["exact"].clone();
             }
             b["retiredAt"] = b["removedAt"].clone();
+            // Its page on actiVIty, which the Details link opens (the overview names none).
+            let page = b["id"]
+                .as_str()
+                .filter(|id| {
+                    !id.is_empty()
+                        && id
+                            .bytes()
+                            .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_' | b'.'))
+                })
+                .map(|id| format!("{}{id}", brand::ACTIVITY_BUILD_PAGE));
+            if let (Some(page), true) = (page, b["url"].is_null()) {
+                b["url"] = serde_json::Value::String(page);
+            }
             b
         })
         .collect();
@@ -6676,6 +6701,23 @@ fn the_overview_without_a_key_lists_the_same_builds() {
     let list = parse_activity(&overview_as_builds(&body)).unwrap();
     assert_eq!(list.len(), 1);
     assert_eq!(list[0].repo, "recompdev/tequila");
+    assert_eq!(
+        list[0].listing.url.as_deref(),
+        Some("https://activity.wtf/builds/tequila")
+    );
+    // An id that is not a plain name gives no link.
+    let odd = serde_json::json!({ "builds": [{ "id": "../x", "name": "x",
+        "repo": { "webUrl": "https://github.com/o/x" }, "removedAt": null }] });
+    assert!(parse_activity(&overview_as_builds(&odd)).unwrap()[0]
+        .listing
+        .url
+        .is_none());
+    // An answer of another shape has no builds: an error, so the other lists are used.
+    assert!(overview_builds(&serde_json::json!({ "items": [] })).is_err());
+    assert!(
+        overview_builds(&serde_json::json!({ "builds": [{ "id": "x", "repo": null }] })).is_err()
+    );
+    assert_eq!(overview_builds(&body).unwrap().len(), 1);
     assert!(list[0].verified);
     assert_eq!(list[0].fps, Some(31.0));
     assert_eq!(list[0].listing.stars, Some(287));

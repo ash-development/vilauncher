@@ -30,6 +30,8 @@ pub const ACTIVITY_BUILDS: &str = "https://activity.wtf/api/v1/builds";
 /// actiVIty's public overview, which needs no key. The library reads it when the launcher has no
 /// key for `ACTIVITY_BUILDS`: the same builds, a little less of each.
 pub const ACTIVITY_OVERVIEW: &str = "https://activity.wtf/api/overview";
+/// A build's page on actiVIty, `<this><id>`: the overview gives no link, `/builds` does.
+pub const ACTIVITY_BUILD_PAGE: &str = "https://activity.wtf/builds/";
 /// A build's newest repository events (`?build=<id>`), read when its page opens.
 pub const ACTIVITY_FEED: &str = "https://activity.wtf/api/v1/activity";
 pub const ACTIVITY_NAME: &str = "actiVIty";
