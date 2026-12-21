@@ -16,11 +16,28 @@
 
 > 这是英文版 [README.md](README.md) 的翻译。如果内容有出入或尚未更新，以英文版为准。标有（英文）的链接只有英文版。
 
-一款社区游戏项目的启动器，支持 Windows、macOS 和 Linux。它会列出 [actiVIty](https://activity.wtf) 上的项目，用 Git 和 Cargo 下载并构建，再用**你自己的游戏文件**启动。
+**VILauncher 是免费、开源的 GTA VI（GTA 6）联机、模组与社区构建版本启动器**，支持 Windows、macOS 和 Linux。在一份列表里找到各个联机项目的服务器，选择你玩的构建版本，点击**加入**：VILauncher 会从该项目团队的发布版获取正确的客户端，并直接把游戏开到服务器上。它也会列出 [actiVIty](https://activity.wtf) 上的社区构建版本，用 Git 和 Cargo 下载并构建，再用**你自己的游戏文件**启动。
 
 ![VILauncher 项目库：项目列表，以及显示在 GTA VI 美术图上的所选构建版本和它的“开始游戏”按钮](assets/screenshots/library.png)
 
 > **不含任何游戏**。VILauncher 不附带也不下载任何游戏文件，并且与 Rockstar Games、Take-Two Interactive 或任何其他发行商无关。请参阅 [LEGAL.md](LEGAL.md)（英文）。
+
+## GTA VI 联机
+
+**多人游戏**页面把社区的 GTA VI 联机与合作项目集中在一处，不必为每个项目各装一个启动器、各看一份 Discord 教程、各管一个模组文件夹。
+
+![多人游戏页面：FasterMP、VI-MP、AmericasM 等项目的服务器在同一个列表里，带玩家人数和“加入”按钮](assets/screenshots/multiplayer-servers.png)
+
+- **一个服务器浏览器。** 实时读取 VI-MP、FasterMP、AmericasM、GotTwoApples 和 LeonidaMP 的公开服务器列表，合并成一个：可搜索，显示玩家人数、官方和加锁的服务器；你的构建版本无法加入的服务器会折叠起来。
+- **用你玩的构建版本加入。** 选择构建版本后点击“加入”。VILauncher 会检查网络连接、构建版本、客户端及其版本，以及构建版本模组文件夹里的冲突，补装缺少的部分，然后把游戏直接开到服务器上（VI-MP、AmericasM）、打开游戏等你加入（FasterMP），或打开该项目自己的启动器（其他项目）。
+- **出问题时会说明原因。** 游戏关闭后，启动器会读取客户端的日志，告诉你为什么没进去（版本不符、服务器已满、被封禁、密码、账号、超时、崩溃）以及该怎么做。
+- **搭建你自己的服务器。** VI-MP、FasterMP 和 AmericasM 的服务器，附端口、防火墙检查和服务器日志。默认私有：不出现在公开列表上，也不会打开路由器端口。
+- **默认保护隐私。** 你可以自选加入时的名称，或每次使用新的随机名称；绝不使用你的电脑名称或 Windows 用户名。在各客户端允许的范围内，通过它自己的设置关闭 Discord 和 Steam 状态、日志上传和崩溃报告，无法关闭的项目会列出来。“主播模式”会隐藏服务器地址、你的网络地址和你的文件夹。
+- **项目：** 可安装并加入 VI-MP、FasterMP、AmericasM、GotTwoApples、ReVIved-MP、Sawgrass、Menyoo DX12 Online 和 4PlayersCoop；LeonidaMP、Kerosene multiplayer 和 altify-mp 则列出并链接到它们自己的页面。
+
+VILauncher 不托管任何内容。每个客户端和服务器都在你点击按钮时，从该团队自己的 GitHub 发布版下载，并用他们公布的校验和核对；每台服务器都由各自的团队运营。联机游玩会让服务器看到你的网络地址；是否联机由你决定。工作原理：[docs/MULTIPLAYER.md](docs/MULTIPLAYER.md)（英文）。
+
+![多人游戏页面的“项目”：你搭建的服务器，以及可配合你的构建版本使用的联机与合作项目](assets/screenshots/multiplayer-projects.png)
 
 ## 由来
 
@@ -90,6 +107,7 @@ chmod +x VILauncher_*_amd64.AppImage
 
 ## 功能
 
+- **联机。** 一个涵盖各 GTA VI 联机项目的服务器浏览器、用你玩的构建版本“加入”、搭建自己的服务器，并默认保护隐私。请参阅 [GTA VI 联机](#gta-vi-联机)。
 - **项目库**：来自 actiVIty 的项目、你自己的 Git 仓库，以及预构建的 ZIP。每个项目都会显示报告的帧率、制作时针对的显卡，以及是否已验证。VIPortLive 已下架的项目默认隐藏；你可以选择显示，此时它会打开 VIPortLive 上的页面。
 - **适配警告**：启动器会读取你的显卡、内存和处理器，并与每个构建版本作者报告的数据比较。不匹配的构建版本会显示警告；这是作者实际看到的用量，不是最低要求。你可以在“高级：按电脑配置”中自行设置内存和显存。没有“推荐”列表：这些项目还太新，无法根据报告排名。
 - **筛选和排序**：按名称、帧率、星标数或最近的提交排序；按等级和显卡筛选。

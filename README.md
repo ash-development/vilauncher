@@ -14,11 +14,28 @@
   <a href="https://github.com/dazacode/vilauncher/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/dazacode/vilauncher?color=ff4fa8&cacheSeconds=300"></a>
 </p>
 
-A launcher for community game projects, for Windows, macOS and Linux. It lists projects from [actiVIty](https://activity.wtf), downloads and builds them with Git and Cargo, and starts them with **your own copy of the game files**.
+**VILauncher is a free, open-source launcher for GTA VI multiplayer, mods and community builds**, for Windows, macOS and Linux. Find a server in one list for every multiplayer project, pick the build you play with and press **Join**: VILauncher gets the right client from its team's release and starts the game on the server. It also lists community builds from [actiVIty](https://activity.wtf), downloads and builds them with Git and Cargo, and starts them with **your own copy of the game files**.
 
 ![VILauncher library: the project list, and the selected build over the GTA VI art with its Play button](assets/screenshots/library.png)
 
 > **No game is included.** VILauncher ships no game files, downloads none, and is not affiliated with Rockstar Games, Take-Two Interactive, or any other publisher. See [LEGAL.md](LEGAL.md).
+
+## GTA VI multiplayer
+
+The **Multiplayer** tab puts the community's GTA VI multiplayer and co-op projects in one place, so you don't need a separate launcher, Discord guide and mods folder for each one.
+
+![Multiplayer tab: one server list for FasterMP, VI-MP, AmericasM and the other projects, with player counts and Join](assets/screenshots/multiplayer-servers.png)
+
+- **One server browser.** The public server lists of VI-MP, FasterMP, AmericasM, GotTwoApples and LeonidaMP, read live in one list: search, player counts, official and locked servers. Servers your build can't join are folded away.
+- **Join with the build you play.** Pick your build and press *Join*. VILauncher checks your connection, the build, the client and its version, and clashes in the build's mods folder, installs what is missing, then starts the game on the server (VI-MP, AmericasM), opens the game ready to join (FasterMP), or opens the project's own launcher (the rest).
+- **It says what went wrong.** After the game closes, the launcher reads the client's logs and tells you why you didn't get in (wrong version, server full, banned, password, account, timed out, crashed) and what to do about it.
+- **Host your own server.** VI-MP, FasterMP and AmericasM servers, with their ports, a firewall check and the server log. Private by default: off the public lists, and no router port opened.
+- **Privacy on by default.** You join under a name you pick, or a new random one each time; never your PC's or Windows user name. Discord and Steam status, log uploads and crash reports are turned off through each client's own settings where it allows it, and what can't be turned off is listed. *Streamer mode* hides server addresses, your network address and your folders.
+- **Projects:** install and join VI-MP, FasterMP, AmericasM, GotTwoApples, ReVIved-MP, Sawgrass, Menyoo DX12 Online and 4PlayersCoop; LeonidaMP, Kerosene multiplayer and altify-mp are listed with their own pages.
+
+VILauncher hosts none of it. Every client and server comes from its own team's GitHub release, on your press, checked against the checksums they publish, and each server is run by its own team. Playing online shows your network address to the server; whether you play online is your choice. How it works: [docs/MULTIPLAYER.md](docs/MULTIPLAYER.md).
+
+![Multiplayer tab, Projects: the servers you host, and the multiplayer and co-op projects that work with your builds](assets/screenshots/multiplayer-projects.png)
 
 ## Where it came from
 
@@ -44,22 +61,18 @@ Mandyhub's settings and installed projects are carried over on first start, so n
 
 **Rockstar and GTA.** VILauncher shows community projects for a game whose files you must already own. It never includes, downloads or distributes game files. Rockstar Games and Take-Two Interactive are not affiliated with this project and have not endorsed it. Their names and marks belong to them.
 
-## What's new in 2.0
+## What's new in 2.5.5
 
-The full notes are in [CHANGELOG.md](CHANGELOG.md#200) and on the [release page](https://github.com/dazacode/vilauncher/releases/latest).
+The full notes are in [CHANGELOG.md](CHANGELOG.md#255) and on the [release page](https://github.com/dazacode/vilauncher/releases/latest).
 
-- **Redesign.** The selected build sits over official GTA VI art, with one main button, its status and details under it. The library folds to icons, *Mods* has its own page, and *Settings → Appearance* picks the background and makes up to three looks of your own, shared with a code.
-- **Community benchmark.** Numbers here are measured from the build's own output on players' PCs, not typed in. *Players with a card like yours* (Overview) shows what players with the same graphics card class got on a project: median frame rate and its spread, 1 % low, crashes per hour, memory. Results come from [dazacode/vilauncher-bench](https://github.com/dazacode/vilauncher-bench); the design is in [docs/COMMUNITY-BENCHMARK.md](docs/COMMUNITY-BENCHMARK.md).
-- **Session reports.** Each Play gets its own report in *Activity*: frame rate with lows and bands, length and how it ended, peak memory, what the build reported, and *This build vs your last one* after an update. Nothing leaves the PC.
-- **Share this session…** opens a public GitHub issue with the exact payload shown first. The launcher only fills in GitHub's form; you press Submit.
-- **Trust notice.** Before a project's first install, the launcher says where its code comes from and that nobody here reviews it, and asks you to confirm you trust its author.
-- **Changes tab and *What's new?*** Installed commit, the available update and the previous build, with the commits between them and *Restore previous build*.
-- **Save protection** (off by default): a verified checkpoint of the active save before an update or rollback; the build change stops if the backup fails.
-- **HTTP proxy** for places where GitHub is hard to reach.
-- **Favourites, watched projects and bulk actions.** Right-click a project, or Ctrl/Cmd+click several to install, update, warm up or uninstall them together.
-- **PS4 and PS5 controllers** as Xbox pads in every project (Windows, off by default), with no Steam Input or DS4Windows.
-- **Nine languages:** Polish, Hungarian and Brazilian Portuguese join the six from before.
-- **Privacy.** Problem reports and saved logs hide folders, names, MAC addresses and Steam IDs.
+- **Multiplayer tab:** the server browser, *Join*, hosting and privacy described [above](#gta-vi-multiplayer).
+- **Mods through Keystone,** the open mod loader for GTA VI: a switch per build, and each mod on or off (since 2.5.1).
+- **Taken-down forks still install:** when GitHub has taken a fork down after a DMCA notice, Install and Update use the copy [GTA HUB](https://gtahub.st/) keeps. VILauncher hosts none of it.
+- **More builds in the library** from actiVIty's public overview, with its rank and score.
+- **Playtime history:** hours per project, a chart, and sorting by playtime or last played. Playtime pauses while you're away.
+- **Track a game the launcher didn't start,** with its frame rate on Windows, and an offer to track a game opened from its own launcher.
+
+Earlier releases, including 2.0's redesign, community benchmark and session reports, are in the [changelog](CHANGELOG.md).
 
 ## Download
 
@@ -104,6 +117,7 @@ chmod +x VILauncher_*_amd64.AppImage
 
 ## Features
 
+- **Multiplayer.** One server browser for the GTA VI multiplayer projects, *Join* with the build you play, hosting your own server, and privacy on by default. See [GTA VI multiplayer](#gta-vi-multiplayer).
 - **Library.** Projects from actiVIty, your own Git repos, and prebuilt ZIPs. Each shows its reported frame rate, the graphics cards it was made for, and whether it is verified. Projects VIPortLive has taken down are hidden by default; you can show them, and they open VIPortLive's page. A copy you already installed stays listed and can still be played; its repo is not checked for updates.
 - **Fit warnings.** The launcher reads your graphics card, memory and processor, and compares them with what each build's author reported. A build that doesn't fit shows a warning; this is usage the author saw, not a minimum. You can set your own RAM and video memory under *Advanced: by PC spec*. There is no "recommended" list: these projects are too new for their reports to rank them.
 - **Filter and sort.** Sort by name, frame rate, stars or recent commits; filter by tier and graphics card.
@@ -120,7 +134,7 @@ chmod +x VILauncher_*_amd64.AppImage
 - **Activity log.** Full Git and Cargo output, copyable and exportable. Each job's log is also kept on disk.
 - **AI-agent access (off by default).** Lets an AI agent read logs and, after you confirm, apply a patch and run the project's build. See [Agent tools](#agent-tools).
 - **Screenshot mode.** Hides names, paths, notes and logs for sharing pictures.
-- **Languages.** English, Deutsch, 繁體中文, 简体中文, Français, Magyar, Español, Русский, Português (Brasil), Polski and Türkçe: the system's language by default, or your choice under *Settings → Appearance → Language*. Project names and notes, and build logs, stay as written. See [docs/I18N.md](docs/I18N.md) to add or improve a language.
+- **Languages.** English, Deutsch, 繁體中文, 简体中文, Français, Magyar, Español, Русский, Português (Brasil), Polski, Türkçe and فارسی: the system's language by default, or your choice under *Settings → Appearance → Language*. Project names and notes, and build logs, stay as written. See [docs/I18N.md](docs/I18N.md) to add or improve a language.
 
 ## Screenshots
 
@@ -204,7 +218,7 @@ Problems with a *project* (its game, its code, its results) belong to that proje
 | `src-tauri/src/platform/` | What differs between Windows, macOS and Linux |
 | `scripts/` | CI checks (`ci.mjs`) and the agent tool (`vilauncher-agent.mjs`) |
 
-The project list comes from actiVIty (`https://activity.wtf/api/v1/builds`), with VIPortLive's feed (`https://viportlive.com/api/launcher`) laid over it for takedowns, mirrors, branches and picture accuracy. actiVIty needs a key, read from `VILAUNCHER_ACTIVITY_KEY` when the launcher runs or when it was built. Without a key, or while actiVIty is unavailable, VIPortLive's feed is the list, then PortWatch's `tracker.json`.
+The project list comes from actiVIty (`https://activity.wtf/api/v1/builds`), with VIPortLive's feed (`https://viportlive.com/api/launcher`) laid over it for takedowns, mirrors, branches and picture accuracy. With a key (`VILAUNCHER_ACTIVITY_KEY`, read when the launcher runs or when it was built) the launcher reads actiVIty's `/api/v1/builds`; without one, its public overview. While actiVIty is unavailable, VIPortLive's feed is the list, then PortWatch's `tracker.json`. The multiplayer projects are in `src-tauri/multiplayer/catalog.json`.
 
 ## Legal notice
 
@@ -228,6 +242,7 @@ I'm a struggling college student and I make VILauncher for free in my spare time
 - What's new for project updates by neocromicon
 - Changes tab and save protection by Matartos
 - PS4 and PS5 controller support by donpolloasd
+- Track a running program, playtime history and session removal by ash-development
 - Safety feedback and the trust notice before a first install by [GTA SIX Whispers](https://x.com/GTA6Whisper)
 - VIctory by Marvisak and contributors
 - Project list and tracker from PortWatch, via VIPortLive
