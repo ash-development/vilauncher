@@ -43,7 +43,7 @@ export default {
     version: "Версия {version}",
     onPath: "Версия {version}, из PATH",
     onPathNoVersion: "Установлен, из PATH",
-    outdated: "Версия {version}. Для игры с модами нужна 0.2.0 или новее.",
+    outdated: "Версия {version}. Некоторым сборкам для загрузки модов нужна 0.3.0 или новее.",
     builds: "Сборки",
     buildsHint: "Моды загружаются в larp и его форки, например VODKA. «Играть» загружает их для сборки, где они включены.",
     noBuilds: "Не установлено ни одной сборки larp или VODKA.",

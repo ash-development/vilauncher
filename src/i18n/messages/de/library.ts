@@ -38,7 +38,7 @@ export default {
     version: "Version {version}",
     onPath: "Version {version}, aus deinem PATH",
     onPathNoVersion: "Installiert, aus deinem PATH",
-    outdated: "Version {version}. Spielen mit Mods braucht 0.2.0 oder neuer.",
+    outdated: "Version {version}. Manche Builds brauchen 0.3.0 oder neuer, um Mods zu laden.",
     builds: "Builds",
     buildsHint: "Mods laden in larp und seine Forks wie VODKA. Play lädt sie für einen Build, bei dem sie an sind.",
     noBuilds: "Kein larp- oder VODKA-Build ist installiert.",

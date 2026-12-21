@@ -38,7 +38,7 @@ export default {
     version: "版本 {version}",
     onPath: "版本 {version}，來自你的 PATH",
     onPathNoVersion: "已安裝，來自你的 PATH",
-    outdated: "版本 {version}。帶模組開始遊戲需要 0.2.0 或更新版本。",
+    outdated: "版本 {version}。部分建置版本需要 0.3.0 或更新版本才能載入模組。",
     builds: "版本",
     buildsHint: "模組會載入到 larp 及其分支（如 VODKA）中。開始遊戲時，會為開啟模組的版本載入它們。",
     noBuilds: "未安裝 larp 或 VODKA 版本。",

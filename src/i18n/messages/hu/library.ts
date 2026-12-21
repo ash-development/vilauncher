@@ -38,7 +38,7 @@ export default {
     version: "{version} verzió",
     onPath: "{version} verzió, a PATH-ból",
     onPathNoVersion: "Telepítve, a PATH-ból",
-    outdated: "{version} verzió. A modokkal való játékhoz 0.2.0 vagy újabb kell.",
+    outdated: "{version} verzió. Egyes buildeknek 0.3.0 vagy újabb kell a modok betöltéséhez.",
     builds: "Buildek",
     buildsHint: "A modok a larpba és a forkjaiba, például a VODKA-ba töltődnek be. A Játék azoknál a buildeknél tölti be őket, ahol be vannak kapcsolva.",
     noBuilds: "Nincs telepítve larp vagy VODKA build.",

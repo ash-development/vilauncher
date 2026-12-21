@@ -97,7 +97,7 @@ export interface KeystoneView {
   /** The launcher's own copy (Install updates it), not one on the PATH. */
   managed: boolean
   version: string | null
-  /** Older than Play needs (Keystone 0.2.0, with `prepare`). */
+  /** Older than 0.3.0, the first Keystone to load mods on every larp-family port. */
   outdated: boolean
   install: { state: "idle" } | { state: "downloading" } | { state: "failed"; error: string }
   /** The game folder is set: the mods live in its `mods` folder. */

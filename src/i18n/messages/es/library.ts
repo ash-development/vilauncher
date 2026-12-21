@@ -44,7 +44,7 @@ export default {
     version: "Versión {version}",
     onPath: "Versión {version}, desde tu PATH",
     onPathNoVersion: "Instalado, desde tu PATH",
-    outdated: "Versión {version}. Jugar con mods necesita la 0.2.0 o posterior.",
+    outdated: "Versión {version}. Algunas builds necesitan la 0.3.0 o posterior para cargar mods.",
     builds: "Builds",
     buildsHint: "Los mods se cargan en larp y sus forks, como VODKA. Jugar los carga en una build que los tenga activados.",
     noBuilds: "No hay ninguna build de larp o VODKA instalada.",

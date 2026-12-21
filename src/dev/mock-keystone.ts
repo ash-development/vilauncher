@@ -1,7 +1,7 @@
 // Keystone for the mock launcher (src-tauri/src/keystone.rs `view`).
 // ?keystone=missing (the default: not installed) · installed (with mods) · problems (a mod set
 // aside after a crash, a broken one, doctor's findings) · empty (installed, no mods) · old
-// (0.1.0, older than Play needs) · downloading · failed (its download). Belobug and AvatarManz
+// (0.2.0, older than the Mods tab asks for) · downloading · failed (its download). Belobug and AvatarManz
 // run on larp in the mock: the larp-family builds the Mods tab lists.
 
 import type { KeystoneMod, KeystoneView } from "@/lib/types"
@@ -39,7 +39,7 @@ export function mockKeystone(param: string | null, platform: string, installed: 
     available: platform === "windows",
     installed: has,
     managed: has,
-    version: has ? (param === "old" ? "0.1.0" : "0.2.0") : null,
+    version: has ? (param === "old" ? "0.2.0" : "0.3.0") : null,
     outdated: param === "old",
     install: downloading ? { state: "downloading" } : param === "failed" ? { state: "failed", error: "Could not install Keystone: GitHub answered 503" } : { state: "idle" },
     game_folder: gameDir !== "",
