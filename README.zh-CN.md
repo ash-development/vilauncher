@@ -16,7 +16,7 @@
 
 > 这是英文版 [README.md](README.md) 的翻译。如果内容有出入或尚未更新，以英文版为准。标有（英文）的链接只有英文版。
 
-**VILauncher 是免费、开源的 GTA VI（GTA 6）联机、模组与社区构建版本启动器**，支持 Windows、macOS 和 Linux。在一份列表里找到各个联机项目的服务器，选择你玩的构建版本，点击**加入**：VILauncher 会从该项目团队的发布版获取正确的客户端，并直接把游戏开到服务器上。它也会列出 [actiVIty](https://activity.wtf) 上的社区构建版本，用 Git 和 Cargo 下载并构建，再用**你自己的游戏文件**启动。
+**VILauncher 是免费、开源的 GTA VI（GTA 6）联机、模组与社区构建版本启动器**，支持 Windows、macOS 和 Linux。在一份列表里找到各个联机项目的服务器，选择你玩的构建版本，点击**加入**：VILauncher 会从该项目团队的发布版获取正确的客户端，并直接把游戏开到服务器上。通过 Keystone 模组加载器为每个构建版本开启模组，并逐个开关每个模组。它也会列出 [actiVIty](https://activity.wtf) 上的社区构建版本，用 Git 和 Cargo 下载并构建，再用**你自己的游戏文件**启动。
 
 ![VILauncher 项目库：项目列表，以及显示在 GTA VI 美术图上的所选构建版本和它的“开始游戏”按钮](assets/screenshots/library.png)
 
@@ -38,6 +38,20 @@
 VILauncher 不托管任何内容。每个客户端和服务器都在你点击按钮时，从该团队自己的 GitHub 发布版下载，并用他们公布的校验和核对；每台服务器都由各自的团队运营。联机游玩会让服务器看到你的网络地址；是否联机由你决定。工作原理：[docs/MULTIPLAYER.md](docs/MULTIPLAYER.md)（英文）。
 
 ![多人游戏页面的“项目”：你搭建的服务器，以及可配合你的构建版本使用的联机与合作项目](assets/screenshots/multiplayer-projects.png)
+
+## GTA VI 模组
+
+**模组**页面通过 GTA VI 的开源模组加载器 [Keystone](https://github.com/dazacode/keystone)（MIT 或 Apache-2.0）加载模组。每个模组都是游戏文件夹 `mods` 里的一个文件夹，包含 `mod.json`，制作或分享模组都不需要安装程序。
+
+![模组页面：已安装的 Keystone、每个构建版本的模组开关，以及游戏文件夹里每个模组的版本、状态和日志](assets/screenshots/mods.png)
+
+- **一键安装 Keystone。** VILauncher 从 Keystone 的 GitHub 发布版下载，并核对 SHA-256 校验和。如果 PATH 里已经有 `keystone.exe`，就直接使用。
+- **每个构建版本一个开关。** 模组加载到 larp 及其分支，例如 VODKA。你为哪个构建版本开启模组，“开始游戏”就为它加载；其他版本照常不带模组运行。
+- **所有模组一目了然。** 名称、版本和状态（开启、关闭、因崩溃被搁置、无法加载），附开关、为被搁置的模组提供“修复”、各自的日志，以及 Keystone 自己的检查。“打开模组文件夹”直接带你到文件夹。
+- **告诉你是哪个模组崩溃了。** 游戏关闭时，日志会列出 Keystone 因崩溃搁置的模组，以及被跳过的模组和原因。
+- **ReShade（可选）。** 适用于 larp 构建版本：从 reshade.me 获取 ReShade、从作者的仓库获取效果包，以及预设，全部只在你需要时才下载。
+
+模组由各自的作者制作和维护；VILauncher 不托管任何模组。Keystone 仅支持 Windows。如何编写模组：[Keystone 的 README](https://github.com/dazacode/keystone)（英文）。
 
 ## 由来
 
@@ -108,6 +122,7 @@ chmod +x VILauncher_*_amd64.AppImage
 ## 功能
 
 - **联机。** 一个涵盖各 GTA VI 联机项目的服务器浏览器、用你玩的构建版本“加入”、搭建自己的服务器，并默认保护隐私。请参阅 [GTA VI 联机](#gta-vi-联机)。
+- **模组。** 通过 Keystone 模组加载器加载模组，可按构建版本和逐个模组开关，附崩溃检测、日志和可选的 ReShade。请参阅 [GTA VI 模组](#gta-vi-模组)。
 - **项目库**：来自 actiVIty 的项目、你自己的 Git 仓库，以及预构建的 ZIP。每个项目都会显示报告的帧率、制作时针对的显卡，以及是否已验证。VIPortLive 已下架的项目默认隐藏；你可以选择显示，此时它会打开 VIPortLive 上的页面。
 - **适配警告**：启动器会读取你的显卡、内存和处理器，并与每个构建版本作者报告的数据比较。不匹配的构建版本会显示警告；这是作者实际看到的用量，不是最低要求。你可以在“高级：按电脑配置”中自行设置内存和显存。没有“推荐”列表：这些项目还太新，无法根据报告排名。
 - **筛选和排序**：按名称、帧率、星标数或最近的提交排序；按等级和显卡筛选。

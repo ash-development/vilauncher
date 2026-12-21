@@ -16,7 +16,7 @@
 
 > 這是英文版 [README.md](README.md) 的翻譯。若內容有出入或尚未更新，以英文版為準。標示（英文）的連結只有英文版。
 
-**VILauncher 是免費、開源的 GTA VI（GTA 6）多人連線、模組與社群建置版本啟動器**，支援 Windows、macOS 和 Linux。在一份清單裡找到各個多人連線專案的伺服器，選擇你遊玩的建置版本，按下**加入**：VILauncher 會從該專案團隊的發行版取得正確的用戶端，並直接把遊戲開到伺服器上。它也會列出 [actiVIty](https://activity.wtf) 上的社群建置版本，用 Git 和 Cargo 下載並建置，再以**你自己的遊戲檔案**啟動。
+**VILauncher 是免費、開源的 GTA VI（GTA 6）多人連線、模組與社群建置版本啟動器**，支援 Windows、macOS 和 Linux。在一份清單裡找到各個多人連線專案的伺服器，選擇你遊玩的建置版本，按下**加入**：VILauncher 會從該專案團隊的發行版取得正確的用戶端，並直接把遊戲開到伺服器上。透過 Keystone 模組載入器為每個建置版本開啟模組，並逐一開關每個模組。它也會列出 [actiVIty](https://activity.wtf) 上的社群建置版本，用 Git 和 Cargo 下載並建置，再以**你自己的遊戲檔案**啟動。
 
 ![VILauncher 專案庫：專案清單，以及顯示在 GTA VI 美術圖上的所選建置版本和它的「開始遊戲」按鈕](assets/screenshots/library.png)
 
@@ -38,6 +38,20 @@
 VILauncher 不託管任何內容。每個用戶端和伺服器都在你按下按鈕時，從該團隊自己的 GitHub 發行版下載，並以他們公布的校驗碼核對；每台伺服器都由各自的團隊營運。線上遊玩會讓伺服器看到你的網路位址；是否線上遊玩由你決定。運作方式：[docs/MULTIPLAYER.md](docs/MULTIPLAYER.md)（英文）。
 
 ![多人遊戲分頁的「專案」：你架設的伺服器，以及可搭配你的建置版本使用的多人連線與合作專案](assets/screenshots/multiplayer-projects.png)
+
+## GTA VI 模組
+
+**模組**分頁透過 GTA VI 的開源模組載入器 [Keystone](https://github.com/dazacode/keystone)（MIT 或 Apache-2.0）載入模組。每個模組都是遊戲資料夾 `mods` 裡的一個資料夾，內含 `mod.json`，製作或分享模組都不需要安裝程式。
+
+![模組分頁：已安裝的 Keystone、每個建置版本的模組開關，以及遊戲資料夾裡每個模組的版本、狀態和記錄](assets/screenshots/mods.png)
+
+- **一鍵安裝 Keystone。** VILauncher 從 Keystone 的 GitHub 發行版下載，並核對 SHA-256 校驗碼。若 PATH 裡已經有 `keystone.exe`，就直接使用。
+- **每個建置版本一個開關。** 模組載入 larp 及其分支，例如 VODKA。你為哪個建置版本開啟模組，「開始遊戲」就為它載入；其他版本照常不帶模組執行。
+- **所有模組一目了然。** 名稱、版本和狀態（開啟、關閉、因當機被擱置、無法載入），附開關、為被擱置的模組提供「修復」、各自的記錄，以及 Keystone 自己的檢查。「開啟模組資料夾」直接帶你到資料夾。
+- **告訴你是哪個模組當機。** 遊戲關閉時，記錄會列出 Keystone 因當機擱置的模組，以及被略過的模組和原因。
+- **ReShade（選用）。** 適用於 larp 建置版本：從 reshade.me 取得 ReShade、從作者的儲存庫取得效果套件，以及預設集，全都只在你要求時才下載。
+
+模組由各自的作者製作與維護；VILauncher 不託管任何模組。Keystone 只支援 Windows。如何撰寫模組：[Keystone 的 README](https://github.com/dazacode/keystone)（英文）。
 
 ## 由來
 
@@ -108,6 +122,7 @@ chmod +x VILauncher_*_amd64.AppImage
 ## 功能
 
 - **多人連線。** 一個涵蓋各 GTA VI 多人連線專案的伺服器瀏覽器、用你遊玩的建置版本「加入」、架設自己的伺服器，並預設保護隱私。請參閱 [GTA VI 多人連線](#gta-vi-多人連線)。
+- **模組。** 透過 Keystone 模組載入器載入模組，可依建置版本和逐一模組開關，附當機偵測、記錄和選用的 ReShade。請參閱 [GTA VI 模組](#gta-vi-模組)。
 - **專案庫**：來自 actiVIty 的專案、你自己的 Git 儲存庫，以及預先建置的 ZIP。每個專案都會顯示回報的影格率、製作時針對的顯示卡，以及是否已驗證。VIPortLive 已下架的專案預設會隱藏；你可以選擇顯示，此時它會開啟 VIPortLive 上的頁面。
 - **相容性警告**：啟動器會讀取你的顯示卡、記憶體和處理器，並和每個建置版本作者回報的數據比較。不相配的建置版本會顯示警告；這是作者實際觀察到的用量，不是最低需求。你可以在「進階：依電腦規格」中自行設定記憶體和顯示記憶體。沒有「推薦」清單：這些專案還太新，無法依回報排名。
 - **篩選與排序**：依名稱、影格率、星數或最近的提交排序；依等級和顯示卡篩選。

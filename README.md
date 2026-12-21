@@ -14,7 +14,7 @@
   <a href="https://github.com/dazacode/vilauncher/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/dazacode/vilauncher?color=ff4fa8&cacheSeconds=300"></a>
 </p>
 
-**VILauncher is a free, open-source launcher for GTA VI multiplayer, mods and community builds**, for Windows, macOS and Linux. Find a server in one list for every multiplayer project, pick the build you play with and press **Join**: VILauncher gets the right client from its team's release and starts the game on the server. It also lists community builds from [actiVIty](https://activity.wtf), downloads and builds them with Git and Cargo, and starts them with **your own copy of the game files**.
+**VILauncher is a free, open-source launcher for GTA VI multiplayer, mods and community builds**, for Windows, macOS and Linux. Find a server in one list for every multiplayer project, pick the build you play with and press **Join**: VILauncher gets the right client from its team's release and starts the game on the server. Turn on mods per build through the Keystone mod loader, and switch each mod on or off. It also lists community builds from [actiVIty](https://activity.wtf), downloads and builds them with Git and Cargo, and starts them with **your own copy of the game files**.
 
 ![VILauncher library: the project list, and the selected build over the GTA VI art with its Play button](assets/screenshots/library.png)
 
@@ -36,6 +36,20 @@ The **Multiplayer** tab puts the community's GTA VI multiplayer and co-op projec
 VILauncher hosts none of it. Every client and server comes from its own team's GitHub release, on your press, checked against the checksums they publish, and each server is run by its own team. Playing online shows your network address to the server; whether you play online is your choice. How it works: [docs/MULTIPLAYER.md](docs/MULTIPLAYER.md).
 
 ![Multiplayer tab, Projects: the servers you host, and the multiplayer and co-op projects that work with your builds](assets/screenshots/multiplayer-projects.png)
+
+## GTA VI mods
+
+The **Mods** tab loads mods through [Keystone](https://github.com/dazacode/keystone), the open mod loader for GTA VI (MIT or Apache-2.0). Each mod is a folder with a `mod.json` in the game folder's `mods` folder, so making a mod or sharing one needs no installer.
+
+![Mods tab: Keystone installed, a mods switch for each build, and each mod in the game folder with its version, state and log](assets/screenshots/mods.png)
+
+- **Install Keystone in one press.** VILauncher downloads it from Keystone's GitHub release and checks its SHA-256 checksum. A `keystone.exe` already on your PATH is used as it is.
+- **A switch per build.** Mods load into larp and its forks, such as VODKA. Play loads them for each build you turn them on for, and the others play clean.
+- **Every mod at a glance.** Name, version and state (on, off, set aside after a crash, can't load), with a switch, a *Fix* for a mod set aside, its log, and Keystone's own checks. *Open mods folder* takes you to the folder.
+- **It tells you which mod crashed.** When the game closes, the log names any mod Keystone set aside for a crash, and the mods that were left out and why.
+- **ReShade (optional).** For larp builds: ReShade from reshade.me, its effect packages from their authors' repositories, and presets, all only when you ask for them.
+
+Mods are made and run by their own authors; VILauncher hosts none of them. Keystone runs on Windows only. How to write a mod: [Keystone's README](https://github.com/dazacode/keystone).
 
 ## Where it came from
 
@@ -118,6 +132,7 @@ chmod +x VILauncher_*_amd64.AppImage
 ## Features
 
 - **Multiplayer.** One server browser for the GTA VI multiplayer projects, *Join* with the build you play, hosting your own server, and privacy on by default. See [GTA VI multiplayer](#gta-vi-multiplayer).
+- **Mods.** Mods through the Keystone mod loader, switched on per build and per mod, with crash detection and logs, and optional ReShade. See [GTA VI mods](#gta-vi-mods).
 - **Library.** Projects from actiVIty, your own Git repos, and prebuilt ZIPs. Each shows its reported frame rate, the graphics cards it was made for, and whether it is verified. Projects VIPortLive has taken down are hidden by default; you can show them, and they open VIPortLive's page. A copy you already installed stays listed and can still be played; its repo is not checked for updates.
 - **Fit warnings.** The launcher reads your graphics card, memory and processor, and compares them with what each build's author reported. A build that doesn't fit shows a warning; this is usage the author saw, not a minimum. You can set your own RAM and video memory under *Advanced: by PC spec*. There is no "recommended" list: these projects are too new for their reports to rank them.
 - **Filter and sort.** Sort by name, frame rate, stars or recent commits; filter by tier and graphics card.
