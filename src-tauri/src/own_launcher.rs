@@ -95,23 +95,67 @@ fn walk(dir: &Path, depth: usize, on_file: &mut dyn FnMut(usize, &Path)) {
 
 /// The launcher in a project's release: a Windows program or ZIP named like a launcher, not
 /// `installed_asset` (the file the project itself was installed from: AmericasLauncher's).
+///
+/// `source_app` says the project's source has a launcher app of its own (see `has_source_app`).
+/// Only then, and only when no asset is named like a launcher, is the project's portable
+/// Windows ZIP taken: Absinth ships `absinth-launcher.exe` inside `absinth-win64.zip`, and a
+/// build from source never makes it.
 pub(crate) fn in_release<'a>(
     assets: &'a [Asset],
     installed_asset: Option<&str>,
+    source_app: bool,
 ) -> Option<&'a Asset> {
-    assets
+    let other_system = |name: &str| {
+        ["linux", "macos", "darwin", "osx", "arm64", "aarch64"]
+            .iter()
+            .any(|word| name.contains(word))
+    };
+    let named = assets
         .iter()
         .filter(|asset| Some(asset.name.as_str()) != installed_asset)
         .filter(|asset| is_launcher_name(&asset.name))
         .filter(|asset| {
             let name = asset.name.to_ascii_lowercase();
-            let other_system = ["linux", "macos", "darwin", "osx", "arm64", "aarch64"]
-                .iter()
-                .any(|word| name.contains(word));
-            (name.ends_with(".exe") || name.ends_with(".zip")) && !other_system
+            (name.ends_with(".exe") || name.ends_with(".zip")) && !other_system(&name)
         })
         // A plain program before a ZIP: it sits beside the game program, as such launchers expect.
-        .min_by_key(|asset| !asset.name.to_ascii_lowercase().ends_with(".exe"))
+        .min_by_key(|asset| !asset.name.to_ascii_lowercase().ends_with(".exe"));
+    named.or_else(|| {
+        if !source_app {
+            return None;
+        }
+        // Never a setup (it asks for its own folder, not the project's), never source.
+        assets.iter().find(|asset| {
+            let name = asset.name.to_ascii_lowercase();
+            Some(asset.name.as_str()) != installed_asset
+                && name.ends_with(".zip")
+                && name.contains("win")
+                && !other_system(&name)
+                && !["setup", "install", "source", "src", "symbols"]
+                    .iter()
+                    .any(|word| name.contains(word))
+        })
+    })
+}
+
+/// Whether the project's source has an app of its own named like a launcher: a folder with
+/// "launcher" in its name holding a Tauri app (Absinth's `launcher/src-tauri`). It is the
+/// sign that the project has a launcher a build of its program does not make.
+pub(crate) fn has_source_app(repo: &Path) -> bool {
+    let Ok(entries) = std::fs::read_dir(repo) else {
+        return false;
+    };
+    entries.flatten().any(|entry| {
+        let path = entry.path();
+        path.is_dir()
+            && entry
+                .file_name()
+                .to_string_lossy()
+                .to_ascii_lowercase()
+                .contains("launcher")
+            && (path.join("tauri.conf.json").is_file()
+                || path.join("src-tauri").join("tauri.conf.json").is_file())
+    })
 }
 
 fn read(target: &Path) -> Option<Record> {
@@ -170,7 +214,17 @@ fn place(asset: &Asset, file: &Path, target: &Path, beside: &Path) -> Result<Pat
     }
     let stem = asset.name.trim_end_matches(".zip").trim_end_matches(".ZIP");
     match crate::build_zip::extract(file, &folder, &[stem])? {
-        crate::build_zip::Extracted::Program(program) => Ok(program),
+        // A ZIP of the whole project (Absinth's) holds the launcher beside the game program,
+        // and extraction may name either: the launcher is the file named like one.
+        crate::build_zip::Extracted::Program(program) => match installed(&folder, None) {
+            Some(launcher) => Ok(launcher),
+            // A ZIP named like a launcher keeps what extraction chose.
+            None if is_launcher_name(&asset.name) => Ok(program),
+            None => {
+                let _ = std::fs::remove_dir_all(&folder);
+                Err(format!("{} holds no launcher.", asset.name))
+            }
+        },
         crate::build_zip::Extracted::Source => {
             let _ = std::fs::remove_dir_all(&folder);
             Err(format!("{} holds source code, not a launcher.", asset.name))
@@ -201,7 +255,7 @@ mod tests {
             asset("VesperLauncher.exe"),
         ];
         assert_eq!(
-            in_release(&vesper, None).unwrap().name,
+            in_release(&vesper, None, false).unwrap().name,
             "VesperLauncher.exe"
         );
         // XSEmu v0.2.5: the launcher only as a ZIP.
@@ -212,12 +266,17 @@ mod tests {
             asset("XSEmuLauncher-windows.zip"),
         ];
         assert_eq!(
-            in_release(&xsemu, None).unwrap().name,
+            in_release(&xsemu, None, false).unwrap().name,
             "XSEmuLauncher-windows.zip"
         );
         // A project that is itself a launcher, installed from that very file.
         let americas = [asset("AmericasLauncher-v2.0.6-win-x64.zip")];
-        assert!(in_release(&americas, Some("AmericasLauncher-v2.0.6-win-x64.zip")).is_none());
+        assert!(in_release(
+            &americas,
+            Some("AmericasLauncher-v2.0.6-win-x64.zip"),
+            false
+        )
+        .is_none());
         // Setups, other systems and other files are not a launcher to open.
         let others = [
             asset("Launcher-Setup.exe"),
@@ -226,7 +285,7 @@ mod tests {
             asset("launcher.json"),
             asset("FurrVI_1.0.18_x64-setup.exe"),
         ];
-        assert!(in_release(&others, None).is_none());
+        assert!(in_release(&others, None, false).is_none());
     }
 
     #[test]
@@ -277,12 +336,99 @@ mod tests {
         std::fs::remove_dir_all(root).unwrap();
     }
 
+    #[test]
+    fn a_project_zip_is_the_launcher_only_when_its_source_has_a_launcher_app() {
+        // Absinth v0.7.5: the launcher is inside the portable ZIP; the setup picks its own folder.
+        let absinth = [
+            asset("absinth-linux-x86_64.tar.gz"),
+            asset("Absinth-Setup.exe"),
+            asset("absinth-win64.zip"),
+            asset("SHA256SUMS.txt"),
+        ];
+        assert_eq!(
+            in_release(&absinth, None, true).unwrap().name,
+            "absinth-win64.zip"
+        );
+        // Without a launcher app in the source, a project's ZIP is not offered as a launcher.
+        assert!(in_release(&absinth, None, false).is_none());
+        // The ZIP the project was installed from, setups, source and other systems never are.
+        assert!(in_release(&absinth, Some("absinth-win64.zip"), true).is_none());
+        let others = [
+            asset("Absinth-Setup.exe"),
+            asset("absinth-source.zip"),
+            asset("absinth-win-arm64.zip"),
+            asset("absinth-linux.zip"),
+        ];
+        assert!(in_release(&others, None, true).is_none());
+        // A launcher-named asset still wins over the project's ZIP.
+        let both = [asset("proj-win64.zip"), asset("ProjLauncher.exe")];
+        assert_eq!(
+            in_release(&both, None, true).unwrap().name,
+            "ProjLauncher.exe"
+        );
+    }
+
+    #[test]
+    fn a_launcher_app_in_the_source_is_recognised() {
+        let root = std::env::temp_dir().join(format!("vil-own-source-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("crates")).unwrap();
+        assert!(!has_source_app(&root));
+        // A folder named like a launcher without an app in it is not one.
+        std::fs::create_dir_all(root.join("launcher")).unwrap();
+        assert!(!has_source_app(&root));
+        std::fs::create_dir_all(root.join("launcher").join("src-tauri")).unwrap();
+        std::fs::write(root.join("launcher/src-tauri/tauri.conf.json"), b"{}").unwrap();
+        assert!(has_source_app(&root));
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_project_zip_gives_its_launcher_not_its_game_program() {
+        let root = std::env::temp_dir().join(format!("vil-own-zip-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        let zip_path = root.join("absinth-win64.zip");
+        {
+            use std::io::Write;
+            let mut zip = zip::ZipWriter::new(std::fs::File::create(&zip_path).unwrap());
+            let options = zip::write::SimpleFileOptions::default();
+            for name in ["absinth.exe", "absinth-launcher.exe"] {
+                zip.start_file(name, options).unwrap();
+                zip.write_all(b"MZ").unwrap();
+            }
+            zip.finish().unwrap();
+        }
+        let target = root.join("target");
+        let beside = root.join("beside");
+        std::fs::create_dir_all(&beside).unwrap();
+        // `fetch` makes the target folder before it places anything in it.
+        std::fs::create_dir_all(&target).unwrap();
+        let full = asset("absinth-win64.zip");
+        let program = place(&full, &zip_path, &target, &beside).unwrap();
+        assert_eq!(program, target.join(FOLDER).join("absinth-launcher.exe"));
+        // A ZIP with no launcher in it is refused and leaves nothing behind.
+        let bare = root.join("bare-win64.zip");
+        {
+            use std::io::Write;
+            let mut zip = zip::ZipWriter::new(std::fs::File::create(&bare).unwrap());
+            zip.start_file("bare.exe", zip::write::SimpleFileOptions::default())
+                .unwrap();
+            zip.write_all(b"MZ").unwrap();
+            zip.finish().unwrap();
+        }
+        let error = place(&asset("bare-win64.zip"), &bare, &target, &beside).unwrap_err();
+        assert!(error.contains("holds no launcher"), "{error}");
+        assert!(!target.join(FOLDER).exists());
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
     /// Online: fetches Vesper's launcher from its latest release, as Open does.
     #[test]
     #[ignore = "downloads from GitHub"]
     fn vesper_s_launcher_is_fetched_beside_its_program() {
         let latest = release::latest("monte-alt/vesper").unwrap().unwrap();
-        let asset = in_release(&latest.assets, None).unwrap();
+        let asset = in_release(&latest.assets, None, false).unwrap();
         let root = std::env::temp_dir().join(format!("vil-own-fetch-{}", std::process::id()));
         let beside = root.join("release");
         std::fs::create_dir_all(&beside).unwrap();

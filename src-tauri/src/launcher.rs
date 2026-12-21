@@ -1860,6 +1860,35 @@ fn launcher_name(file: &str) -> String {
     cut.map_or(stem.clone(), |at| stem[..at].to_owned())
 }
 
+/// The name of a launcher found in a release: its file's, or the project's own name for the
+/// project's ZIP that holds it (`absinth-win64.zip` is "absinth launcher").
+fn release_launcher_name(file: &str, p: &Project) -> String {
+    if own_launcher::is_launcher_name(file) {
+        launcher_name(file)
+    } else {
+        format!("{} launcher", p.name)
+    }
+}
+
+/// Why a project whose source has a launcher app of its own is installed from its release
+/// instead of built: a build from source never makes that launcher, and the release ships it
+/// only inside the project's portable ZIP (VODKA's, Absinth's), so Play there starts the
+/// launcher. None when the source has no such app, the release has a launcher file of its own
+/// (Vesper's, opened from the project's menu), or the release cannot be read: the build goes on.
+fn launcher_only_in_release(p: &Project, source: &Path) -> Option<String> {
+    if p.off_github() || !own_launcher::has_source_app(source) {
+        return None;
+    }
+    let repo = release::github_repo(&p.repo)?;
+    let latest = release::latest(&repo).ok().flatten()?;
+    let asset = own_launcher::in_release(&latest.assets, None, true)
+        .filter(|asset| !own_launcher::is_launcher_name(&asset.name))?;
+    Some(format!(
+        "its launcher app is not made by a build from source; it comes in the maker's release ({})",
+        asset.name
+    ))
+}
+
 /// The installed project's own launcher: on this PC, else in its latest release (not looked
 /// for online when the project was taken down).
 fn own_launcher_of(p: &Project) -> Option<OwnLauncher> {
@@ -1878,9 +1907,10 @@ fn own_launcher_of(p: &Project) -> Option<OwnLauncher> {
     let repo = release::github_repo(&p.repo)?;
     let latest = release::latest(&repo).ok().flatten()?;
     let installed_from = release::read(&target).map(|record| record.asset);
-    let asset = own_launcher::in_release(&latest.assets, installed_from.as_deref())?;
+    let source_app = own_launcher::has_source_app(&repo_dir(&p.repo));
+    let asset = own_launcher::in_release(&latest.assets, installed_from.as_deref(), source_app)?;
     Some(OwnLauncher {
-        name: launcher_name(&asset.name),
+        name: release_launcher_name(&asset.name, p),
         ready: false,
     })
 }
@@ -1899,7 +1929,9 @@ fn open_own_launcher(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project) -> Result<()
         match release::latest(&repo) {
             Ok(Some(latest)) => {
                 let installed_from = release::read(&target).map(|record| record.asset);
-                let asset = own_launcher::in_release(&latest.assets, installed_from.as_deref());
+                let source_app = own_launcher::has_source_app(&repo_dir(&p.repo));
+                let asset =
+                    own_launcher::in_release(&latest.assets, installed_from.as_deref(), source_app);
                 // A launcher the project installed itself is used as it is; one fetched from
                 // an older release is fetched again.
                 let stale = own_launcher::fetched_tag(&target).is_some_and(|tag| tag != latest.tag);
@@ -4326,7 +4358,7 @@ fn install(
     let unbuildable = if p.is_source_archive() || downloaded.is_some() {
         None
     } else {
-        release::unbuildable(&dir)
+        release::unbuildable(&dir).or_else(|| launcher_only_in_release(p, &dir))
     };
     if let Some(why) = &unbuildable {
         job.lock()
