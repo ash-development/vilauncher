@@ -141,12 +141,18 @@ chmod +x VILauncher_*_amd64.AppImage
 
 ## 截圖
 
+多人遊戲和模組分頁的截圖在[上方](#gta-vi-多人連線)。
+
 | | |
 | --- | --- |
-| ![概覽分頁：你的電腦，以及社群效能資料「Players with a card like yours」](assets/screenshots/community.png) | ![活動分頁：最近的遊戲階段和一份階段報告](assets/screenshots/session-report.png) |
-| 社群效能資料（概覽） | 遊戲階段報告（活動） |
-| ![「Share this session」對話框：公開的 GitHub issue、內容說明和完整文字](assets/screenshots/share-session.png) | ![設定 → 外觀：深色和淺色外觀、匯入外觀、語言和專案庫背景](assets/screenshots/settings-appearance.png) |
-| 分享這個階段 | 設定 → 外觀 |
+| ![多人遊戲的檢查：網路、GitHub 下載、伺服器清單、建置版本可執行的用戶端，以及架設伺服器的網路檢查](assets/screenshots/multiplayer-checks.png) | ![追蹤執行中的程式：執行中的程式清單，已選好看起來像這個專案的程式](assets/screenshots/track.png) |
+| 加入前的「檢查」（多人遊戲） | 追蹤執行中的程式 |
+| ![總覽分頁：每日遊玩時間圖表，以及你的電腦和同級顯示卡玩家的成績](assets/screenshots/community.png) | ![活動分頁：這個版本與上一個版本的比較、一份階段報告，以及「移除」](assets/screenshots/session-report.png) |
+| 遊玩時間記錄與同級顯示卡玩家的成績（總覽） | 遊戲階段報告與「移除」（活動） |
+| ![變更分頁：已安裝的提交、可用更新、上一個版本，以及可安裝的版本清單](assets/screenshots/changes.png) | ![larp 建置版本的圖形分頁：遊戲設定、預設圖形和啟動方式](assets/screenshots/game-settings.png) |
+| 安裝任意版本（變更） | larp 的遊戲設定與啟動方式（圖形） |
+| ![新增建置版本 › 此電腦上：在下載資料夾找到的建置版本，已對應到各自的專案](assets/screenshots/found-on-pc.png) | ![選擇存檔：繼續、重新開始或之前的存檔，各自附資料夾位置，以及匯入](assets/screenshots/saves.png) |
+| 新增建置版本 › 此電腦上 | 選擇存檔與匯入 |
 
 截圖中的介面是英文，使用瀏覽器模擬後端的範例資料，不是真實的電腦或帳號。專案庫頁面上的 GTA VI 主視覺和標誌屬於 Rockstar Games，僅用於識別遊戲；請參閱 [assets/gta6-src](assets/gta6-src/README.md)（英文）。
 

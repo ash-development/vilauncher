@@ -153,12 +153,18 @@ chmod +x VILauncher_*_amd64.AppImage
 
 ## Screenshots
 
+The Multiplayer and Mods tabs are shown [above](#gta-vi-multiplayer).
+
 | | |
 | --- | --- |
-| ![Overview tab: Your PC and Players with a card like yours, with the median frame rate, 1 % low, crashes per hour and memory from the community benchmark](assets/screenshots/community.png) | ![Activity tab: recent sessions, This build vs your last one, and a session report with frame-rate bands and memory](assets/screenshots/session-report.png) |
-| *Players with a card like yours* (Overview) | Session report (Activity) |
-| ![The Share this session dialog: a public GitHub issue, what is in it, and the exact text](assets/screenshots/share-session.png) | ![Settings, Appearance: the Dark and Light looks, Import a look, Language and the library background picker](assets/screenshots/settings-appearance.png) |
-| *Share this session…* | Settings → Appearance |
+| ![Multiplayer checks for the chosen build: internet, GitHub downloads, server lists, which clients the build runs, one client per build, and the hosting network check](assets/screenshots/multiplayer-checks.png) | ![Track a running program: the running programs, the one that looks like this project picked, and the administrator note for frame rate](assets/screenshots/track.png) |
+| *Checks* before you join (Multiplayer) | *Track a running program…* |
+| ![Overview tab: the playtime chart by day, and Your PC with what players with the same card class got](assets/screenshots/community.png) | ![Activity tab: This build vs your last one, and a session report with frame-rate bands, Share this session and Remove](assets/screenshots/session-report.png) |
+| Playtime history and *Players with a card like yours* (Overview) | Session reports, *This build vs your last one* and *Remove* (Activity) |
+| ![Changes tab: the installed commit, the update and the previous build, and Versions listing commits and tags to install](assets/screenshots/changes.png) | ![Graphics tab of a larp build: Game settings, default graphics and how the build starts the game](assets/screenshots/game-settings.png) |
+| Install any version (Changes) | larp's game settings and game start (Graphics) |
+| ![Add a build, On this PC: builds found in a Downloads folder, matched to their projects, one installed already](assets/screenshots/found-on-pc.png) | ![Choose a save: Continue, Start fresh or a previous save, each with its folder, and Import](assets/screenshots/saves.png) |
+| Add a build › *On this PC* | Choose a save, with Import |
 
 The screenshots use example data from the browser mock, not a real PC or account. The GTA VI key art and logo on the banner and the library page belong to Rockstar Games and are shown only to identify the game; see [assets/gta6-src](assets/gta6-src/README.md).
 
