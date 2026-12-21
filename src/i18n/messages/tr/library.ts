@@ -38,7 +38,7 @@ export default {
     version: "Sürüm {version}",
     onPath: "Sürüm {version}, PATH'inizden",
     onPathNoVersion: "Kurulu, PATH'inizden",
-    outdated: "Sürüm {version}. Modlarla oynamak için 0.2.0 veya daha yenisi gerekir.",
+    outdated: "Sürüm {version}. Bazı derlemelerin modları yüklemesi için 0.3.0 veya daha yenisi gerekir.",
     builds: "Derlemeler",
     buildsHint: "Modlar larp'a ve VODKA gibi çatallarına yüklenir. Oyna, modları açık olan bir derleme için onları yükler.",
     noBuilds: "Kurulu larp veya VODKA derlemesi yok.",

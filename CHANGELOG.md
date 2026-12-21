@@ -2,6 +2,15 @@
 
 The release notes for each tag are taken from the section for that version.
 
+## Unreleased
+
+### Changed
+- **Keystone 0.3.0:** the Mods tab offers the update to anyone on an older Keystone. 0.3.0 loads mods on larp and larp-more-better, which 0.2.0 started without any mods and without saying so. VODKA keeps working with 0.2.0.
+- **Play says when a build loads no mods:** the log now shows Keystone's warning that a build can't load mods, and says when a build closed without ever loading Keystone.
+
+### Fixed
+- **"no port set" on the Mods tab:** this Keystone warning is for people who start the game from Keystone. VILauncher gives it the build's folder at each start, so the tab no longer shows it.
+
 ## 2.5.5
 
 Hello, this is v2.5.5, the multiplayer update. The new Multiplayer tab puts GTA VI's community multiplayer projects in one place: a server browser over their public lists, Join with the build you play, hosting your own server, and privacy and streamer mode on by default. VILauncher hosts none of it: every client and server comes from its own team's release. Forks GitHub took down now install from GTA HUB's copy. Also new, from ash-development: playtime history with a chart and a pause while you're away, tracking a game the launcher didn't start (it now offers to), and removing a session from your history.

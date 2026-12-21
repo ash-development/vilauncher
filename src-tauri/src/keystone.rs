@@ -31,8 +31,13 @@ const PROGRAM: &str = "keystone.exe";
 const LOADER: &str = "keystone-loader.dll";
 /// The largest file taken out of the download.
 const FILE_LIMIT: u64 = 64 * 1024 * 1024;
-/// The first version with `prepare` and `settle`, which Play needs.
-const PLAY_VERSION: (u64, u64, u64) = (0, 2, 0);
+/// The first version that loads mods on every larp-family port: 0.2.0 brought `prepare` and
+/// `settle`, 0.3.0 larp and larp-more-better, which ignore `LARP_MODS_DIR`. An older one still
+/// runs; the Mods tab offers the update.
+const PLAY_VERSION: (u64, u64, u64) = (0, 3, 0);
+/// `keystone doctor`'s finding for a missing port of its own. The launcher passes the port's
+/// folder at each start, so it means nothing here.
+const NO_PORT: &str = "no port set";
 
 /// The launcher's own copy of Keystone.
 pub(crate) fn tools_dir() -> PathBuf {
@@ -114,7 +119,7 @@ fn version_key(v: &str) -> Option<(u64, u64, u64)> {
     Some((parts.next()??, parts.next()??, parts.next()??))
 }
 
-/// A version older than the one Play needs (`prepare` and `settle`).
+/// A version older than [`PLAY_VERSION`].
 fn too_old(v: Option<&str>) -> bool {
     v.and_then(version_key).is_some_and(|k| k < PLAY_VERSION)
 }
@@ -170,11 +175,16 @@ struct Prepared {
     skipped: Vec<String>,
     #[serde(default)]
     needs_port_features: Vec<String>,
+    /// For the player, such as a port that cannot load mods (Keystone 0.3.0).
+    #[serde(default)]
+    warnings: Vec<String>,
 }
 
 /// `keystone settle --json` (`play::Outcome`).
 #[derive(Debug, Deserialize)]
 struct Outcome {
+    #[serde(default)]
+    planned: Vec<String>,
     #[serde(default)]
     crashed: bool,
     /// The mod blamed for a crash, and why.
@@ -182,6 +192,9 @@ struct Outcome {
     blamed: Option<(String, String)>,
     #[serde(default)]
     set_aside: Vec<String>,
+    /// Whether the port loaded Keystone at all (Keystone 0.3.0; missing before).
+    #[serde(default)]
+    loader_ran: Option<bool>,
 }
 
 /// A variable `prepare` may hand the game: the port's (`LARP_`) or Keystone's own.
@@ -244,6 +257,9 @@ pub(crate) fn before_play(
             names(&prepared.needs_port_features)
         ));
     }
+    for warning in &prepared.warnings {
+        say(format!("Keystone: {warning}"));
+    }
     true
 }
 
@@ -286,6 +302,9 @@ pub(crate) fn after_play(
 
 fn outcome_lines(o: &Outcome) -> Vec<String> {
     let mut lines = Vec::new();
+    if o.loader_ran == Some(false) && !o.planned.is_empty() {
+        lines.push("Keystone: this build never loaded Keystone, so no mods ran.".into());
+    }
     if let Some((id, why)) = &o.blamed {
         lines.push(format!(
             "Keystone: the crash was caused by the mod {id} ({why}). It is set aside and left out until it is fixed (Mods tab, Fix)."
@@ -461,7 +480,7 @@ pub(crate) struct View {
     /// The launcher's own copy (Install updates it), not one on the PATH.
     pub managed: bool,
     pub version: Option<String>,
-    /// Older than Play needs (`prepare`, Keystone 0.2.0).
+    /// Older than 0.3.0, the first to load mods on every larp-family port.
     pub outdated: bool,
     pub install: Install,
     /// The game folder is set (Settings): the mods live in it.
@@ -555,6 +574,12 @@ fn mods_of(game: &Path, list: Value) -> Result<Vec<ModView>, String> {
         .collect())
 }
 
+/// `keystone doctor`'s findings without the one about a port of its own ([`NO_PORT`]).
+fn findings_here(mut findings: Vec<Finding>) -> Vec<Finding> {
+    findings.retain(|f| f.what != NO_PORT);
+    findings
+}
+
 /// The Mods tab: Keystone, the builds, and the game folder's mods as Keystone sees them.
 pub(crate) fn view(game: &Path, builds: Vec<BuildView>) -> View {
     let found = find();
@@ -570,6 +595,7 @@ pub(crate) fn view(game: &Path, builds: Vec<BuildView>) -> View {
             findings = run(&f.program, game, &["doctor"])
                 .ok()
                 .and_then(|d| serde_json::from_value(d).ok())
+                .map(findings_here)
                 .unwrap_or_default();
         }
     }
@@ -631,7 +657,7 @@ mod tests {
         assert_eq!(parse_version("keystone 0.2.0\n").as_deref(), Some("0.2.0"));
         assert_eq!(parse_version("keystone v0.1.0").as_deref(), Some("0.1.0"));
         assert_eq!(parse_version("keystone"), None);
-        assert!(too_old(Some("0.1.0")) && !too_old(Some("0.2.0")) && !too_old(None));
+        assert!(too_old(Some("0.2.0")) && !too_old(Some("0.3.0")) && !too_old(None));
         assert!(!too_old(Some("1.0.0-beta.1")));
         assert!(is_id("modpapi.scripthook-vi") && is_id("a.b_c"));
         assert!(!is_id("--yes") && !is_id("") && !is_id("a b") && !is_id("..\\x"));
@@ -698,6 +724,36 @@ mod tests {
         .unwrap();
         assert_eq!(p.planned, ["a.lib"]);
         assert_eq!(p.env.len(), 1);
+        assert!(p.warnings.is_empty());
+    }
+
+    #[test]
+    fn keystone_0_3_says_when_a_port_loads_no_mods() {
+        let outcome = |text: &str| outcome_lines(&serde_json::from_str::<Outcome>(text).unwrap());
+        let lines = outcome(r#"{"planned":["a.lib"],"crashed":false,"loader_ran":false}"#);
+        assert_eq!(lines.len(), 1);
+        assert!(lines[0].contains("no mods ran"));
+        let recorded = ["Keystone: recorded the mods' results."];
+        assert_eq!(
+            outcome(r#"{"planned":["a.lib"],"loader_ran":true}"#),
+            recorded
+        );
+        assert_eq!(outcome(r#"{"planned":[],"loader_ran":false}"#), recorded);
+        let p: Prepared =
+            serde_json::from_str(r#"{"env":{},"warnings":["x.exe has no mods loading"]}"#).unwrap();
+        assert_eq!(p.warnings, ["x.exe has no mods loading"]);
+    }
+
+    #[test]
+    fn keystone_doctor_does_not_ask_for_a_port_of_its_own() {
+        let findings: Vec<Finding> = serde_json::from_str(
+            r#"[{"level":"error","what":"no port set","fix":"run `keystone setup`"},
+            {"level":"warn","what":"a.bad is set aside: x","fix":"keystone log <id>"}]"#,
+        )
+        .unwrap();
+        let left = findings_here(findings);
+        assert_eq!(left.len(), 1);
+        assert_eq!(left[0].level, "warn");
     }
 
     #[test]

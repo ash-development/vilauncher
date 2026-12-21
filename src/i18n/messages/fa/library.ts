@@ -42,7 +42,7 @@ export default {
     version: "نسخهٔ {version}",
     onPath: "نسخهٔ {version}، از PATH شما",
     onPathNoVersion: "نصب شده، از PATH شما",
-    outdated: "نسخهٔ {version}. بازی با مود به نسخهٔ 0.2.0 یا جدیدتر نیاز دارد.",
+    outdated: "نسخهٔ {version}. بعضی بیلدها برای بارگذاری مودها به نسخهٔ 0.3.0 یا جدیدتر نیاز دارند.",
     builds: "بیلدها",
     buildsHint: "مودها در larp و فورک‌های آن مانند VODKA بارگذاری می‌شوند. «بازی» آن‌ها را برای بیلدی که مودهایش روشن است بارگذاری می‌کند.",
     noBuilds: "هیچ بیلد larp یا VODKA نصب نشده است.",
