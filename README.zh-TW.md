@@ -16,11 +16,42 @@
 
 > 這是英文版 [README.md](README.md) 的翻譯。若內容有出入或尚未更新，以英文版為準。標示（英文）的連結只有英文版。
 
-一款社群遊戲專案的啟動器，支援 Windows、macOS 和 Linux。它會列出 [actiVIty](https://activity.wtf) 上的專案，用 Git 和 Cargo 下載並建置，再以**你自己的遊戲檔案**啟動。
+**VILauncher 是免費、開源的 GTA VI（GTA 6）多人連線、模組與社群建置版本啟動器**，支援 Windows、macOS 和 Linux。在一份清單裡找到各個多人連線專案的伺服器，選擇你遊玩的建置版本，按下**加入**：VILauncher 會從該專案團隊的發行版取得正確的用戶端，並直接把遊戲開到伺服器上。透過 Keystone 模組載入器為每個建置版本開啟模組，並逐一開關每個模組。它也會列出 [actiVIty](https://activity.wtf) 上的社群建置版本，用 Git 和 Cargo 下載並建置，再以**你自己的遊戲檔案**啟動。
 
 ![VILauncher 專案庫：專案清單，以及顯示在 GTA VI 美術圖上的所選建置版本和它的「開始遊戲」按鈕](assets/screenshots/library.png)
 
 > **不含任何遊戲**。VILauncher 不附帶也不下載任何遊戲檔案，且與 Rockstar Games、Take-Two Interactive 或任何其他發行商無關。請參閱 [LEGAL.md](LEGAL.md)（英文）。
+
+## GTA VI 多人連線
+
+**多人遊戲**分頁把社群的 GTA VI 多人連線與合作專案集中在一處，不必為每個專案各裝一個啟動器、各看一份 Discord 教學、各管一個模組資料夾。
+
+![多人遊戲分頁：FasterMP、VI-MP、AmericasM 等專案的伺服器在同一份清單，附玩家人數與「加入」按鈕](assets/screenshots/multiplayer-servers.png)
+
+- **一個伺服器瀏覽器。** 即時讀取 VI-MP、FasterMP、AmericasM、GotTwoApples 和 LeonidaMP 的公開伺服器清單，合併成一份：可搜尋，顯示玩家人數、官方與上鎖的伺服器；你的建置版本無法加入的伺服器會收合起來。
+- **用你遊玩的建置版本加入。** 選擇建置版本後按「加入」。VILauncher 會檢查網路連線、建置版本、用戶端與其版本，以及建置版本模組資料夾裡的衝突，補裝缺少的部分，然後把遊戲直接開到伺服器上（VI-MP、AmericasM）、開好遊戲等你加入（FasterMP），或開啟該專案自己的啟動器（其他專案）。
+- **出問題時會說明原因。** 遊戲關閉後，啟動器會讀取用戶端的記錄，告訴你為什麼沒進去（版本不符、伺服器已滿、被封鎖、密碼、帳號、逾時、當機）以及該怎麼做。
+- **架設你自己的伺服器。** VI-MP、FasterMP 和 AmericasM 的伺服器，附連接埠、防火牆檢查與伺服器記錄。預設為私人：不列在公開清單上，也不會開啟路由器連接埠。
+- **預設保護隱私。** 你可以自選加入時的名稱，或每次使用新的隨機名稱；絕不使用你的電腦名稱或 Windows 使用者名稱。在各用戶端允許的範圍內，透過它自己的設定關閉 Discord 與 Steam 狀態、記錄上傳和當機回報，無法關閉的項目會列出來。「實況主模式」會隱藏伺服器位址、你的網路位址和你的資料夾。
+- **專案：** 可安裝並加入 VI-MP、FasterMP、AmericasM、GotTwoApples、ReVIved-MP、Sawgrass、Menyoo DX12 Online 和 4PlayersCoop；LeonidaMP、Kerosene multiplayer 和 altify-mp 則列出並連到它們自己的頁面。
+
+VILauncher 不託管任何內容。每個用戶端和伺服器都在你按下按鈕時，從該團隊自己的 GitHub 發行版下載，並以他們公布的校驗碼核對；每台伺服器都由各自的團隊營運。線上遊玩會讓伺服器看到你的網路位址；是否線上遊玩由你決定。運作方式：[docs/MULTIPLAYER.md](docs/MULTIPLAYER.md)（英文）。
+
+![多人遊戲分頁的「專案」：你架設的伺服器，以及可搭配你的建置版本使用的多人連線與合作專案](assets/screenshots/multiplayer-projects.png)
+
+## GTA VI 模組
+
+**模組**分頁透過 GTA VI 的開源模組載入器 [Keystone](https://github.com/dazacode/keystone)（MIT 或 Apache-2.0）載入模組。每個模組都是遊戲資料夾 `mods` 裡的一個資料夾，內含 `mod.json`，製作或分享模組都不需要安裝程式。
+
+![模組分頁：已安裝的 Keystone、每個建置版本的模組開關，以及遊戲資料夾裡每個模組的版本、狀態和記錄](assets/screenshots/mods.png)
+
+- **一鍵安裝 Keystone。** VILauncher 從 Keystone 的 GitHub 發行版下載，並核對 SHA-256 校驗碼。若 PATH 裡已經有 `keystone.exe`，就直接使用。
+- **每個建置版本一個開關。** 模組載入 larp 及其分支，例如 VODKA。你為哪個建置版本開啟模組，「開始遊戲」就為它載入；其他版本照常不帶模組執行。
+- **所有模組一目了然。** 名稱、版本和狀態（開啟、關閉、因當機被擱置、無法載入），附開關、為被擱置的模組提供「修復」、各自的記錄，以及 Keystone 自己的檢查。「開啟模組資料夾」直接帶你到資料夾。
+- **告訴你是哪個模組當機。** 遊戲關閉時，記錄會列出 Keystone 因當機擱置的模組，以及被略過的模組和原因。
+- **ReShade（選用）。** 適用於 larp 建置版本：從 reshade.me 取得 ReShade、從作者的儲存庫取得效果套件，以及預設集，全都只在你要求時才下載。
+
+模組由各自的作者製作與維護；VILauncher 不託管任何模組。Keystone 只支援 Windows。如何撰寫模組：[Keystone 的 README](https://github.com/dazacode/keystone)（英文）。
 
 ## 由來
 
@@ -90,6 +121,8 @@ chmod +x VILauncher_*_amd64.AppImage
 
 ## 功能
 
+- **多人連線。** 一個涵蓋各 GTA VI 多人連線專案的伺服器瀏覽器、用你遊玩的建置版本「加入」、架設自己的伺服器，並預設保護隱私。請參閱 [GTA VI 多人連線](#gta-vi-多人連線)。
+- **模組。** 透過 Keystone 模組載入器載入模組，可依建置版本和逐一模組開關，附當機偵測、記錄和選用的 ReShade。請參閱 [GTA VI 模組](#gta-vi-模組)。
 - **專案庫**：來自 actiVIty 的專案、你自己的 Git 儲存庫，以及預先建置的 ZIP。每個專案都會顯示回報的影格率、製作時針對的顯示卡，以及是否已驗證。VIPortLive 已下架的專案預設會隱藏；你可以選擇顯示，此時它會開啟 VIPortLive 上的頁面。
 - **相容性警告**：啟動器會讀取你的顯示卡、記憶體和處理器，並和每個建置版本作者回報的數據比較。不相配的建置版本會顯示警告；這是作者實際觀察到的用量，不是最低需求。你可以在「進階：依電腦規格」中自行設定記憶體和顯示記憶體。沒有「推薦」清單：這些專案還太新，無法依回報排名。
 - **篩選與排序**：依名稱、影格率、星數或最近的提交排序；依等級和顯示卡篩選。
@@ -108,12 +141,18 @@ chmod +x VILauncher_*_amd64.AppImage
 
 ## 截圖
 
+多人遊戲和模組分頁的截圖在[上方](#gta-vi-多人連線)。
+
 | | |
 | --- | --- |
-| ![概覽分頁：你的電腦，以及社群效能資料「Players with a card like yours」](assets/screenshots/community.png) | ![活動分頁：最近的遊戲階段和一份階段報告](assets/screenshots/session-report.png) |
-| 社群效能資料（概覽） | 遊戲階段報告（活動） |
-| ![「Share this session」對話框：公開的 GitHub issue、內容說明和完整文字](assets/screenshots/share-session.png) | ![設定 → 外觀：深色和淺色外觀、匯入外觀、語言和專案庫背景](assets/screenshots/settings-appearance.png) |
-| 分享這個階段 | 設定 → 外觀 |
+| ![多人遊戲的檢查：網路、GitHub 下載、伺服器清單、建置版本可執行的用戶端，以及架設伺服器的網路檢查](assets/screenshots/multiplayer-checks.png) | ![追蹤執行中的程式：執行中的程式清單，已選好看起來像這個專案的程式](assets/screenshots/track.png) |
+| 加入前的「檢查」（多人遊戲） | 追蹤執行中的程式 |
+| ![總覽分頁：每日遊玩時間圖表，以及你的電腦和同級顯示卡玩家的成績](assets/screenshots/community.png) | ![活動分頁：這個版本與上一個版本的比較、一份階段報告，以及「移除」](assets/screenshots/session-report.png) |
+| 遊玩時間記錄與同級顯示卡玩家的成績（總覽） | 遊戲階段報告與「移除」（活動） |
+| ![變更分頁：已安裝的提交、可用更新、上一個版本，以及可安裝的版本清單](assets/screenshots/changes.png) | ![larp 建置版本的圖形分頁：遊戲設定、預設圖形和啟動方式](assets/screenshots/game-settings.png) |
+| 安裝任意版本（變更） | larp 的遊戲設定與啟動方式（圖形） |
+| ![新增建置版本 › 此電腦上：在下載資料夾找到的建置版本，已對應到各自的專案](assets/screenshots/found-on-pc.png) | ![選擇存檔：繼續、重新開始或之前的存檔，各自附資料夾位置，以及匯入](assets/screenshots/saves.png) |
+| 新增建置版本 › 此電腦上 | 選擇存檔與匯入 |
 
 截圖中的介面是英文，使用瀏覽器模擬後端的範例資料，不是真實的電腦或帳號。專案庫頁面上的 GTA VI 主視覺和標誌屬於 Rockstar Games，僅用於識別遊戲；請參閱 [assets/gta6-src](assets/gta6-src/README.md)（英文）。
 
