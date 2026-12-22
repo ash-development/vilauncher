@@ -5,6 +5,7 @@ The release notes for each tag are taken from the section for that version.
 ## Unreleased
 
 ### Changed
+- **"Share this session?" can be dismissed:** the notification now shows a small X on hover, so it can be closed without choosing Share or Never ask.
 - **A project whose launcher comes only in its release installs from it:** when a project's source has a launcher app of its own (a `launcher` folder with a Tauri app) that a build from source never makes, and its release ships the launcher only inside the portable Windows ZIP (VODKA, Absinth), Install now uses that ZIP, so Play starts the project's launcher. If the release has no download for this PC, the build goes on as before. Projects whose release has a launcher file of its own (Vesper) are unchanged. The ZIP is also offered as the project's own launcher in its menu, and is unpacked into the project's own folder.
 - **Keystone 0.3.0:** the Mods tab offers the update to anyone on an older Keystone. 0.3.0 loads mods on larp and larp-more-better, which 0.2.0 started without any mods and without saying so. VODKA keeps working with 0.2.0.
 - **Play says when a build loads no mods:** the log now shows Keystone's warning that a build can't load mods, and says when a build closed without ever loading Keystone.
