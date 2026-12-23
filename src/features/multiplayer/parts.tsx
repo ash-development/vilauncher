@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Users } from "lucide-react"
-import { avatarUrl } from "@/components/art/project-avatar"
+import { avatarBase, avatarUrl } from "@/lib/avatar"
 import { formatList, intlLocale, t as translate, type useT } from "@/i18n"
 import { act } from "@/lib/api"
 import type { MpProject, MpView } from "@/lib/types"
@@ -86,15 +86,16 @@ export function statusLine(t: T, v: MpView, p: MpProject): { text: string; bad?:
   return { text: `${kind} · ${detail}` }
 }
 
-/** The team's GitHub picture, or a quiet icon for a project on its own site. */
+/** The team's picture (GitHub, Gitea or Forgejo), or a quiet icon for a project with none. */
 export function MpAvatar({ project: p, size = 32, className }: { project: MpProject; size?: number; className?: string }) {
   const [failed, setFailed] = useState(false)
   const style = { width: size, height: size, borderRadius: size * 0.24 }
-  const owner = p.repo?.split("/")[0]
-  if (owner && !failed)
+  const repo = p.repo ?? ""
+  const base = avatarBase({ repo, owner: repo && !repo.includes("://") ? repo.split("/")[0] : null })
+  if (base && !failed)
     return (
       <img
-        src={avatarUrl(owner, size * 3)}
+        src={avatarUrl(base, size * 3)}
         alt=""
         style={style}
         draggable={false}

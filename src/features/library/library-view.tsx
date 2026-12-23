@@ -285,7 +285,7 @@ function Identity({ project: p }: { project: Project }) {
   return (
     <div className="mt-[24px]">
       <div className="flex items-center gap-[14px]">
-        <ProjectAvatar project={p} owner={alias.owner} size={48} className="shadow-[0_8px_20px_rgb(0_0_0/0.45)]" />
+        <ProjectAvatar project={p} avatar={alias.avatar} size={48} className="shadow-[0_8px_20px_rgb(0_0_0/0.45)]" />
         <h1 className="min-w-0 truncate font-display text-[40px] leading-[46px] font-bold tracking-[-0.03em] text-white [text-shadow:0_2px_20px_rgb(20_10_35/0.55)]">{alias.name}</h1>
         {p.verified && (
           <Tooltip label={t("library.hero.verifiedBy")}>

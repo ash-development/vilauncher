@@ -1,26 +1,22 @@
 import { FolderGit2, HardDrive, Package } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
+import { avatarUrl } from "@/lib/avatar"
 import type { Project } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
-/** The GitHub account picture at `px` pixels. Big uses share one size, so the hero's cover and its wash load one file. */
-export function avatarUrl(owner: string, px: number) {
-  return `https://github.com/${owner}.png?size=${px}`
-}
-
-/** The project's face: its GitHub account's picture, or an icon for links and imports. */
-export function ProjectAvatar({ project, owner, size = 28, className }: { project: Project; owner: string | null; size?: number; className?: string }) {
+/** The project's face: its account's picture (GitHub, or Gitea/Forgejo hosts: src/lib/avatar.ts), or an icon for imports. `avatar` is `useAlias`'s, null in Screenshot mode. */
+export function ProjectAvatar({ project, avatar, size = 28, className }: { project: Project; avatar: string | null; size?: number; className?: string }) {
   // A picture that fails (GitHub can refuse a burst of requests) gets one more try before the icon.
   const [tries, setTries] = useState(0)
   const failed = tries > 1
   const retry = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   useEffect(() => () => clearTimeout(retry.current), [])
   const style = { width: size, height: size, borderRadius: size * 0.24 }
-  if (owner && !failed) {
+  if (avatar && !failed) {
     return (
       <img
         key={tries}
-        src={avatarUrl(owner, size > 48 ? 256 : size * 3)}
+        src={avatarUrl(avatar, size > 48 ? 256 : size * 3)}
         alt=""
         style={style}
         draggable={false}

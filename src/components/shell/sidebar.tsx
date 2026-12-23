@@ -438,7 +438,7 @@ const Row = memo(function Row({ project: p, selected, job, system, site, collaps
         )}
       />
       <span className="relative flex">
-        <ProjectAvatar project={p} owner={alias.owner} size={32} />
+        <ProjectAvatar project={p} avatar={alias.avatar} size={32} />
         {collapsed && working && <span className="absolute -top-[3px] -right-[3px] size-2.5 rounded-full bg-accent ring-2 ring-sidebar" />}
         {picked && <CheckCircle2 aria-hidden className="absolute -right-1 -bottom-1 size-4 rounded-full bg-accent text-white" />}
       </span>
