@@ -12235,13 +12235,51 @@ fn run_with_output(
     let (out, err) = (child.stdout.take(), child.stderr.take());
     let filter = Arc::new(filter);
     let live = job.lock().unwrap().dev_live.clone();
+    // Cargo prints nothing while its last crate compiles (several minutes the first time):
+    // every 60 s of silence in the Compiling phase the log says it is still working.
+    let quiet_since = Arc::new(Mutex::new(std::time::Instant::now()));
+    let beat_done = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let beat = {
+        let (job, ctx) = (job.clone(), ctx.clone());
+        let (quiet_since, done) = (quiet_since.clone(), beat_done.clone());
+        std::thread::spawn(move || {
+            let mut last_beat = std::time::Instant::now();
+            while !done.load(std::sync::atomic::Ordering::Relaxed) {
+                std::thread::sleep(std::time::Duration::from_millis(500));
+                let quiet = quiet_since.lock().unwrap().elapsed();
+                if quiet < std::time::Duration::from_secs(60)
+                    || last_beat.elapsed() < std::time::Duration::from_secs(60)
+                {
+                    continue;
+                }
+                let mut guard = job.lock().unwrap();
+                let compiling = guard
+                    .progress
+                    .view()
+                    .is_some_and(|p| p.phase == crate::progress::Phase::Compiling);
+                if compiling {
+                    let secs = quiet.as_secs();
+                    guard.log.push(format!(
+                        "   ... still compiling, {}:{:02} since Cargo last printed anything (the last crate is the slowest; this is normal)",
+                        secs / 60,
+                        secs % 60
+                    ));
+                    last_beat = std::time::Instant::now();
+                    drop(guard);
+                    ctx.request_repaint();
+                }
+            }
+        })
+    };
     let pipe = |r: Box<dyn std::io::Read + Send>, filter_stdout: bool| {
         let (job, ctx) = (job.clone(), ctx.clone());
         let filter = filter.clone();
         let live = live.clone();
         let harness = harness.clone();
+        let quiet_since = quiet_since.clone();
         std::thread::spawn(move || {
             for segment in crate::progress::Segments::new(r) {
+                *quiet_since.lock().unwrap() = std::time::Instant::now();
                 // A line the program redraws in place (git's and Cargo's progress): its count only.
                 if segment.redraw {
                     if job.lock().unwrap().progress.observe(&segment.text) {
@@ -12340,6 +12378,8 @@ fn run_with_output(
     for t in [a, b].into_iter().flatten() {
         let _ = t.join();
     }
+    beat_done.store(true, std::sync::atomic::Ordering::Relaxed);
+    let _ = beat.join();
     // The session stays with the job until the Play ends (a restart adds to it): see finish_session.
     let mut j = job.lock().unwrap();
     if let Some(session) = &j.session {
