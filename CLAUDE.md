@@ -12,6 +12,10 @@ The tree must build and test on Windows, macOS and Linux; CI runs all three. Wha
 
 On a failure, each failing step prints its last 40 lines with colour codes removed. Read that output first; `.ci/last-run.json` has the same lines for the failing step. Fix the first error, then rerun only the failing step with `--only`.
 
+## Pull requests
+
+When asked to open a PR, open it on the upstream (`dazacode/vilauncher`, remote `upstream`), not on the fork (`ash-development/vilauncher`, remote `origin`), unless the user says otherwise. Push the branch to `origin` and open the PR with `gh pr create --repo dazacode/vilauncher --head ash-development:<branch>`. Never default to the fork.
+
 ## Working tree
 
 The tree often has other people's uncommitted edits. Do not revert or reformat files you did not change in this task, and do not commit unless asked.
