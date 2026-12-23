@@ -158,7 +158,7 @@ function BuildRow({ build: b, ask }: { build: KeystoneBuild; ask(): void }) {
   const name = project ? alias(project).name : b.name
   return (
     <div className="flex min-h-16 items-center gap-4 py-3">
-      {project ? <ProjectAvatar project={project} owner={alias(project).owner} size={32} /> : <span className="size-8 shrink-0 rounded-lg bg-fill-2" aria-hidden />}
+      {project ? <ProjectAvatar project={project} avatar={alias(project).avatar} size={32} /> : <span className="size-8 shrink-0 rounded-lg bg-fill-2" aria-hidden />}
       <div className="min-w-0 flex-1">
         <div className="truncate text-lead text-fg">{name}</div>
         <div className="mt-0.5 text-secondary text-fg-3">{t(b.on ? "library.mods.buildOn" : "library.mods.buildOff")}</div>

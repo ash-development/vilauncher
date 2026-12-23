@@ -1,11 +1,12 @@
 import { BadgeCheck, ExternalLink, MoreHorizontal } from "lucide-react"
 import { Aurora } from "@/components/art/aurora"
-import { avatarUrl, ProjectAvatar } from "@/components/art/project-avatar"
+import { ProjectAvatar } from "@/components/art/project-avatar"
 import { Button } from "@/components/ui/button"
 import { Menu, MenuContent, MenuTrigger } from "@/components/ui/menu"
 import { Tooltip } from "@/components/ui/tooltip"
 import { useT } from "@/i18n"
 import { openLink } from "@/lib/api"
+import { avatarUrl } from "@/lib/avatar"
 import { fps, gpuText } from "@/lib/format"
 import { useAlias, useStore } from "@/lib/store"
 import type { Project } from "@/lib/types"
@@ -36,10 +37,10 @@ export function Hero({ project: p }: { project: Project }) {
   const lead = screenshot ? null : leadSentence(p.summary)
   return (
     <section className="relative isolate shrink-0" style={{ minHeight: "clamp(360px, 50vh, 520px)" }}>
-      <Aurora seed={p.repo} still={playing} pictures={screenshot ? NO_PICTURES : backgrounds} art={alias.owner ? avatarUrl(alias.owner, 256) : null} />
+      <Aurora seed={p.repo} still={playing} pictures={screenshot ? NO_PICTURES : backgrounds} art={alias.avatar ? avatarUrl(alias.avatar, 256) : null} />
       <div className="relative z-10 flex h-full min-h-[inherit] max-w-[1280px] flex-col justify-end px-10 pt-16 pb-8">
         <div className="flex items-end gap-6">
-          <ProjectAvatar project={p} owner={alias.owner} size={88} className="shadow-[0_12px_32px_-8px_rgb(0_0_0/0.6)]" />
+          <ProjectAvatar project={p} avatar={alias.avatar} size={88} className="shadow-[0_12px_32px_-8px_rgb(0_0_0/0.6)]" />
           <div className="min-w-0 flex-1">
             <p className="flex items-center gap-2 text-body text-fg-2">
               <span>{source}</span>
