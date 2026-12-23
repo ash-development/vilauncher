@@ -12,8 +12,8 @@ pub const SITE_LABEL: &str = "viportlive.com";
 pub const SUPPORT: &str = "https://buymeacoffee.com/vie4ever203";
 pub const SUPPORT_LABEL: &str = "buymeacoffee.com";
 /// The launcher's own code and releases on GitHub (`owner/name`).
-pub const REPOSITORY: &str = "dazacode/vilauncher";
-pub const SOURCE_URL: &str = "https://github.com/dazacode/vilauncher";
+pub const REPOSITORY: &str = "ash-development/vilauncher";
+pub const SOURCE_URL: &str = "https://github.com/ash-development/vilauncher";
 /// The release download the updater looks for, for this system. The macOS
 /// bundle is a `.app.tar.gz` of a universal binary; Windows ships a portable exe.
 #[cfg(windows)]

@@ -9,7 +9,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-const REPO = 'dazacode/vilauncher';
+const REPO = 'ash-development/vilauncher';
 const HOME = `https://github.com/${REPO}`;
 const DESC = 'A community launcher for VIctory-based projects';
 const LICENSE = 'GPL-3.0-or-later';

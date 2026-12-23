@@ -2,9 +2,10 @@
 
 The release notes for each tag are taken from the section for that version.
 
-## Unreleased
+## 2.6.0
 
 ### Added
+- **Updates come from this fork:** this build checks ash-development/vilauncher for new versions, not dazacode/vilauncher.
 - **Play can start a project's own launcher:** for a project that ships one (Vesper's VesperLauncher, XSEmu's), a switch on the game's Launch tab makes Play open that launcher instead of starting the game directly. It is saved per project and off by default. If the launcher is not on the PC yet, Play asks before downloading it.
 
 ### Changed
