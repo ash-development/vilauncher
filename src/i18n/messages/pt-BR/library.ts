@@ -404,6 +404,12 @@ export default {
     usingDefaultSwitches: "Usando suas chaves padrão",
     projectSwitches: "Chaves deste projeto",
     switchesLabel: "Chaves de inicialização",
+
+    playOpensOwnLauncher: "Jogar abre {name}",
+
+    playOpensOwnLauncherHint: "Jogar abre {name} em vez de iniciar o jogo diretamente.",
+
+    playOpensOwnLauncherDownloadHint: "Jogar baixa e abre {name} em vez de iniciar o jogo diretamente. Pergunta antes de baixar.",
   },
   /** The build's own list of launch switches (switch-guide.tsx). */
   switchGuide: {

@@ -405,7 +405,13 @@ export default {
     "hooks": "Hooks",
     "usingDefaultSwitches": "Deine Standard-Umgebungsvariablen werden verwendet",
     "projectSwitches": "Umgebungsvariablen dieses Projekts",
-    "switchesLabel": "Umgebungsvariablen beim Start"
+    "switchesLabel": "Umgebungsvariablen beim Start",
+
+    "playOpensOwnLauncher": "Spielen startet {name}",
+
+    "playOpensOwnLauncherHint": "Spielen öffnet {name}, statt das Spiel direkt zu starten.",
+
+    "playOpensOwnLauncherDownloadHint": "Spielen lädt {name} herunter und öffnet es, statt das Spiel direkt zu starten. Vor dem Herunterladen wird nachgefragt.",
   },
   "switchGuide": {
     "unknown": "Nicht in der Liste dieses Builds.",

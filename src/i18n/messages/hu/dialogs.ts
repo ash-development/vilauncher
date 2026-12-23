@@ -196,4 +196,10 @@ export default {
     },
     accept: "Megbízom a projekt szerzőjében, és le akarom fordítani és futtatni a kódját.",
   },
+  downloadLauncher: {
+    title: "Letöltöd a(z) {name} indítót?",
+    description: "A projekt saját indítója még nincs ezen a számítógépen.",
+    body: "A(z) {name} letöltődik a projekt legújabb kiadásából és megnyílik. A játék a VILauncher helyett a(z) {name} indítón keresztül fog elindulni.",
+    confirm: "Letöltés és megnyitás",
+  },
 } satisfies Translation<typeof en>

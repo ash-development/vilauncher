@@ -410,6 +410,12 @@ export default {
     usingDefaultSwitches: "Используются параметры по умолчанию",
     projectSwitches: "Параметры этого проекта",
     switchesLabel: "Параметры запуска",
+
+    playOpensOwnLauncher: "«Играть» запускает {name}",
+
+    playOpensOwnLauncherHint: "Кнопка «Играть» открывает {name} вместо прямого запуска игры.",
+
+    playOpensOwnLauncherDownloadHint: "Кнопка «Играть» скачивает и открывает {name} вместо прямого запуска игры. Спрашивает перед скачиванием.",
   },
   /** The build's own list of launch switches (switch-guide.tsx). */
   switchGuide: {

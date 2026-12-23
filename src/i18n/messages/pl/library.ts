@@ -410,6 +410,12 @@ export default {
     usingDefaultSwitches: "Używane są twoje domyślne przełączniki",
     projectSwitches: "Przełączniki tego projektu",
     switchesLabel: "Przełączniki uruchamiania",
+
+    playOpensOwnLauncher: "Graj uruchamia {name}",
+
+    playOpensOwnLauncherHint: "Przycisk Graj otwiera {name} zamiast uruchamiać grę bezpośrednio.",
+
+    playOpensOwnLauncherDownloadHint: "Przycisk Graj pobiera i otwiera {name} zamiast uruchamiać grę bezpośrednio. Pyta przed pobraniem.",
   },
   /** The build's own list of launch switches (switch-guide.tsx). */
   switchGuide: {

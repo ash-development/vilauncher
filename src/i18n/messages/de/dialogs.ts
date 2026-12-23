@@ -195,5 +195,11 @@ export default {
       "unsure": "Wenn du unsicher bist, lies den Code oder warte vor der Installation auf Erfahrungsberichte anderer."
     },
     "accept": "Ich vertraue dem Autor dieses Projekts und möchte seinen Code kompilieren und ausführen."
-  }
+  },
+  "downloadLauncher": {
+    "title": "{name} herunterladen?",
+    "description": "Der Launcher dieses Projekts ist noch nicht auf diesem PC.",
+    "body": "{name} wird aus der neuesten Veröffentlichung dieses Projekts heruntergeladen und geöffnet. Dein Spiel startet über {name} statt direkt aus VILauncher.",
+    "confirm": "Herunterladen und öffnen",
+  },
 } satisfies Translation<typeof en>

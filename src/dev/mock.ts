@@ -135,6 +135,7 @@ const state = {
   graphics,
   overrides: new Map<string, Graphics>(),
   keepGame: new Set<string>(),
+  playOpensOwnLauncher: new Set<string>(),
   // ReShade per larp build (reshade.rs): ?reshade=1 starts with it installed.
   reshade: new Map<string, { on: boolean; look: ReshadeLook; packages: string[] }>(
     params.get("reshade") && SAMPLE[1] ? [[SAMPLE[1].repo, { on: true, look: "sharp", packages: ["Standard effects", "SweetFX by CeeJay.dk"] }]] : [],
@@ -346,6 +347,7 @@ function project(s: (typeof SAMPLE)[number], index: number): Project {
       graphics: state.overrides.get(s.repo) ?? state.graphics,
       graphics_override: state.overrides.has(s.repo),
       keep_game_settings: state.keepGame.has(s.repo),
+      play_opens_own_launcher: state.playOpensOwnLauncher.has(s.repo),
       notes: state.notes.get(s.repo) ?? "",
     },
     sessions: installed ? mockSessions(index, platform).filter((x) => !state.deletedSessions.has(x.at)) : [],
@@ -815,8 +817,13 @@ async function act(a: Action): Promise<unknown> {
       if (a.on) state.watched.add(a.repo)
       else state.watched.delete(a.repo)
       break
-    case "play":
+    case "play": {
+      const sampleIndex = SAMPLE.findIndex((s) => s.repo === a.repo)
+      if (sampleIndex === 0 && state.playOpensOwnLauncher.has(a.repo)) {
+        return { next: "download_launcher", name: "VesperLauncher" }
+      }
       return { next: "saves" }
+    }
     case "running_programs":
       return {
         programs: [
@@ -934,6 +941,10 @@ async function act(a: Action): Promise<unknown> {
     case "set_project_keep_game_settings":
       if (a.value) state.keepGame.add(a.repo)
       else state.keepGame.delete(a.repo)
+      break
+    case "set_project_play_opens_own_launcher":
+      if (a.value) state.playOpensOwnLauncher.add(a.repo)
+      else state.playOpensOwnLauncher.delete(a.repo)
       break
     case "larp_settings":
       return larpSettingsView(a.repo)

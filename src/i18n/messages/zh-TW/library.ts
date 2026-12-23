@@ -403,6 +403,12 @@ export default {
     usingDefaultSwitches: "使用你的預設開關",
     projectSwitches: "這個專案的開關",
     switchesLabel: "啟動開關",
+
+    playOpensOwnLauncher: "「開始遊玩」啟動 {name}",
+
+    playOpensOwnLauncherHint: "「開始遊玩」會開啟 {name}，而不是直接啟動遊戲。",
+
+    playOpensOwnLauncherDownloadHint: "「開始遊玩」會下載並開啟 {name}，而不是直接啟動遊戲。下載前會先詢問。",
   },
   /** The build's own list of launch switches (switch-guide.tsx). */
   switchGuide: {

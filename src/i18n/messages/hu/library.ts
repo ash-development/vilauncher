@@ -404,6 +404,12 @@ export default {
     usingDefaultSwitches: "Saját alapértelmezett kapcsolók használata",
     projectSwitches: "A projekt kapcsolói",
     switchesLabel: "Indítási kapcsolók",
+
+    playOpensOwnLauncher: "A Játék a(z) {name} indítót nyitja meg",
+
+    playOpensOwnLauncherHint: "A Játék a játék közvetlen indítása helyett a(z) {name} indítót nyitja meg.",
+
+    playOpensOwnLauncherDownloadHint: "A Játék a játék közvetlen indítása helyett letölti és megnyitja a(z) {name} indítót. Letöltés előtt rákérdez.",
   },
   /** The build's own list of launch switches (switch-guide.tsx). */
   switchGuide: {

@@ -195,5 +195,11 @@ export default {
       "unsure": "Emin değilsen kodu oku veya yüklemeden önce başkalarının bildirmesini bekle."
     },
     "accept": "Bu projenin yazarına güveniyorum ve kodunu derleyip çalıştırmak istiyorum."
-  }
+  },
+  "downloadLauncher": {
+    "title": "{name} indirilsin mi?",
+    "description": "Bu projenin başlatıcısı henüz bilgisayarınızda değil.",
+    "body": "{name} bu projenin en son sürümünden indirilip açılacak. Oyununuz doğrudan VILauncher yerine {name} üzerinden başlatılacak.",
+    "confirm": "İndir ve aç",
+  },
 } satisfies Translation<typeof en>
