@@ -5473,6 +5473,11 @@ fn build_failure_hint(log: &[String]) -> Option<&'static str> {
     if shader_source_refused(log) {
         return Some(msg_str!("The project's own shader code (its .hlsl files) did not compile. The shader compiler on this PC (dxc, from the Windows SDK) refused it: this is a problem in the project's code, which the launcher cannot change. Tell the project's makers, and press Update once they have fixed it."));
     }
+    // The project's C code uses MSVC's structured exception handling (`__try`), which MinGW
+    // (the Linux cross-build) cannot compile (#578). Before the dxc hint: a dxc would not help.
+    if mingw_seh_unsupported(log) {
+        return Some(msg_str!("This project's C code uses Microsoft's own error handling (__try), which the MinGW compiler the launcher uses on Linux cannot build, so it cannot be built on this PC. Installing dxc would not change that. Use a release made for this PC, or install it on a Windows PC."));
+    }
     // The project's build compiles its shaders with dxc, and this PC has none (#422: larp on
     // Linux, where no Windows SDK brings it).
     if shader_compiler_missing(log) {
@@ -5592,6 +5597,14 @@ fn a_missing_c_standard_header_is_found() {
 fn shader_compiler_missing(log: &[String]) -> bool {
     log.iter()
         .any(|line| line.contains("did not start") && line.contains("name the compiler in DXC"))
+}
+
+/// Whether a MinGW gcc stopped at MSVC's `__try` / `__except` (#578: larp-gpu's guard.c).
+fn mingw_seh_unsupported(log: &[String]) -> bool {
+    log.iter().any(|line| {
+        (line.contains("'__try' undeclared") || line.contains("'__except' undeclared"))
+            && line.contains("error")
+    })
 }
 
 fn project_code_broken(log: &[String]) -> bool {
@@ -6064,6 +6077,9 @@ fn build_failures_with_a_known_cause_are_explained() {
     // #422: larp's build script found no dxc (Linux); not the project's code.
     let no_dxc = lines("error: failed to run custom build command for `larp v0.1.0 (/ws/repos/larpcity_larp/apps/larp)`\n  thread 'main' (89128) panicked at apps/larp/build.rs:155:5:\n  replacement shaders:\n  dxc (dxc) did not start: No such file or directory (os error 2); name the compiler in DXC");
     assert!(build_failure_hint(&no_dxc).unwrap().contains("(dxc)"));
+    // #578: MinGW cannot compile MSVC's __try; reported ahead of the missing dxc.
+    let seh = lines("  cargo:warning=d3d12ma/guard.c:28:5: error: '__try' undeclared (first use in this function)\n  dxc (dxc) did not start: No such file or directory (os error 2); name the compiler in DXC");
+    assert!(build_failure_hint(&seh).unwrap().contains("__try"));
     assert!(!cpp_libraries_missing(&lines(
         "LINK : fatal error LNK1104: cannot open file 'target\\release\\victory.exe'"
     )));
