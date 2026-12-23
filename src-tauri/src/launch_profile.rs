@@ -1,6 +1,6 @@
 //! Launch profiles: how a runtime other than VIctory must be started, chosen by its program's
-//! name, not by the project that ships it. One for now: larp (`larp.exe`, the CNF project's
-//! runtime).
+//! name, not by the project that ships it: larp (`larp.exe`, the CNF project's runtime) and
+//! Clancy (`clancy.exe`, ka1qux/clancy-larp: larp renamed, with its own `CLANCY_` variables).
 //!
 //! Adapted from XSEmu's larp runner (zortos293/XSEmu v0.5.3, GPL-3.0-or-later, its catalog
 //! entry `larp` and Runner.cpp): the start larp's own launch script makes, the options it
@@ -142,7 +142,9 @@ impl ShaderHeapCommand {
 }
 
 /// The launch profiles, by program.
-pub(crate) const PROFILES: &[Profile] = &[Profile {
+pub(crate) const PROFILES: &[Profile] = &[LARP, CLANCY];
+
+const LARP: Profile = Profile {
     id: "larp",
     program: "larp",
     prefix: "LARP_",
@@ -215,7 +217,57 @@ pub(crate) const PROFILES: &[Profile] = &[Profile {
         replacements: "bin/shader-replace",
     }),
     no_add_ons: NO_ADD_ONS,
-}];
+};
+
+/// Clancy (ka1qux/clancy-larp, GPL-3.0-or-later: its NOTICE, docs/environment-variables.md
+/// and docs/launchers): started as larp is, every variable under its own prefix. Its build
+/// compiles the replacement shaders into the source's `target\shader-replace` (#590), and
+/// larp's package is not offered for it.
+const CLANCY: Profile = Profile {
+    id: "clancy",
+    program: "clancy",
+    prefix: "CLANCY_",
+    cache_var: "CLANCY_CACHE_DIR",
+    data_var: "CLANCY_DATA_DIR",
+    frame_rate_var: "CLANCY_FRAME_RATE",
+    dlss_model_var: "CLANCY_DLSS_PRESET",
+    fsr_exposure_off: ("CLANCY_FSR_AUTO_EXPOSURE", "0"),
+    shader_wait: ("CLANCY_PIPELINE_WAIT_MS", "8"),
+    beside_program: &[("CLANCY_DLSS_PATH", "dlss"), ("CLANCY_FSR_PATH", "fsr")],
+    replacements: Some(("CLANCY_SHADER_REPLACE", "shader-replace")),
+    controls: &[
+        (
+            Controls::Keyboard,
+            &[
+                ("CLANCY_CONTROLS", "mnk"),
+                ("CLANCY_PROMPTS", "keys"),
+                ("CLANCY_MOUSE_CAMERA", "direct"),
+                ("CLANCY_KEYBOARD_DRIVING", "1"),
+                ("CLANCY_VEHICLE_AUTO_CENTER", "0"),
+            ],
+        ),
+        (
+            Controls::Xbox,
+            &[("CLANCY_CONTROLS", "pad"), ("CLANCY_PROMPTS", "xbox")],
+        ),
+        (
+            Controls::PlayStation,
+            &[
+                ("CLANCY_CONTROLS", "pad"),
+                ("CLANCY_PROMPTS", "playstation"),
+                ("CLANCY_DS_TRIGGERS", "1"),
+            ],
+        ),
+    ],
+    shader_heap_commands: &[ShaderHeapCommand {
+        name: "nv-profile",
+        size: Some("--mb"),
+    }],
+    broken_versions: &[],
+    prebuilt: None,
+    no_add_ons: &[("CLANCY_OWNED", "none")],
+    ..LARP
+};
 
 /// What the player plays with, for a profile's start: the input mode and the button prompts
 /// its launchers pair with it. Auto sets nothing (the runtime picks).
@@ -759,6 +811,46 @@ mod tests {
         assert_eq!(prebuilt.sha256.len(), 64);
         assert!(larp().is_broken("2026.12.05") && !larp().is_broken(prebuilt.tag));
         assert_eq!(larp().offered_prebuilt().is_some(), OFFER_PREBUILT);
+    }
+
+    /// #590: Clancy's build writes its replacements in the source's `target`, which the
+    /// program does not look in, so the launcher names the folder.
+    #[test]
+    fn clancy_starts_with_its_own_variables() {
+        let root = temp("clancy");
+        let bin = root.join("release");
+        let built = root.join("source").join("target").join("shader-replace");
+        std::fs::create_dir_all(&bin).unwrap();
+        std::fs::create_dir_all(&built).unwrap();
+        std::fs::write(built.join("a.compute.dxil"), b"dxil").unwrap();
+        let exe = bin.join("clancy.exe");
+        let profile = for_program(&exe).unwrap();
+        assert_eq!(profile.id, "clancy");
+        assert!(profile.offered_prebuilt().is_none());
+        let others = [built.clone()];
+        let folders = Folders {
+            cache: &root,
+            data: &root,
+            replacements: &others,
+        };
+        let command = profile.command(
+            &exe,
+            Path::new("G:/game/title.exe"),
+            false,
+            None,
+            Options::default(),
+            &folders,
+            "LARP_LOG=info\nCLANCY_LOG=info",
+            &[],
+        );
+        assert_eq!(
+            env(&command, "CLANCY_SHADER_REPLACE"),
+            Some(Some(built.to_string_lossy().into_owned()))
+        );
+        assert_eq!(env(&command, "CLANCY_OWNED"), Some(Some("none".into())));
+        assert_eq!(env(&command, "CLANCY_LOG"), Some(Some("info".into())));
+        assert!(env(&command, "LARP_LOG").is_none());
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

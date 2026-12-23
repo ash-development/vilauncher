@@ -10,6 +10,7 @@ The release notes for each tag are taken from the section for that version.
 
 ### Fixed
 - **"no port set" on the Mods tab:** this Keystone warning is for people who start the game from Keystone. VILauncher gives it the build's folder at each start, so the tab no longer shows it.
+- **Clancy stops at Play with "no replacement shaders" (#590):** the launcher now starts `clancy.exe` with its own launch profile, which names the folder its build compiled the shaders into.
 
 ## 2.5.5
 
