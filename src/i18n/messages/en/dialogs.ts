@@ -204,4 +204,10 @@ export default {
     },
     accept: "I trust this project's author, and I want to build and run their code.",
   },
+  downloadLauncher: {
+    title: "Download {name}?",
+    description: "This project's launcher is not on your PC yet.",
+    body: "{name} will be downloaded from this project's latest release and opened. Your game will start through {name} instead of directly from VILauncher.",
+    confirm: "Download and open",
+  },
 } as const

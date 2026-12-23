@@ -405,7 +405,13 @@ export default {
     "hooks": "Kancalar",
     "usingDefaultSwitches": "Varsayılan anahtarların kullanılıyor",
     "projectSwitches": "Bu projenin anahtarları",
-    "switchesLabel": "Başlatma anahtarları"
+    "switchesLabel": "Başlatma anahtarları",
+
+    "playOpensOwnLauncher": "Oyna, {name} uygulamasını başlatır",
+
+    "playOpensOwnLauncherHint": "Oyna, oyunu doğrudan başlatmak yerine {name} uygulamasını açar.",
+
+    "playOpensOwnLauncherDownloadHint": "Oyna, oyunu doğrudan başlatmak yerine {name} uygulamasını indirip açar. İndirmeden önce sorar.",
   },
   "switchGuide": {
     "unknown": "Bu sürümün anahtar listesinde yok.",

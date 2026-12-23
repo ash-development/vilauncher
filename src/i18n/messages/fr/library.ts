@@ -404,6 +404,12 @@ export default {
     usingDefaultSwitches: "Utilisation de vos commutateurs par défaut",
     projectSwitches: "Commutateurs de ce projet",
     switchesLabel: "Commutateurs de lancement",
+
+    playOpensOwnLauncher: "Jouer lance {name}",
+
+    playOpensOwnLauncherHint: "Jouer ouvre {name} au lieu de lancer le jeu directement.",
+
+    playOpensOwnLauncherDownloadHint: "Jouer télécharge et ouvre {name} au lieu de lancer le jeu directement. Demande confirmation avant le téléchargement.",
   },
   /** The build's own list of launch switches (switch-guide.tsx). */
   switchGuide: {

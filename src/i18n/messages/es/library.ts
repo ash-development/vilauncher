@@ -404,6 +404,12 @@ export default {
     usingDefaultSwitches: "Usando tus interruptores predeterminados",
     projectSwitches: "Interruptores de este proyecto",
     switchesLabel: "Interruptores de inicio",
+
+    playOpensOwnLauncher: "Jugar abre {name}",
+
+    playOpensOwnLauncherHint: "Jugar abre {name} en lugar de iniciar el juego directamente.",
+
+    playOpensOwnLauncherDownloadHint: "Jugar descarga y abre {name} en lugar de iniciar el juego directamente. Pregunta antes de descargar.",
   },
   /** The build's own list of launch switches (switch-guide.tsx). */
   switchGuide: {

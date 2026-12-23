@@ -42,6 +42,7 @@ export function Dialogs() {
       {dialog?.kind === "saves" && <SavesDialog repo={dialog.repo} onClose={close} />}
       {dialog?.kind === "track" && <TrackDialog repo={dialog.repo} onClose={close} />}
       {dialog?.kind === "presets" && <PresetsDialog repo={dialog.repo} choice={dialog.choice} onClose={close} />}
+      {dialog?.kind === "download_launcher" && <DownloadLauncherDialog repo={dialog.repo} name={dialog.name} onClose={close} />}
       <MoveDialog />
       <ImportErrorDialog />
       <NoticeDialog />
@@ -516,6 +517,7 @@ function PresetsDialog({ repo, choice, onClose }: { repo: string; choice: PlayCh
               const next = await run<PlayNext>({ type: "confirm_preset", repo, index: picked })
               if (!next) return
               if (next.next === "saves") open({ kind: "saves", repo })
+              else if (next.next === "download_launcher") open({ kind: "download_launcher", repo, name: next.name })
               else onClose()
             }}
           >
@@ -531,6 +533,34 @@ function PresetsDialog({ repo, choice, onClose }: { repo: string; choice: PlayCh
           return <Choice key={i} selected={picked === index} onSelect={() => setPicked(index)} title={r.title} detail={r.detail} />
         })}
       </div>
+    </Dialog>
+  )
+}
+
+function DownloadLauncherDialog({ repo, name, onClose }: { repo: string; name: string; onClose(): void }) {
+  const t = useT()
+  return (
+    <Dialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={t("dialogs.downloadLauncher.title", { name })}
+      description={t("dialogs.downloadLauncher.description")}
+      footer={
+        <>
+          <Button
+            variant="primary"
+            onClick={() => {
+              onClose()
+              void run({ type: "open_own_launcher", repo })
+            }}
+          >
+            <Download /> {t("dialogs.downloadLauncher.confirm")}
+          </Button>
+          <Button variant="ghost" onClick={onClose}>{t("common.cancel")}</Button>
+        </>
+      }
+    >
+      <p className="text-body text-fg-2">{t("dialogs.downloadLauncher.body", { name })}</p>
     </Dialog>
   )
 }

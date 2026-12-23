@@ -415,6 +415,12 @@ export default {
     usingDefaultSwitches: "استفاده از سوییچ‌های پیش‌فرض شما",
     projectSwitches: "سوییچ‌های این پروژه",
     switchesLabel: "سوییچ‌های اجرا",
+
+    playOpensOwnLauncher: "اجرا، {name} را باز می‌کند",
+
+    playOpensOwnLauncherHint: "دکمهٔ اجرا به‌جای اجرای مستقیم بازی، {name} را باز می‌کند.",
+
+    playOpensOwnLauncherDownloadHint: "دکمهٔ اجرا به‌جای اجرای مستقیم بازی، {name} را دانلود و باز می‌کند. پیش از دانلود می‌پرسد.",
   },
   /** The build's own list of launch switches (switch-guide.tsx). */
   switchGuide: {

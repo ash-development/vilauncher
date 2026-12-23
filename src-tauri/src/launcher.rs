@@ -437,6 +437,9 @@ pub(crate) struct ProjectLaunch {
     /// launcher then does not send those settings on each start (they would overwrite F1).
     #[serde(default)]
     keep_game_settings: bool,
+    /// Play starts the project's own launcher instead of starting the game directly.
+    #[serde(default)]
+    play_opens_own_launcher: bool,
     /// Add-ons turned on for this project, with what turning them off puts back (addons.rs).
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     addons: std::collections::BTreeMap<String, crate::addons::Applied>,

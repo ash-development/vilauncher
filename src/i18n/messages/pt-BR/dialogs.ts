@@ -196,4 +196,10 @@ export default {
     },
     accept: "Confio no autor deste projeto e quero compilar e executar o código dele.",
   },
+  downloadLauncher: {
+    title: "Baixar {name}?",
+    description: "O inicializador deste projeto ainda não está no seu PC.",
+    body: "{name} será baixado da versão mais recente deste projeto e aberto. Seu jogo iniciará pelo {name} em vez de diretamente pelo VILauncher.",
+    confirm: "Baixar e abrir",
+  },
 } satisfies Translation<typeof en>
