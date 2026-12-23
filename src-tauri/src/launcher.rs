@@ -1469,14 +1469,57 @@ fn project_key(repo: &str) -> String {
 
 pub(crate) fn slug(repo: &str) -> String {
     if repo.contains("://") {
-        let hash = ring::digest::digest(&ring::digest::SHA256, repo.as_bytes());
-        let hex: String = hash.as_ref()[..16]
-            .iter()
-            .map(|byte| format!("{byte:02x}"))
-            .collect();
-        return format!("git-{hex}");
+        let legacy = legacy_url_slug(repo);
+        // A clone made before folders were named for their repo keeps its hashed folder.
+        let workspace = workspace();
+        if workspace.join("repos").join(&legacy).exists()
+            || workspace.join("target").join(&legacy).exists()
+        {
+            return legacy;
+        }
+        return readable_url_slug(repo).unwrap_or(legacy);
     }
     repo.replace('/', "_")
+}
+
+fn legacy_url_slug(repo: &str) -> String {
+    let hash = ring::digest::digest(&ring::digest::SHA256, repo.as_bytes());
+    let hex: String = hash.as_ref()[..16]
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
+    format!("git-{hex}")
+}
+
+/// `https://git.gay/gta/absynth.git` -> `git.gay_gta_absynth`: host, owner and name, so the
+/// folder says what it holds. None when the URL has no such path.
+fn readable_url_slug(repo: &str) -> Option<String> {
+    let rest = repo.split_once("://")?.1;
+    let rest = rest.split(['?', '#']).next()?;
+    let rest = rest.rsplit_once('@').map_or(rest, |(_, after)| after);
+    let mut parts = rest.trim_end_matches('/').split('/');
+    let host = parts.next()?.split(':').next()?;
+    let path: Vec<&str> = parts.filter(|part| !part.is_empty()).collect();
+    if host.is_empty() || path.len() < 2 {
+        return None;
+    }
+    let mut segments = vec![host.to_owned()];
+    segments.extend(path.iter().map(|part| part.to_string()));
+    if let Some(last) = segments.last_mut() {
+        *last = last.strip_suffix(".git").unwrap_or(last).to_owned();
+    }
+    let slug: String = segments
+        .join("_")
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.') {
+                c
+            } else {
+                '-'
+            }
+        })
+        .collect();
+    (!slug.starts_with('.') && !slug.ends_with('.') && !slug.contains("..")).then_some(slug)
 }
 
 #[derive(Serialize, Deserialize)]

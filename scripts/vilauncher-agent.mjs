@@ -80,6 +80,7 @@
 import { execFile, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { appendFile, mkdir, readFile, readdir, stat, statfs, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import { homedir, userInfo } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -250,6 +251,7 @@ function requireWorkspace(settings, folders) {
 async function requireWorkspaceDir(settings, folders) {
   const ws = requireWorkspace(settings, folders);
   if (!(await isDir(ws.path))) throw failure("no launcher data yet: the launcher folder does not exist");
+  slugWorkspace = ws.path;
   return ws.path;
 }
 
@@ -265,11 +267,28 @@ function checkRepo(repo) {
 }
 
 // Same as launcher.rs slug(): owner_name, or git-<hash> for a URL.
-function slugOf(repo) {
+let slugWorkspace = null; // set once the workspace is known, so a legacy hashed clone is found
+function slugOf(repo, wsPath = slugWorkspace) {
   if (repo.includes("://")) {
-    return "git-" + createHash("sha256").update(repo).digest("hex").slice(0, 32);
+    const legacy = "git-" + createHash("sha256").update(repo).digest("hex").slice(0, 32);
+    if (wsPath && (existsSync(join(wsPath, "repos", legacy)) || existsSync(join(wsPath, "target", legacy)))) {
+      return legacy;
+    }
+    return readableUrlSlug(repo) ?? legacy;
   }
   return repo.replace(/\//g, "_");
+}
+
+function readableUrlSlug(repo) {
+  let rest = repo.split("://")[1].split(/[?#]/)[0];
+  rest = rest.slice(rest.lastIndexOf("@") + 1).replace(/\/+$/, "");
+  const [hostPort, ...path] = rest.split("/");
+  const host = hostPort.split(":")[0];
+  const parts = path.filter(Boolean);
+  if (!host || parts.length < 2) return null;
+  parts[parts.length - 1] = parts[parts.length - 1].replace(/\.git$/, "");
+  const slug = [host, ...parts].join("_").replace(/[^A-Za-z0-9._-]/g, "-");
+  return /^\.|\.$|\.\./.test(slug) ? null : slug;
 }
 
 function layoutOf(wsPath, slug) {
