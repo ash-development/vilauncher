@@ -1,11 +1,11 @@
 {
-    "version": "2.5.5",
+    "version": "2.6.0",
     "description": "A community launcher for VIctory-based projects",
-    "homepage": "https://github.com/dazacode/vilauncher",
+    "homepage": "https://github.com/ash-development/vilauncher",
     "license": "GPL-3.0-or-later",
     "notes": "VILauncher updates itself; `scoop update vilauncher` also works.",
-    "url": "https://github.com/dazacode/vilauncher/releases/download/v2.5.5/VILauncher.exe",
-    "hash": "1174fc34ccc1baedaabf55c2b2ce0b337a5999ff25ce46dd1417d3139a27cee0",
+    "url": "https://github.com/ash-development/vilauncher/releases/download/v2.6.0/VILauncher.exe",
+    "hash": "c05f69b67dc7ca812e2430991418f9f2d69c1a9a230841efb7b72422de9afd1f",
     "bin": "VILauncher.exe",
     "shortcuts": [
         [
@@ -15,6 +15,6 @@
     ],
     "checkver": "github",
     "autoupdate": {
-        "url": "https://github.com/dazacode/vilauncher/releases/download/v$version/VILauncher.exe"
+        "url": "https://github.com/ash-development/vilauncher/releases/download/v$version/VILauncher.exe"
     }
 }

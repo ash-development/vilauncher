@@ -1,11 +1,11 @@
 cask "vilauncher" do
-  version "2.5.5"
-  sha256 "728ba33f67f212123f7b2ee44ccd8313a3233586a86aef521a324053bd5e17d8"
+  version "2.6.0"
+  sha256 "9f5e1480f4320a742a88c6a2656029a586447b3240eb4a1352df4400bba43739"
 
-  url "https://github.com/dazacode/vilauncher/releases/download/v#{version}/VILauncher_#{version}_universal.dmg"
+  url "https://github.com/ash-development/vilauncher/releases/download/v#{version}/VILauncher_#{version}_universal.dmg"
   name "VILauncher"
   desc "Community launcher for VIctory-based game projects"
-  homepage "https://github.com/dazacode/vilauncher"
+  homepage "https://github.com/ash-development/vilauncher"
 
   livecheck do
     url :url
