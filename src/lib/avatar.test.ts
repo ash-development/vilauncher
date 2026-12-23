@@ -19,7 +19,7 @@ describe("avatarBase", () => {
 
   it("uses the kept file for a project with an override, however its link is written", () => {
     for (const repo of ["https://git.gay/gta/absinth", "https://git.gay/gta/absinth.git", "https://GIT.gay/GTA/Absinth/"]) {
-      expect(avatarBase({ repo, owner: null })).toBe("/icons/absinth.webp")
+      expect(avatarBase({ repo, owner: null })).toBe("/icons/absinth.png")
     }
     expect(avatarBase({ repo: "https://git.gay/gta/other", owner: null })).toBe("https://git.gay/gta.png")
   })
@@ -28,6 +28,6 @@ describe("avatarBase", () => {
 describe("avatarUrl", () => {
   it("asks a site for a size, and leaves a kept file alone", () => {
     expect(avatarUrl("https://github.com/x.png", 96)).toBe("https://github.com/x.png?size=96")
-    expect(avatarUrl("/icons/absinth.webp", 96)).toBe("/icons/absinth.webp")
+    expect(avatarUrl("/icons/absinth.png", 96)).toBe("/icons/absinth.png")
   })
 })
