@@ -9,6 +9,7 @@ The release notes for each tag are taken from the section for that version.
 - **Play says when a build loads no mods:** the log now shows Keystone's warning that a build can't load mods, and says when a build closed without ever loading Keystone.
 
 ### Fixed
+- **Long builds no longer look stalled:** while Cargo compiles the last crate it prints nothing for minutes, so the log now says "still compiling" every minute with the time since Cargo last printed anything.
 - **"no port set" on the Mods tab:** this Keystone warning is for people who start the game from Keystone. VILauncher gives it the build's folder at each start, so the tab no longer shows it.
 
 ## 2.5.5
