@@ -1046,9 +1046,11 @@ impl App {
                 if self.job_running().0 {
                     return Err(msg_str!("Wait for the current job to finish.").into());
                 }
-                if !crate::platform::program_running(pid) {
-                    return Err(msg_str!("That program is not running any more.").into());
-                }
+                let program = crate::platform::running_programs()
+                    .into_iter()
+                    .find(|program| program.pid == pid)
+                    .ok_or_else(|| msg_str!("That program is not running any more.").to_owned())?;
+                self.remember_tracked_program(&p, &program);
                 self.start(&ctx, p, Kind::Attach(pid));
                 Value::Null
             }

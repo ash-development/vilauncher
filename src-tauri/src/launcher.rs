@@ -266,6 +266,10 @@ pub(crate) struct Saved {
     /// Off: the launcher does not look for installed games running without it (detect.rs).
     /// Stored the other way round so a settings file from before has it on.
     skip_run_detection: bool,
+    /// The program last detected or tracked for a build, by project key (detect.rs): future scans
+    /// look for this program for that build before falling back to `project_exe`.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    tracked_programs: std::collections::BTreeMap<String, PathBuf>,
     /// Count the time the player is away from the keyboard, the mouse and the pad as playtime.
     /// Off by default: after `IDLE_CUTOFF_SECONDS` without input the playtime clock stops.
     keep_idle_time: bool,
@@ -11841,14 +11845,26 @@ fn follow_launcher_fps(job: &Arc<Mutex<Job>>, exe: &Path, pid: u32) {
     });
 }
 
+/// Whether `path` runs from the project's install folder or the folder of the program Play starts.
+/// Only then is the project's installed build the build that was measured; for any other program
+/// the session carries no build, so it is never shared as one.
+fn is_from_install(p: &Project, path: &Path) -> bool {
+    let folders = [
+        Some(target_dir(&p.repo)),
+        project_exe(p)
+            .ok()
+            .and_then(|exe| exe.parent().map(Path::to_path_buf)),
+    ];
+    folders
+        .into_iter()
+        .flatten()
+        .any(|dir| runs_from(path, &dir))
+}
+
 /// Tracks a program the player started: samples its memory about every 2 s until it ends or
 /// the player presses Stop (which ends the tracking, never the program). Nothing here starts,
 /// signals or changes the program. Its frame rate is measured from outside (present_fps.rs),
 /// not read from a build's own output, which only a Play sees.
-///
-/// Answers whether the program runs from the project's own install (or the folder of the
-/// program the launcher plays): only then is the project's installed build the build that was
-/// measured. For any other program the session carries no build, so it is never shared as one.
 fn attach(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project, pid: u32) -> Result<bool, String> {
     use std::time::{Duration, Instant};
     let program = crate::platform::running_programs()
@@ -11856,18 +11872,10 @@ fn attach(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project, pid: u32) -> Result<boo
         .find(|program| program.pid == pid)
         .ok_or_else(|| "That program is not running any more.".to_owned())?;
     let name = program.name;
-    let from_install = program.path.as_deref().is_some_and(|path| {
-        let folders = [
-            Some(target_dir(&p.repo)),
-            project_exe(p)
-                .ok()
-                .and_then(|exe| exe.parent().map(Path::to_path_buf)),
-        ];
-        folders
-            .into_iter()
-            .flatten()
-            .any(|dir| runs_from(path, &dir))
-    });
+    let from_install = program
+        .path
+        .as_deref()
+        .is_some_and(|path| is_from_install(p, path));
     // The exit code can be read once the program ends, if a handle is held while it runs.
     let exit_watch = crate::platform::ExitWatch::new(pid);
     {

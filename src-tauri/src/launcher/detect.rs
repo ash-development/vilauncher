@@ -38,13 +38,19 @@ pub(crate) struct Found {
     pub pid: u32,
 }
 
-/// The programs of the installed projects among `projects`. A project's own launcher is not
-/// its game.
-pub(crate) fn targets(projects: &[Project]) -> Vec<Target> {
+/// The programs of the installed projects among `projects`. A program previously tracked for a
+/// build is preferred over `project_exe` as long as it still exists on disk. A project's own
+/// launcher is not its game.
+pub(crate) fn targets(
+    projects: &[Project],
+    tracked: &std::collections::BTreeMap<String, PathBuf>,
+) -> Vec<Target> {
     projects
         .iter()
         .filter_map(|p| {
-            let exe = project_exe(p).ok()?;
+            let root = target_dir(&p.repo);
+            let exe = saved_program(tracked.get(&project_key(&p.repo)))
+                .or_else(|| project_exe(p).ok())?;
             let name = exe.file_name()?.to_string_lossy().into_owned();
             if crate::own_launcher::is_launcher_name(&name) {
                 return None;
@@ -53,10 +59,20 @@ pub(crate) fn targets(projects: &[Project]) -> Vec<Target> {
                 repo: p.repo.clone(),
                 name,
                 dir: exe.parent()?.to_path_buf(),
-                root: target_dir(&p.repo),
+                root,
             })
         })
         .collect()
+}
+
+/// The saved program for a build, if it still exists and is not a launcher itself.
+fn saved_program(saved: Option<&PathBuf>) -> Option<PathBuf> {
+    let path = saved?;
+    let name = path.file_name()?.to_str()?;
+    if crate::own_launcher::is_launcher_name(name) || !path.is_file() {
+        return None;
+    }
+    Some(path.clone())
 }
 
 /// How long the list of what to look for is kept before it is made again (a project installed
@@ -146,7 +162,7 @@ impl App {
         let list = match &self.detect_targets {
             Some((at, list)) if at.elapsed() < TARGETS_KEPT => list.clone(),
             _ => {
-                let list = targets(&self.all_projects());
+                let list = targets(&self.all_projects(), &self.saved.tracked_programs);
                 self.detect_targets = Some((Instant::now(), list.clone()));
                 list
             }
@@ -178,6 +194,22 @@ impl App {
         self.declined_runs.insert(pid);
         if self.detected_run.as_ref().is_some_and(|f| f.pid == pid) {
             self.detected_run = None;
+        }
+    }
+
+    /// Remembers `program` for build `p` so future scans look for it first. Only a non-launcher
+    /// program running from the build's install (or its Play program's folder) is saved.
+    pub(crate) fn remember_tracked_program(&mut self, p: &Project, program: &RunningProgram) {
+        let Some(path) = program.path.as_deref() else {
+            return;
+        };
+        if crate::own_launcher::is_launcher_name(&program.name) || !is_from_install(p, path) {
+            return;
+        }
+        let key = project_key(&p.repo);
+        if self.saved.tracked_programs.get(&key).map(PathBuf::as_path) != Some(path) {
+            self.saved.tracked_programs.insert(key, path.to_path_buf());
+            self.detect_targets = None;
         }
     }
 }
@@ -307,5 +339,43 @@ mod tests {
     fn a_launcher_is_not_a_projects_game() {
         assert!(crate::own_launcher::is_launcher_name("vodka-launcher.exe"));
         assert!(!crate::own_launcher::is_launcher_name("vodka.exe"));
+    }
+
+    #[test]
+    fn a_saved_program_is_preferred_when_it_exists_and_is_not_a_launcher() {
+        let dir =
+            std::env::temp_dir().join(format!("vilauncher-saved-prog-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let game = dir.join("vodka.exe");
+        let launcher = dir.join("vodka-launcher.exe");
+        let missing = dir.join("gone.exe");
+        std::fs::write(&game, b"MZ").unwrap();
+        std::fs::write(&launcher, b"MZ").unwrap();
+
+        assert_eq!(saved_program(Some(&game)), Some(game));
+        assert_eq!(saved_program(Some(&launcher)), None);
+        assert_eq!(saved_program(Some(&missing)), None);
+        assert_eq!(saved_program(None), None);
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn saved_tracked_programs_persist_with_defaults() {
+        let plain: Saved = serde_json::from_str("{}").unwrap();
+        assert!(plain.tracked_programs.is_empty());
+
+        let mut saved = Saved::default();
+        saved.tracked_programs.insert(
+            "skuza-oss/vodka".into(),
+            PathBuf::from("C:/vodka/vodka.exe"),
+        );
+        let json = serde_json::to_string(&saved).unwrap();
+        let back: Saved = serde_json::from_str(&json).unwrap();
+        assert_eq!(
+            back.tracked_programs.get("skuza-oss/vodka"),
+            Some(&PathBuf::from("C:/vodka/vodka.exe"))
+        );
     }
 }
