@@ -632,6 +632,7 @@ export interface Project {
     graphics: Graphics
     graphics_override: boolean
     keep_game_settings: boolean
+    play_opens_own_launcher: boolean
     notes: string
   }
 }
@@ -939,7 +940,7 @@ export interface PlayChoice {
   recommended: number | null
 }
 
-export type PlayNext = { next: "presets"; choice: PlayChoice } | { next: "saves" } | { next: "started" } | { next: "admin" }
+export type PlayNext = { next: "presets"; choice: PlayChoice } | { next: "saves" } | { next: "started" } | { next: "admin" } | { next: "download_launcher"; name: string }
 
 export type SaveChoice = { kind: "continue" } | { kind: "fresh" } | { kind: "copy"; path: string }
 
@@ -1264,6 +1265,7 @@ export type Action =
   | { type: "set_default_graphics"; graphics: Graphics }
   | { type: "set_project_graphics"; repo: string; graphics: Graphics | null }
   | { type: "set_project_keep_game_settings"; repo: string; value: boolean }
+  | { type: "set_project_play_opens_own_launcher"; repo: string; value: boolean }
   | { type: "set_project_args"; repo: string; value: string | null }
   | { type: "set_project_branch"; repo: string; value: string | null }
   | { type: "set_project_switches"; repo: string; value: string | null }

@@ -413,6 +413,9 @@ export default {
     usingDefaultSwitches: "Using your default switches",
     projectSwitches: "This project's switches",
     switchesLabel: "Launch switches",
+    playOpensOwnLauncher: "Play starts {name}",
+    playOpensOwnLauncherHint: "Play opens {name} instead of starting the game directly.",
+    playOpensOwnLauncherDownloadHint: "Play downloads and opens {name} instead of starting the game directly. It asks before downloading.",
   },
   /** The build's own list of launch switches (switch-guide.tsx). */
   switchGuide: {

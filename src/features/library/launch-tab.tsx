@@ -25,6 +25,20 @@ export function LaunchTab({ project: p }: { project: Project }) {
   const options = l.script_options
   return (
     <div className="max-w-[760px] space-y-8">
+      {p.installed && p.own_launcher && (
+        <Group>
+          <Row
+            label={t("library.launch.playOpensOwnLauncher", { name: p.own_launcher.name })}
+            hint={t(p.own_launcher.ready ? "library.launch.playOpensOwnLauncherHint" : "library.launch.playOpensOwnLauncherDownloadHint", { name: p.own_launcher.name })}
+          >
+            <Switch
+              checked={l.play_opens_own_launcher}
+              onCheckedChange={(value) => void run({ type: "set_project_play_opens_own_launcher", repo: p.repo, value })}
+              aria-label={t("library.launch.playOpensOwnLauncher", { name: p.own_launcher.name })}
+            />
+          </Row>
+        </Group>
+      )}
       {p.kind === "git" && (
         <Group title={t("library.launch.branch")} description={t("library.launch.branchHint")}>
           <Row stacked label={p.branch_chosen ? t("library.launch.branchChosen") : t("library.launch.branchFeed")}>

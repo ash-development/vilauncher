@@ -203,4 +203,10 @@ export default {
       accept: "Ufam autorom tych projektów i chcę kompilować i uruchamiać ich kod.",
     },
   },
+  downloadLauncher: {
+    title: "Pobrać {name}?",
+    description: "Program uruchamiający tego projektu nie znajduje się jeszcze na tym komputerze.",
+    body: "{name} zostanie pobrany z najnowszego wydania tego projektu i otwarty. Gra uruchomi się przez {name} zamiast bezpośrednio z VILauncher.",
+    confirm: "Pobierz i otwórz",
+  },
 } as const

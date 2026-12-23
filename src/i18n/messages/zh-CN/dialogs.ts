@@ -196,4 +196,10 @@ export default {
     },
     accept: "我信任这个项目的作者，并且要构建和运行他们的代码。",
   },
+  downloadLauncher: {
+    title: "下载 {name}？",
+    description: "此项目的启动器尚未保存在你的电脑上。",
+    body: "将从此项目的最新版本下载并打开 {name}。你的游戏将通过 {name} 启动，而不是直接从 VILauncher 启动。",
+    confirm: "下载并打开",
+  },
 } satisfies Translation<typeof en>

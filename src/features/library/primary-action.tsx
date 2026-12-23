@@ -1,4 +1,4 @@
-import { Download, Play, RefreshCw, Square, Wrench } from "lucide-react"
+import { Download, ExternalLink, Play, RefreshCw, Square, Wrench } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
@@ -80,6 +80,7 @@ export async function startPlay(repo: string) {
   const open = useStore.getState().open
   if (next.next === "admin") return askForAdmin(repo)
   if (next.next === "presets") open({ kind: "presets", repo, choice: next.choice })
+  else if (next.next === "download_launcher") open({ kind: "download_launcher", repo, name: next.name })
   else if (next.next === "saves") open({ kind: "saves", repo })
   else toast(t("library.action.starting"))
 }
@@ -135,12 +136,22 @@ export function PrimaryAction({ project: p }: { project: Project }) {
           <RefreshCw /> {t("library.action.update")}
         </UpdateButton>
       )
-    case "play":
+    case "play": {
+      const own = p.launch.play_opens_own_launcher ? p.own_launcher : null
+      if (own) {
+        const label = t(own.ready ? "library.menu.openOwnLauncher" : "library.menu.getOwnLauncher", { name: own.name })
+        return (
+          <Button variant="primary" size="lg" title={label} onClick={() => void startPlay(p.repo)}>
+            <ExternalLink /> {label}
+          </Button>
+        )
+      }
       return (
         <Button variant="primary" size="lg" onClick={() => void startPlay(p.repo)}>
           <Play className="fill-current" /> {t("library.action.play")}
         </Button>
       )
+    }
     case "stop":
       return (
         <Button variant="danger" size="lg" onClick={() => void run({ type: "stop" })}>

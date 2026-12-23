@@ -4,6 +4,9 @@ The release notes for each tag are taken from the section for that version.
 
 ## Unreleased
 
+### Added
+- **Play can start a project's own launcher:** for a project that ships one (Vesper's VesperLauncher, XSEmu's), a switch on the game's Launch tab makes Play open that launcher instead of starting the game directly. It is saved per project and off by default. If the launcher is not on the PC yet, Play asks before downloading it.
+
 ### Changed
 - **Keystone 0.3.0:** the Mods tab offers the update to anyone on an older Keystone. 0.3.0 loads mods on larp and larp-more-better, which 0.2.0 started without any mods and without saying so. VODKA keeps working with 0.2.0.
 - **Play says when a build loads no mods:** the log now shows Keystone's warning that a build can't load mods, and says when a build closed without ever loading Keystone.

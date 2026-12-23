@@ -358,6 +358,7 @@ struct LaunchView {
     graphics: GraphicsSettings,
     graphics_override: bool,
     keep_game_settings: bool,
+    play_opens_own_launcher: bool,
     notes: String,
 }
 
@@ -1127,6 +1128,7 @@ impl App {
                 graphics: self.saved.graphics_for(&p.repo),
                 graphics_override: launch.is_some_and(|l| l.graphics.is_some()),
                 keep_game_settings: launch.is_some_and(|l| l.keep_game_settings),
+                play_opens_own_launcher: launch.is_some_and(|l| l.play_opens_own_launcher),
                 notes: launch.map(|l| l.notes.clone()).unwrap_or_default(),
             },
         }
