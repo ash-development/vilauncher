@@ -7,7 +7,7 @@ import type { Project } from "@/lib/types"
  * or capitals: `owner/name` for a GitHub project.
  */
 const ICON_OVERRIDES: Record<string, string> = {
-  "git.gay/gta/absinth": "/icons/absinth.webp",
+  "git.gay/gta/absinth": "/icons/absinth.png",
 }
 
 function overrideKey(repo: string) {
