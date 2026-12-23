@@ -682,6 +682,12 @@ function Kebab({ project: p }: { project: Project }) {
         <MenuItem disabled={busy} onSelect={() => open({ kind: "track", repo: p.repo })}>
           <Activity /> {t("library.menu.track")}
         </MenuItem>
+        {p.installed && p.own_launcher && (
+          // The project's own app (Vesper's VesperLauncher): the same entry as the sidebar's menu.
+          <MenuItem disabled={busy} onSelect={() => void run({ type: "open_own_launcher", repo: p.repo })}>
+            <ExternalLink /> {t(p.own_launcher.ready ? "library.menu.openOwnLauncher" : "library.menu.getOwnLauncher", { name: p.own_launcher.name })}
+          </MenuItem>
+        )}
         {p.installed && snap.settings.developer.on && (
           <MenuItem disabled={busy} onSelect={() => void run({ type: "dev_run", repo: p.repo })}>
             <SquareTerminal /> {t("library.menu.devRun")}
