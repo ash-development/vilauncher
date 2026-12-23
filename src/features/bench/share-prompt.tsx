@@ -45,6 +45,7 @@ export function useSharePrompt() {
       toast(t("bench.prompt.title"), {
         description: t("bench.prompt.body", { name: project.name }),
         duration: 20_000,
+        closeButton: true,
         action: {
           label: t("bench.report.share"),
           onClick: () => useShare.getState().open({ repo, at: Number(started) }),
